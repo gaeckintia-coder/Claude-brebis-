@@ -635,6 +635,7 @@ tr.sel td{background:var(--okbg)}
   <section id="v-liste" class="card" hidden>
     <h2>Liste bipée</h2>
     <div class="count"><div><b id="l-n">0</b>animaux</div><div><b id="l-dbl">0</b>bipés 2 fois</div><div><b id="l-inc">0</b>inconnus</div></div>
+    <form id="l-f" class="row"><input id="l-q" inputmode="numeric" autocomplete="off" placeholder="N° si pas de bipage" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
     <div id="l-last"></div>
     <div id="l-nums" class="nums"></div>
     <div style="border:2px solid var(--line);border-radius:14px;padding:10px;margin:10px 0">
@@ -1039,6 +1040,8 @@ function addListe(p){
     $('#l-last').innerHTML=x?`<div class="big ok">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${pastBrebis(p)}${agNourris(p,1)}<button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`:`<div class="big bad">${p}<small>Inconnu dans la base</small></div>`}
   LS.set('cb_liste',liste); render();
 }
+$('#l-f').addEventListener('submit',e=>{e.preventDefault(); const p=plaqueDe($('#l-q').value); $('#l-q').value=''; if(p) addListe(p)});
+
 // ---- recherche
 function addRech(p){
   if(rech.cible.includes(p)){
