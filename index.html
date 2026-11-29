@@ -2784,7 +2784,11 @@ const AGS_OBJ={ant:'10 à 15',tr:65}, AGS_NEG=-250;
 let AGS_NOTE=null;
 // Jack 27/11 14 h 32 : agnelle médaillée dans la série des mâles = pas gardée (décision à la naissance) → ✘ d'office.
 // Les ✘ vont toujours en fin de liste ; Jack peut quand même la passer en ✔.
-const agsAuto=k=>typeof serDe==='function'&&serDe(k,'F')==='m';
+// Jack 29/11 : fille d'un bélier d'IA viande (9991, 9957…) = croisée, pas de renouvellement → ✘ d'office aussi.
+const agsViande=x=>{const p=String((x&&x.pere)||''); if(!p) return false; const r=((DB&&DB.ia)||[]).find(r=>r.p===p); return /viande/i.test((r&&r.lib)||'')};
+const agsAuto=k=>(typeof serDe==='function'&&serDe(k,'F')==='m')||agsViande(A()[k]);
+// Jack 29/11 : « antenaise » = mère à son 1er agnelage, née l'année d'avant (les 62 cette campagne, IA du 20/07). Une 52 est adulte.
+const agsMereAnt=(x,m)=>{const a=isoNe(m&&m.ne), b=isoNe(x&&x.ne); if(!a||!b) return /Antenaise/i.test((m&&m.cat)||''); return (new Date(b)-new Date(a))/864e5<550};
 function agsV(k){const v=(AGS[k]||{}).v; if(v==='ok'||v==='non') return v; if(v==='-') return ''; return agsAuto(k)?'non':''}
 // Index croisé (Jack 27/11 14 h 09) : moyenne de l'amélioration des filles de la mère (par rapport à elle) et de celles du père (par rapport à leurs mères)
 function descPere(k){const d=Object.values(A()).filter(v=>v.pere===k).map(v=>{const f=ecL(v),m=ecL(A()[v.mere]);return f!=null&&m!=null?f-m:null}).filter(n=>n!=null);return d.length?{m:d.reduce((a,b)=>a+b,0)/d.length,n:d.length}:null}
@@ -2792,7 +2796,7 @@ function croise(x){const dm=x.mere?descL(x.mere):null, dp=x.pere?descPere(x.pere
   return {v:dm&&dp?(dm.m+dp.m)/2:(dm||dp).m/2, dm, dp, seul:dm&&dp?'':dm?'mère seule':'père seul'}}
 function agsListe(){
   return Object.entries(A()).filter(([k,x])=>/Agnelle/i.test(x.cat||'')&&campOf(isoNe(x.ne))===CV).map(([k,x])=>{
-    const m=A()[x.mere]||{}, ant=/Antenaise/i.test(m.cat||'')||(jeune(m)&&!(parseInt(m.nblact)||0));
+    const m=A()[x.mere]||{}, ant=agsMereAnt(x,m);
     const e=ecL(m), rg=x.mere?rangLait(x.mere):null, dl=x.mere?descL(x.mere):null, fv=ant&&x.mere?famille_val(x.mere):null, I=DB&&DB.ixb&&DB.ixb[x.pere];
     const vivante=pres(x)&&!MORT[k]&&!VEN[k];
     const cr=croise(x), s1=ant?(fv?fv.m*100:null):e, s2=cr?cr.v:(ant&&I?I.iprod/100:null);
@@ -2805,7 +2809,7 @@ function agsAlertes(o){const a=[], g=o.m.gen26||{}, n=v=>{const z=parseFloat(v);
   if(o.x.mere&&mpis(o.x.mere)) a.push(['c-bad','Mère : mauvais pis']);
   if(o.x.mere&&mam(o.x.mere)) a.push(['c-warn','Mère : mammite']);
   if(o.x.mere&&deter(o.x.mere)) a.push(['c-warn','Mère détérioratrice']);
-  if(agsAuto(o.k)&&(AGS[o.k]||{}).v!=='ok') a.push(['c-bad','Médaillée série des mâles']);
+  if(agsAuto(o.k)&&(AGS[o.k]||{}).v!=='ok') a.push(['c-bad',agsViande(o.x)?'Croisée viande (IA '+o.x.pere+')':'Médaillée série des mâles']);
   if(comsOf(o.k).length) a.push(['c-warn','💬 '+comsOf(o.k).map(c=>c.t).join(' · ')]);
   if(!o.vivante) a.push(['c-bad',MORT[o.k]||/mort/i.test(o.x.statut||'')?'Morte':VEN[o.k]?'Vendue':o.x.statut]);
   return a}
