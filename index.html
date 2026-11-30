@@ -799,7 +799,12 @@ const campAuj=()=>campOf(new Date().toISOString().slice(0,10));
 let CV=LS.get('cb_cv',null)||campAuj();
 const enCours=()=>CV===campAuj();
 let GRP=LS.get('cb_grp',{}), GM=LS.get('cb_gmv',[]);
-let GMETA=LS.get('cb_gmeta',{});   // {groupe:{camp}}
+let GMETA=LS.get('cb_gmeta',{});   // {groupe:{camp,nv}}
+// Jack 30/11 : groupe « ne pas vendre » (petits mâles gardés par le centre ovin) → alerte à la pesée (Liste) et à la Vente.
+// Par défaut : les groupes dont le nom contient « petits mâles » ; réglable dans Groupes → le groupe.
+const grpNV=g=>GMETA[g]&&GMETA[g].nv!=null?!!GMETA[g].nv:/petits?\s*m[aâ]les/i.test(g);
+const nePasVendre=k=>{const x=A()[k]; if(!x||!jeuneCat(x)||typeof GRP==='undefined') return ''; return Object.keys(GRP).find(g=>GRP[g][k]&&grpNV(g))||''};
+const npvHtml=k=>{const g=nePasVendre(k); return g?`<div class="big bad" style="font-size:22px;margin-top:6px">🚫 NE PAS VENDRE<small>gardé pour le centre ovin · groupe « ${esc(g)} »</small></div>`:''};
 const grpCamp=g=>(GMETA[g]&&GMETA[g].camp)||campOf((Object.values(GRP[g]||{}).sort()[0])||new Date().toISOString().slice(0,10));
 const saveG=()=>{LS.set('cb_grp',GRP);LS.set('cb_gmv',GM)};
 const GDER={'À réformer':k=>/réformer/i.test((A()[k]||{}).niveau||''),
@@ -972,7 +977,7 @@ function fiche(p,nav,el='#fiche'){
   const mm=mam(p), mr=mm?restMam(mm):null;
   const mamTxt=mm&&!reforme(p)?`<span class="chip ${mr<=7?'c-bad':'c-warn'}">Mammite traitée le ${frDe(mm.d)} · délai viande ${mm.delai} j → ${finMam(mm).toLocaleDateString('fr-FR')} ${mr>7?'(J-'+mr+')':mr>0?'· fini dans '+mr+' j : réformer ?':'· délai fini : réformer ?'}</span>`:'';
   const orTxt=x.or&&!reforme(p)&&!mpis(p)?`<span class="chip c-or">★ Brebis d'or – garder ses agnelles${/^ARR\/ARR$/i.test(x.prp||'')?' et son mâle':' · mâle : génotype à vérifier'}</span>`:'';
-  const niv=orTxt+(mpis(p)?`<span class="chip c-bad">Mauvais pis – ne pas garder la suite · risque réforme</span>`:'')+(garde(p)&&!x.or?`<span class="chip c-ok">Garder ses agnelles</span>`:'')+(x.niveau?`<span class="chip ${/réformer/i.test(x.niveau)?'c-bad':'c-warn'}">${esc(x.niveau)}</span>`:'')+(deter(p)?`<span class="chip c-bad">Détérioratrice${/Bélier|Antenais/.test(x.cat)?' (bélier)':''} : filles ${Math.round(deter(p).m*100)} pts</span>`:'');
+  const niv=orTxt+(nePasVendre(p)?`<span class="chip c-bad">🚫 Ne pas vendre · gardé pour le centre ovin</span>`:'')+(mpis(p)?`<span class="chip c-bad">Mauvais pis – ne pas garder la suite · risque réforme</span>`:'')+(garde(p)&&!x.or?`<span class="chip c-ok">Garder ses agnelles</span>`:'')+(x.niveau?`<span class="chip ${/réformer/i.test(x.niveau)?'c-bad':'c-warn'}">${esc(x.niveau)}</span>`:'')+(deter(p)?`<span class="chip c-bad">Détérioratrice${/Bélier|Antenais/.test(x.cat)?' (bélier)':''} : filles ${Math.round(deter(p).m*100)} pts</span>`:'');
   $(el).innerHTML=retour+`<div class="tag${lisere(p)}${pres(x)?'':' sortie'}" style="padding-right:70px">${pres(x)?`<button type="button" data-rbr="${p}" aria-label="Chercher en bipant" title="Chercher en bipant" style="position:absolute;top:6px;right:8px;font-size:18px;padding:3px 7px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0005;line-height:1.3">📡</button>`:''}<button type="button" data-cons="${p}" aria-label="Consulter" title="Consulter" style="position:absolute;top:${pres(x)?44:6}px;right:8px;font-size:18px;padding:3px 7px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0005;line-height:1.3">🔍</button>${comsOf(p).length?'<span class="com-med" title="Voir les commentaires">⚠</span>':''}<button type="button" data-edit="${p}" aria-label="Saisir" title="Saisir" style="position:absolute;top:${pres(x)?82:44}px;right:8px;font-size:18px;padding:3px 7px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0005;line-height:1.3">✏️</button><small>FR 450000</small><b>${esc(p)}</b>${nomOf(p)?`<i class="tag-nom">${esc(nomOf(p))}</i>`:''}<span class="tag-lot">${coulLot(lotOf(p))?`<span class="pb" style="background:${coulLot(lotOf(p))};vertical-align:middle;margin-right:6px"></span>`:''}${esc(lotAff(lotOf(p))||'Sans lot')}</span></div>
    <div class="chips"><span class="chip c-mute">${esc(catAff(x))}</span><span class="chip ${st}">${esc(x.statut)}</span>${jeuneCat(x)&&agCode(p)?`<span class="chip c-mute">état : ${agCode(p)}</span>`:''}${niv}</div>${typeof mamDecHtml==='function'?mamDecHtml(p):''}${comsOf(p).length?`<div class="com-box"><b>💬 Commentaires</b>${comsOf(p).map(c=>`<div>${frJA(c.d)} · ${esc(c.t)}</div>`).join('')}</div>`:''}${ficheAgneaux(p,x)}${typeof ficheCL==='function'?ficheCL(p):''}${famTxt}
    ${(()=>{const H=histLots(p); return H.length>1?`<details class="hint"><summary>Historique des lots (${H.length})</summary>${H.slice().reverse().map(h=>`<div>${h.du?'du '+h.du+' '+(h.au?'au '+h.au:'à aujourd’hui'):'jusqu’au '+h.au} : <b>${esc(h.lot)}</b>${h.ren?' (renommé ensuite)':''}</div>`).join('')}</details>`:''})()}
@@ -1037,8 +1042,8 @@ document.addEventListener('click',e=>{const f=e.target.closest('[data-fiche]');i
 function addListe(p){
   if(!liste.debut) liste.debut=new Date().toISOString();
   if(liste.items.includes(p)){liste.dbl++; alerte(); $('#l-last').innerHTML=`<div class="big warn">${p}<small>Déjà dans la liste</small><button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`}
-  else{liste.items.push(p); bip(); const x=A()[p];
-    $('#l-last').innerHTML=x?`<div class="big ok">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${pastBrebis(p)}${agNourris(p,1)}<button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`:`<div class="big bad">${p}<small>Inconnu dans la base</small></div>`}
+  else{liste.items.push(p); if(nePasVendre(p)){alerte(); sonHors()} else bip(); const x=A()[p];
+    $('#l-last').innerHTML=x?`<div class="big ${nePasVendre(p)?'bad':'ok'}">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${npvHtml(p)}${pastBrebis(p)}${agNourris(p,1)}<button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`:`<div class="big bad">${p}<small>Inconnu dans la base</small></div>`}
   LS.set('cb_liste',liste); render();
 }
 $('#l-f').addEventListener('submit',e=>{e.preventDefault(); const p=plaqueDe($('#l-q').value); $('#l-q').value=''; if(p) addListe(p)});
@@ -1792,6 +1797,7 @@ function renderGroupes(){ if(MD.groupes==='consult') return lgConsult('groupes')
     ${(()=>{const X=auto?[]:tri(Object.keys(GRP[g]).filter(p=>!A()[p]||!pres(A()[p]))); return X.length?`<div style="margin-top:8px;opacity:.55">${X.map(p=>`<div class="lg-row"><span style="flex:1"><s>${p}</s> <span class="hint">${esc(A()[p]?A()[p].statut:'inconnue')} · plus comptée</span></span><button type="button" class="btn2" data-lgsort="${p}" aria-label="Sortir ${p} du groupe" style="padding:2px 10px">✕</button></div>`).join('')}</div>`:''})()}
     <div class="lg-act"><b>Les ${S.ck.size} cochée(s) :</b>${auto?'':`<button type="button" class="btn2 b-retour" data-lgret="1" style="width:100%;margin-top:6px">Retirer de ce groupe</button>`}
       <div class="hint" style="margin-top:6px">Ajouter aussi à un autre groupe :</div>${destSel('lg-gd','groupes',g)}<button type="button" class="btn" data-lgadd="1" style="width:100%;margin-top:6px">Ajouter au groupe</button></div>
+    ${auto?'':`<div class="lg-act"><button type="button" class="btn2${grpNV(g)?' c-bad':''}" data-lgnv="1" style="width:100%">${grpNV(g)?'🚫 Ne pas vendre : OUI (alerte à la pesée et à la vente)':'Ne pas vendre : non'}</button><div class="hint">Alerte seulement pour les agneaux / agnelles du groupe.</div></div>`}
     ${auto?'':`<div class="lg-act"><div class="row"><button type="button" class="btn2 b-retour" data-lgvid="1">${S.ask==='vid'?'Confirmer : vider':'Vider le groupe'}</button><button type="button" class="btn b-valid" data-lgsup="1">${S.ask==='sup'?'Confirmer : supprimer':'Supprimer le groupe'}</button></div><div class="hint">Vider : le groupe reste, sans brebis. Supprimer : il disparaît. Les lots ne bougent pas.</div></div>`}
     <span id="lg-st-groupes" class="state"></span>`}
 function lgMsg(kind,t,ok){const s=$('#lg-st-'+kind); if(s){s.textContent=t; s.className='state '+(ok?'ok':'err')}}
@@ -1826,6 +1832,7 @@ function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} 
   if(b.dataset.lgsort){grpDel(b.dataset.lgsort,S.sel); saveG(); render(); lgMsg(kind,b.dataset.lgsort+' sortie du groupe.',1); return}
   if(b.dataset.lgret){if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); let n=0; S.ck.forEach(p=>n+=grpDel(p,S.sel)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' brebis retirée(s) du groupe.',1); return}
   if(b.dataset.lgadd){const g=lgDest('lg-gd'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); if(!g) return lgMsg(kind,'Choisis le groupe.'); let n=0; S.ck.forEach(p=>n+=grpAdd(p,g)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' brebis ajoutée(s) au groupe « '+g+' ».',1); return}
+  if(b.dataset.lgnv){const g=S.sel; GMETA[g]=GMETA[g]||{camp:grpCamp(g)}; GMETA[g].nv=!grpNV(g); LS.set('cb_gmeta',GMETA); render(); return}
   if(b.dataset.lgvid){if(!lgAsk(kind,'vid')) return; const g=S.sel; Object.keys(GRP[g]).forEach(p=>grpDel(p,g)); saveG(); S.ck.clear(); render(); lgMsg(kind,'Groupe « '+g+' » vidé.',1); return}
   if(b.dataset.lggren){const g=S.sel, nv=$('#lg-grn').value.trim(); if(!nv||nv===g) return lgMsg(kind,'Tape le nouveau nom.'); if(GRP[nv]||GDER[nv]) return lgMsg(kind,'« '+nv+' » existe déjà.');
     GRP[nv]=GRP[g]; delete GRP[g]; GMETA[nv]=GMETA[g]||{camp:grpCamp(nv)}; delete GMETA[g]; LS.set('cb_gmeta',GMETA); if(COUL['g:'+g]){COUL['g:'+nv]=COUL['g:'+g]; delete COUL['g:'+g]; LS.set('cb_coul',COUL)}
@@ -2008,14 +2015,14 @@ const vtNom=t=>(VTYPES.find(x=>x[0]===t)||[0,''])[1];
 function venBip(p){const x=A()[p];
   if(VEN[p]){alerte();sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>Déjà vendu le ${frJA(VEN[p].d)}</small></div>`; return}
   if(x&&!pres(x)){alerte();sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>${esc(x.statut)}</small></div>`; return}
-  if(VL.includes(p)){bip();sonDeja()} else {VL.push(p); saveVL(); bip(); sonTrouve()}
-  $('#vn-card').innerHTML=x?`<div class="big ${jeuneCat(x)?'ok':'warn'}" style="font-size:28px">${p}<small>${jeuneCat(x)?'JEUNE':'ADULTE'} · ${esc(catAff(x))} · ${esc(lotAff(lotOf(p))||'Sans lot')}</small></div>`:`<div class="big bad" style="font-size:24px">${p}<small>Inconnu dans la base (noté quand même)</small></div>`; renderVente()}
+  if(VL.includes(p)){bip();sonDeja()} else {VL.push(p); saveVL(); if(nePasVendre(p)){alerte(); sonHors()} else {bip(); sonTrouve()}}
+  $('#vn-card').innerHTML=x?`<div class="big ${jeuneCat(x)?'ok':'warn'}" style="font-size:28px">${p}<small>${jeuneCat(x)?'JEUNE':'ADULTE'} · ${esc(catAff(x))} · ${esc(lotAff(lotOf(p))||'Sans lot')}</small></div>${npvHtml(p)}`:`<div class="big bad" style="font-size:24px">${p}<small>Inconnu dans la base (noté quand même)</small></div>`; renderVente()}
 function renderVente(){ if(!$('#v-vente')) return; if(!$('#vn-date').value) $('#vn-date').value=auj();
   $('#vn-type').innerHTML=VTYPES.map(([k,n])=>`<button type="button" class="btn${VT===k?'':'2'}" data-vt="${k}" style="flex:1">${n}</button>`).join('');
   if(document.activeElement!==$('#vn-grp')){const G=[...grpsUser(),...grpsAuto()].map(g=>[g,membresGrp(g).filter(p=>!VEN[p]).length]).filter(([g,n])=>n); $('#vn-grp').innerHTML='<option value="">— Groupe —</option>'+G.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n})</option>`).join('')}
   const J=VL.filter(p=>A()[p]&&jeuneCat(A()[p])), Ad=VL.filter(p=>A()[p]&&!jeuneCat(A()[p])), I=VL.filter(p=>!A()[p]);
-  const ch=L=>tri(L).map(p=>`<span style="display:inline-flex;gap:2px;margin:2px"><b data-fiche="${p}" class="lien">${p}</b><button type="button" class="btn2" style="padding:4px 8px" data-vnrm="${p}" aria-label="Enlever ${p}">✕</button></span>`).join('')||'<span class="hint">aucun</span>';
-  $('#vn-list').innerHTML=`<h3 class="c-ok">Jeunes · ${J.length}</h3><div class="nums">${ch(J)}</div><h3 class="c-warn">Adultes · ${Ad.length}</h3><div class="nums">${ch(Ad)}</div>${I.length?`<h3 class="c-bad">Inconnus · ${I.length}</h3><div class="nums">${ch(I)}</div>`:''}`;
+  const ch=L=>tri(L).map(p=>`<span style="display:inline-flex;gap:2px;margin:2px"><b data-fiche="${p}" class="lien${nePasVendre(p)?' c-bad':''}">${nePasVendre(p)?'🚫 ':''}${p}</b><button type="button" class="btn2" style="padding:4px 8px" data-vnrm="${p}" aria-label="Enlever ${p}">✕</button></span>`).join('')||'<span class="hint">aucun</span>';
+  const NV=VL.filter(nePasVendre); $('#vn-list').innerHTML=(NV.length?`<div class="big bad" style="font-size:20px">🚫 ${NV.length} à NE PAS VENDRE<small>${NV.join(' ')} · gardé(s) pour le centre ovin : enlevez-les (✕)</small></div>`:'')+`<h3 class="c-ok">Jeunes · ${J.length}</h3><div class="nums">${ch(J)}</div><h3 class="c-warn">Adultes · ${Ad.length}</h3><div class="nums">${ch(Ad)}</div>${I.length?`<h3 class="c-bad">Inconnus · ${I.length}</h3><div class="nums">${ch(I)}</div>`:''}`;
   $('#vn-ok').textContent=VL.length?'Enregistrer = vente'+(VT?' « '+vtNom(VT)+' »':'')+' du '+frJA($('#vn-date').value)+' : '+J.length+' jeune(s) + '+Ad.length+' adulte(s)'+(I.length?' + '+I.length+' inconnu(s)':''):'Bipez les animaux vendus, ou ajoutez un groupe.';
   const D={}; Object.entries(VEN).forEach(([p,v])=>{if(campOf(v.d)!==CV) return; (D[v.d]=D[v.d]||[]).push(p)});
   $('#vn-hist').innerHTML=Object.keys(D).sort().reverse().map(d=>{const L=D[d], j=L.filter(p=>VEN[p].j), a=L.filter(p=>!VEN[p].j);
@@ -2026,7 +2033,7 @@ $('#vn-f').addEventListener('submit',e=>{e.preventDefault(); const p=plaqueDe($(
 $('#vn-date').addEventListener('change',renderVente);
 $('#v-vente').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.vt){VT=b.dataset.vt; LS.set('cb_vt',VT); renderVente(); return}
-  if(b.id==='vn-gadd'){const g=$('#vn-grp').value; if(!g) return; let n=0; membresGrp(g).forEach(p=>{if(!VEN[p]&&!VL.includes(p)){VL.push(p); n++}}); saveVL(); renderVente(); toast(n+' ajouté(s) depuis « '+g+' »'); return}
+  if(b.id==='vn-gadd'){const g=$('#vn-grp').value; if(!g) return; let n=0; let nv=0; membresGrp(g).forEach(p=>{if(!VEN[p]&&!VL.includes(p)){VL.push(p); n++; if(nePasVendre(p)) nv++}}); saveVL(); renderVente(); if(nv) alerte(); toast(n+' ajouté(s) depuis « '+g+' »'+(nv?' · 🚫 '+nv+' à ne pas vendre':'')); return}
   if(b.dataset.vnrm){VL=VL.filter(p=>p!==b.dataset.vnrm); saveVL(); renderVente(); return}
   if(b.dataset.vnenr){ if(VL.length&&!VT){toast('Choisissez d’abord le type de vente'); return}
     const d=$('#vn-date').value||auj(); VL.forEach(p=>{const x=DB&&DB.animaux[p]; VEN[p]={d,t:VT,j:x?jeuneCat(x):true,prev:x?x.statut:'',lot:lotOf(p)}}); saveVEN(); venAppliquer(); _pis=null;
