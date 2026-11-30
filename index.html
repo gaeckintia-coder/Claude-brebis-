@@ -1342,6 +1342,7 @@ function lu(raw){ const p=plaqueDe(raw); if(!p) return;
   if(document.body.classList.contains('xfull')){const a=document.activeElement; if(ED.mb&&a&&a.dataset&&a.dataset.mbn!=null){a.value=p; ED.mb.ag[+a.dataset.mbn].n=p; ED.mb.ag[+a.dataset.mbn].tape=1; bip(); return}
     if(ED.mb&&a&&a.dataset&&a.dataset.mbad!=null){const k=ED.mb.ad[+a.dataset.mbad]; k.n=p; k.ok=0; ED.adq=null; bip(); renderEdit(); return}
     if(ED.mb&&(ED.mb.ad||[]).some(k=>!k.n)){const k=ED.mb.ad.find(k=>!k.n); k.n=p; bip(); renderEdit(); return} const i=$('#ed-adin'); if(i){i.value=p; bip()} return}
+  {const ae=document.activeElement; if(ae&&ae.dataset&&ae.dataset.mbincm!=null){ae.value=p; bip(); return}}   // vraie mère d'une mise bas en incohérence
   if(typeof SAI!=='undefined'&&SAI){saiAdd(p);return}
   if(document.body.classList.contains('tfull')){triAdd(p);return}
   if(document.body.classList.contains('qfull')){trBip(p);return}
@@ -2215,7 +2216,7 @@ $('#v-edit').addEventListener('input',e=>{const t=e.target; if(!ED.mb) return; i
 $('#v-edit').addEventListener('change',e=>{const t=e.target; if(ED.mb&&t.dataset.mbadsx!=null){ED.mb.ad[+t.dataset.mbadsx].sx=t.value; return} if(ED.mb&&t.dataset.mbad!=null){ED.mb.ad[+t.dataset.mbad].n=t.value.trim(); renderEdit(); return} if(ED.mb&&(t.id==='mb-d'||t.id==='mb-pere')){if(t.id==='mb-d'){ED.mb.d=t.value||auj(); if(!ED.mb.oid){ED.mb.pereAuto=0; ED.mb.pere=''}} else ED.mb.pere=t.value; renderEdit(); return} if(t.id==='ed-lot'){const nb=$('#ed-lot-nb'); nb.hidden=t.value!=='__new'; if(!nb.hidden) $('#ed-lot-n').focus()}});
 $('#v-edit').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const p=ED.p, msg=(t,ok)=>{const s=$('#ed-st'); s.textContent=t; s.className='state '+(ok?'ok':'err')};
   const ask=k=>{if(ED.ask===k){ED.ask=null; return true} ED.ask=k; clearTimeout(window._edT); window._edT=setTimeout(()=>{ED.ask=null; renderEdit()},5000); renderEdit(); return false};
-  if(b.dataset.edback){ if(ED.mb||ED.adc){ED.mb=null; ED.adc=null; ED.adq=null; ED.mvq=null; if(ED.page==='agn'&&!mbDe(p)){ if(ED.depuisMB){edFermer(); return} ED.page=null} renderEdit(); return} if(ED.page){ED.page=null; ED.ask=null; renderEdit()} else edFermer(); return}
+  if(b.dataset.edback){ if(ED.mbWarn&&!ED.mb){ED.mbWarn=0; if(ED.depuisMB){edFermer(); return} renderEdit(); return} if(ED.mb||ED.adc){ED.mb=null; ED.adc=null; ED.adq=null; ED.mvq=null; if(ED.page==='agn'&&!mbDe(p)){ if(ED.depuisMB){edFermer(); return} ED.page=null} renderEdit(); return} if(ED.page){ED.page=null; ED.ask=null; renderEdit()} else edFermer(); return}
   if(b.dataset.edpg){const k=b.dataset.edpg;
     if(k==='soins'){edFermer(); setTab('soins'); setMode('soins','saisie'); soinsBip(p); return}
     if(k==='mort'){edFermer(); setTab('mort'); setMode('mort','saisie'); moBip(p); return}
@@ -2248,7 +2249,11 @@ let REP=LS.get('cb_rep',{});   // repères provisoires posés : {provisoire:{n:d
 if(SER.art) GDER['Allaitement artificiel']=k=>{const x=A()[k]; return !!x&&pres(x)&&!!x.art};
 const mbId=(m,d)=>m+'|'+d;
 const pad5=n=>String(n).padStart(5,'0');
-function mbDe(m){return Object.values(MBS).filter(v=>v.m===m&&campOf(v.d)===CV).sort((a,b)=>b.d.localeCompare(a.d))[0]||null}
+// Jack 30/11 : une brebis garde son agneau ~5 mois → une 2e mise bas avant 150 j = erreur probable (n° tapé à la main)
+const MB_GARDE=150;
+const mbJours=v=>Math.round((new Date(auj()+'T12:00:00')-new Date(v.d+'T12:00:00'))/864e5);
+const mbIncs=()=>Object.values(MBS).filter(v=>v.inc).sort((a,b)=>b.d.localeCompare(a.d));
+function mbDe(m){return Object.values(MBS).filter(v=>v.m===m&&!v.inc&&campOf(v.d)===CV).sort((a,b)=>b.d.localeCompare(a.d))[0]||null}
 function mbDerniere(){return Object.values(MBS).sort((a,b)=>(b.t||'').localeCompare(a.t||''))[0]||null}
 const mbPortee=v=>v.ag.map(a=>a.mn?'X':a.sx).join('');
 function mbAppliquer(){ if(!DB) return; Object.values(MBS).forEach(v=>v.ag.forEach(a=>{ if(a.mn||!a.n) return; let x=DB.animaux[a.n];
@@ -2338,11 +2343,20 @@ function mbPage(p){const F=ED.mb, D=mbDerniere(), x=A()[p]||{};
      ${ED.mvq?`<div class="big warn" style="font-size:19px;margin-top:8px">${numL(ED.mvq.n)} est noté chez ${numL(ED.mvq.de)}<small>Le passer chez ${esc(p)} ? (il sera enlevé de la mise bas de ${esc(ED.mvq.de)})</small></div><div class="row"><button type="button" class="btn b-valid" data-mbmvoui="1" style="flex:1;padding:14px">✔ Oui, le passer chez ${esc(p)}</button><button type="button" class="btn2 b-retour" data-mbmvnon="1" style="flex:1;padding:14px">Non</button></div>`:''}
      <div class="zbar"><button type="button" class="btn2 b-retour" data-mbann="1">Annuler</button><button type="button" class="btn b-valid" data-mbok="1">Enregistrer</button></div>`;
     return h}
-  const M=mbDe(p);
-  if(M) h+=`<div class="lg-act"><b>Mise bas du ${frJA(M.d)}</b> · portée ${mbPortee(M)}${M.pere?' · père '+esc(nomPere(M.pere))+(M.mode?' ('+M.mode+')':''):''}
+  const M=mbDe(p), rec=M&&mbJours(M)<=MB_GARDE, I=Object.values(MBS).filter(v=>v.m===p&&v.inc);
+  if(I.length) h+=`<div class="big warn" style="font-size:17px;margin-top:6px">⚠ Mise bas en incohérence<small>${I.map(v=>frJA(v.d)+' · '+mbPortee(v)+' · '+v.ag.filter(a=>a.n).map(a=>a.n).join(' ')).join('<br>')} — à régler dans Mises bas → Consultation</small></div>`;
+  const W=rec&&ED.mbWarn?`<div class="big warn" style="font-size:19px;margin-top:6px">⚠ ${esc(p)} a déjà agnelé le ${frJA(M.d)}<small>il y a ${mbJours(M)} jour${mbJours(M)>1?'s':''} · portée ${mbPortee(M)} · ${M.ag.map(a=>a.mn?'✝ mort-né':a.n+' '+(a.sx==='M'?'♂':'♀')).join(', ')}</small></div>
+     <div class="hint">Une brebis garde son agneau environ 5 mois : une 2e mise bas est sûrement une erreur de numéro.</div>
+     <button type="button" class="btn2 b-retour" data-mbedit="${esc(M.id)}" style="width:100%;padding:14px;font-size:18px;margin-top:6px">✏ Modifier cette mise bas</button>
+     <button type="button" class="btn" data-mbinc="${esc(M.id)}" style="width:100%;padding:14px;font-size:17px;margin-top:6px">⚠ Nouvelle mise bas · l’ancienne passe en incohérence</button>
+     <div class="hint">À choisir si la médaille d’aujourd’hui est la bonne et que la 1re fois le numéro était faux.</div>
+     <button type="button" class="btn2" data-edback="1" style="width:100%;padding:12px;margin-top:6px">Annuler (la médaille d’aujourd’hui est fausse)</button>`:'';
+  h+=W;
+  if(M&&!W) h+=`<div class="lg-act"><b>Mise bas du ${frJA(M.d)}</b> · portée ${mbPortee(M)}${M.pere?' · père '+esc(nomPere(M.pere))+(M.mode?' ('+M.mode+')':''):''}
      ${mbLignesH(M)}
      <div class="row" style="margin-top:6px"><button type="button" class="btn2 b-retour" data-mbedit="${esc(M.id)}">✏ Corriger</button><button type="button" class="btn2 c-bad" data-mbdel="${esc(M.id)}">${ED.ask==='mbdel'?'Confirmer : supprimer (erreur)':'🗑 Supprimer (erreur)'}</button></div></div>`;
-  else h+=`<button type="button" class="btn" data-mbnew="1" style="width:100%;padding:16px;font-size:20px;margin-top:8px">＋ Nouvelle mise bas</button>`;
+  if(rec&&!W) h+=`<button type="button" class="btn2" data-mbwarn="1" style="width:100%;padding:14px;font-size:18px;margin-top:8px">＋ Autre mise bas</button>`;
+  if(!rec) h+=`<button type="button" class="btn" data-mbnew="1" style="width:100%;padding:16px;font-size:20px;margin-top:8px">＋ Nouvelle mise bas</button>`;
   return h}
 function mbSerForm(pre){return `<div class="lg-act"><label><input type="radio" name="${pre}-t" value="2"${SER.deux&&!SER.prov?' checked':''}> 2 séries (mâles / femelles)</label><br><label><input type="radio" name="${pre}-t" value="1"${!SER.deux&&!SER.prov?' checked':''}> 1 série commune</label>${SER.prov?'<br><label><input type="radio" name="'+pre+'-t" value="p" checked> repères provisoires</label>':''}
   <div class="row" style="margin-top:6px"><label class="hint">Prochain mâle <input id="${pre}-m" inputmode="numeric" value="${esc(SER.m)}" style="width:6em;font:inherit;padding:6px"></label><label class="hint">Prochaine femelle <input id="${pre}-f" inputmode="numeric" value="${esc(SER.f)}" style="width:6em;font:inherit;padding:6px"></label></div>
@@ -2355,7 +2369,9 @@ function mbSerLire(pre){const t=(document.querySelector(`[name="${pre}-t"]:check
   saveSER(); return ''}
 function mbClic(b,p,msg,ask){const F=ED.mb;
   if(b.dataset.mbnew){ED.mb={oid:null,d:auj(),ag:[],pere:''}; renderEdit(); return true}
-  if(b.dataset.mbedit){const M=MBS[b.dataset.mbedit]; ED.mb={oid:M.id,d:M.d,ag:M.ag.map(a=>({...a})),pere:M.pere||''}; renderEdit(); return true}
+  if(b.dataset.mbwarn){ED.mbWarn=1; renderEdit(); return true}
+  if(b.dataset.mbinc){ED.mbWarn=0; ED.mb={oid:null,d:auj(),ag:[],pere:'',incDe:b.dataset.mbinc}; renderEdit(); return true}
+  if(b.dataset.mbedit){ED.mbWarn=0; const M=MBS[b.dataset.mbedit]; ED.mb={oid:M.id,d:M.d,ag:M.ag.map(a=>({...a})),pere:M.pere||''}; renderEdit(); return true}
   if(b.dataset.mbdel){if(!ask('mbdel')) return true; const M=MBS[b.dataset.mbdel]; M.ag.forEach(a=>{if(a.n) mbRetirer(a.n,M.id)}); delete MBS[M.id]; mbReculer(); saveMB(); LS.set('cb_data',DB); _pis=null; renderEdit(); msg('Mise bas supprimée. Prochains numéros : '+serTexte(),1); return true}
   if(b.dataset.mbser){ED.serEd=!ED.serEd; renderEdit(); return true}
   if(b.dataset.mbserok){const err=mbSerLire(b.dataset.mbserok); if(err){msg(err); return true} ED.serEd=false; if(F) F.ag.forEach((a,i)=>{if(!a.mn&&!a.tape) a.n=mbProchain(a.sx,F.ag.slice(0,i).map(z=>z.n),F.oid)}); renderEdit(); if(b.dataset.mbserok==='mbr') renderMB(); msg('Numéros enregistrés.',1); return true}
@@ -2380,6 +2396,7 @@ function mbClic(b,p,msg,ask){const F=ED.mb;
       if(vus.includes(a.n)){msg(a.n+' est en double.'); return true} vus.push(a.n);
       const x=A()[a.n]; if(x&&x.mb!==F.oid&&x.mb!==id){ if(x.mb&&MBS[x.mb]){ if(!(F.move||[]).includes(a.n)){ED.mvq={n:a.n,de:MBS[x.mb].m}; renderEdit(); return true} continue}
         msg(a.n+' existe déjà dans la base ('+catAff(x)+(x.mere?', mère '+x.mere:'')+').'); return true}}
+    if(F.ag.length&&F.incDe&&MBS[F.incDe]){const O=MBS[F.incDe]; O.inc={d:auj(),par:p}; O.s=0; if(O.id===id){const nid=id+'|inc'; O.id=nid; MBS[nid]=O; delete MBS[id]; O.ag.forEach(a=>{const x=a.n&&DB.animaux[a.n]; if(x&&x.mb===id) x.mb=nid})} saveMB(); F.incDe=null}
     if(F.ag.length&&MBS[id]&&id!==F.oid){msg(p+' a déjà une mise bas le '+frJA(d)+' : corrigez-la plutôt.'); return true}
     // adoptions : vérifier chaque agneau, puis confirmer un par un (agneau X de la brebis Y né le …)
     const advus=[];
@@ -2404,7 +2421,7 @@ function mbClic(b,p,msg,ask){const F=ED.mb;
 // tuile « Mises bas » : biper la mère (saisie) · toutes les mises bas (consultation, bilan, impression)
 function mbMere(p){const x=A()[p], st=$('#mb-msg');
   if(!x||!femelle(x)||jeuneCat(x)||!pres(x)){alerte(); sonHors(); if(st){st.textContent=p+(x?' : pas une brebis adulte présente.':' : inconnue dans la base.'); st.className='state err'} return}
-  bip(); edOuvrir(p); ED.page='agn'; ED.depuisMB=1; if(!mbDe(p)) ED.mb={oid:null,d:auj(),ag:[],pere:''}; renderEdit()}
+  bip(); edOuvrir(p); ED.page='agn'; ED.depuisMB=1; const D=mbDe(p); if(!D) ED.mb={oid:null,d:auj(),ag:[],pere:''}; else if(mbJours(D)<=MB_GARDE) ED.mbWarn=1; renderEdit()}
 let MBF={du:'',au:'',mmin:'',mmax:'',lot:'',mode:'',tri:'d',sens:-1,open:null};
 function mbFiltre(){const L=Object.values(MBS).filter(v=>(!MBF.du||v.d>=MBF.du)&&(!MBF.au||v.d<=MBF.au)&&(MBF.du||MBF.au||campOf(v.d)===CV)&&(!MBF.lot||(lotOf(v.m)||'Sans lot')===MBF.lot)&&(!MBF.mode||(v.mode||'?')===MBF.mode));
   const o=milOrdre(L.map(v=>v.m)), r=x=>o(coMil(x)); return L.filter(v=>(!MBF.mmin||r(v.m)>=o(MBF.mmin))&&(!MBF.mmax||r(v.m)<=o(MBF.mmax)))
@@ -2428,6 +2445,10 @@ function renderMB(){ if(!$('#v-mb')) return;
       <select id="mbf-mmin" aria-label="Millésime min"><option value="">Mill. min : tous</option>${mils.map(m=>`<option${m===MBF.mmin?' selected':''}>${m}</option>`).join('')}</select><select id="mbf-mmax" aria-label="Millésime max"><option value="">Mill. max : tous</option>${mils.map(m=>`<option${m===MBF.mmax?' selected':''}>${m}</option>`).join('')}</select>
       <select id="mbf-lot" aria-label="Lot"><option value="">Tous les lots</option>${lots.map(l=>`<option${l===MBF.lot?' selected':''}>${esc(l)}</option>`).join('')}</select><select id="mbf-mode" aria-label="Mode"><option value="">Tous les modes</option>${['MN','IA','?'].map(m=>`<option value="${m}"${m===MBF.mode?' selected':''}>${m==='?'?'Père inconnu':m==='MN'?'MN (monte naturelle)':'IA'}</option>`).join('')}</select></div>
       ${MBF.du||MBF.au?'':`<div class="hint">Campagne ${CV}.</div>`}
+      ${mbIncs().length?`<div class="lg-act" style="border:2px solid var(--warn,#c77700)"><h3 style="margin:0">⚠ Incohérences à régler · ${mbIncs().length}</h3><div id="mb-incst" class="state"></div><div class="hint">Mise bas saisie sur une brebis qui a ensuite agnelé avec une autre médaille : le 1er numéro était sans doute faux. Tapez (ou bipez) la vraie mère : la mise bas et ses agneaux passent sous elle.</div>
+       ${mbIncs().map(v=>`<div style="border-top:1px solid var(--line);padding:6px 0"><b>Mère notée ${numL(v.m)}</b> · ${frJA(v.d)} · ${mbPortee(v)}${mbSous(v)}
+        <div class="row" style="margin-top:4px"><input data-mbincm="${esc(v.id)}" inputmode="numeric" placeholder="vraie mère" style="width:7em;font:inherit;padding:6px"><button type="button" class="btn b-valid" data-mbincok="${esc(v.id)}">Passer sous elle</button></div>
+        <div class="row"><button type="button" class="btn2" data-mbincno="${esc(v.id)}">Ce n’était pas une erreur</button><button type="button" class="btn2 c-bad" data-mbsup="${esc(v.id)}">${MB_ASK===v.id?'Confirmer : supprimer (erreur)':'🗑 Supprimer'}</button></div></div>`).join('')}</div>`:''}
       <div class="count" style="margin-top:8px"><div><b>${B.mb}</b>mises bas</div><div><b>${B.ag}</b>agneaux nés</div><div><b>${B.mn}</b>dont mort-nés</div></div>
       <div class="count petit"><div><b>${B.pr}</b>présents</div><div><b>${B.mo}</b>morts</div><div><b>${B.ve}</b>vendus</div><div><b>${B.se}</b>sevrés</div></div>
       <div class="hint">${B.ad} adopté(s) · portées : ${B.s} simple(s), ${B.d} double(s), ${B.t} triple(s) ou plus</div>
@@ -2441,6 +2462,8 @@ $('#v-mb').addEventListener('click',e=>{const b=e.target.closest('button,[data-m
   if(b.dataset.mbgo){mbMere(b.dataset.mbgo); return}
   if(b.dataset.mbcorr){mbCorriger(b.dataset.mbcorr); return}
   if(b.dataset.mbsup){if(mbSupprimer(b.dataset.mbsup,renderMB)) toast('Mise bas supprimée'); return}
+  if(b.dataset.mbincok){const id=b.dataset.mbincok, nm=plaqueDe(($(`[data-mbincm="${id}"]`)||{}).value||'')||''; const err=mbChangerMere(id,nm); const si=(t,ok)=>{const e=$('#mb-incst'); if(e){e.textContent=t; e.className='state '+(ok?'ok':'err')}}; if(err) return si(err); renderMB(); si('Mise bas passée sous '+nm+'.',1); toast('Mise bas passée sous '+nm); return}
+  if(b.dataset.mbincno){const v=MBS[b.dataset.mbincno]; if(v){delete v.inc; v.s=0; saveMB()} renderMB(); return}
   if(b.dataset.mbopen){MBF.open=MBF.open===b.dataset.mbopen?null:b.dataset.mbopen; renderMB(); return}
   if(b.dataset.mbserok){const err=mbSerLire('mbr'); if(err) return st(err); if(SER.art) GDER['Allaitement artificiel']=k=>{const x=A()[k]; return !!x&&pres(x)&&!!x.art}; else delete GDER['Allaitement artificiel']; document.activeElement.blur(); renderMB(); st('Numéros enregistrés.',1); return}
   if(b.dataset.mbposeok){const o=b.dataset.mbposeok, nv=plaqueDe($(`[data-mbpose="${o}"]`).value||'')||''; const err=mbPoser(o,nv); if(err) return st(err); document.activeElement.blur(); renderMB(); st(o+' → '+nv+' : repère définitif posé.',1); return}
@@ -2449,6 +2472,13 @@ $('#v-mb').addEventListener('click',e=>{const b=e.target.closest('button,[data-m
     envoyer('OviLink – mises bas\n\n'+(L.map(v=>frJA(v.d)+' · mère '+v.m+' · portée '+mbPortee(v)+(v.pere?' · père '+nomPere(v.pere)+(v.mode?' ('+v.mode+')':''):'')+'\n  '+mbLignes(v)).join('\n')||'aucune')+(R.length?'\n\nRepères définitifs posés :\n'+R.map(([k,v])=>k+' → '+v.n+' ('+frJA(v.d)+')').join('\n'):'')+(PA.length?'\n\nPères confirmés par analyse :\n'+PA.map(([k,v])=>k+' : père '+v.p+' (analyse du '+frJA(v.d)+')').join('\n'):'')+(BI.length?'\n\nMises au biberon :\n'+BI.map(([k,v])=>frJA(v.d)+' · '+k+' (mère '+((A()[k]||{}).mere||'?')+')').join('\n'):''),b); return}
   if(b.dataset.mbsent){Object.values(MBS).forEach(v=>v.s=1); Object.values(REP).forEach(v=>v.s=1); Object.values(PAN).forEach(v=>v.s=1); LS.set('cb_pan',PAN); Object.values(BIBS).forEach(v=>v.s=1); saveBIB(); saveMB(); LS.set('cb_rep',REP); renderMB(); return}});
 let MB_ASK=null;
+// incohérence réglée : la mise bas et ses agneaux passent sous la vraie mère (Jack 30/11)
+function mbChangerMere(id,nm){const v=MBS[id], y=A()[nm]; if(!v) return 'Mise bas introuvable.'; if(!/^\d{5}$/.test(nm)) return 'Tapez le numéro de la vraie mère (5 chiffres).';
+  if(nm===v.m) return 'C’est déjà la mère notée.'; if(!y||!femelle(y)||jeuneCat(y)||!pres(y)) return nm+' : pas une brebis adulte présente.';
+  const nid=mbId(nm,v.d); if(MBS[nid]) return nm+' a déjà une mise bas le '+frJA(v.d)+'.'; const D=mbDe(nm); if(D&&Math.abs(Math.round((new Date(D.d)-new Date(v.d))/864e5))<=MB_GARDE) return nm+' a déjà agnelé le '+frJA(D.d)+' : vérifiez le numéro.';
+  const old=v.m; delete MBS[id]; delete v.inc; v.id=nid; v.m=nm; v.s=0; v.t=new Date().toISOString(); MBS[nid]=v;
+  v.ag.forEach(a=>{const x=a.n&&DB.animaux[a.n]; if(!x) return; x.mere=nm; x.mb=nid; if(NOUR[a.n]&&NOUR[a.n].n===old) delete NOUR[a.n]});
+  LS.set('cb_nour',NOUR); saveMB(); mbAppliquer(); LS.set('cb_data',DB); _pis=null; return ''}
 function mbCorriger(id){const M=MBS[id]; if(!M) return; $('#sheet').hidden=true; if(document.body.classList.contains('kfull')) consFermer(); edOuvrir(M.m); ED.page='agn'; ED.mb={oid:M.id,d:M.d,ag:M.ag.map(a=>({...a})),pere:M.pere||''}; renderEdit()}
 function mbSupprimer(id,re){const M=MBS[id]; if(!M) return false; if(MB_ASK!==id){MB_ASK=id; clearTimeout(window._mbT); window._mbT=setTimeout(()=>{MB_ASK=null; re()},5000); re(); return false}
   MB_ASK=null; M.ag.forEach(a=>{if(a.n) mbRetirer(a.n,M.id)}); mbReculer(); delete MBS[M.id]; saveMB(); LS.set('cb_data',DB); _pis=null; re(); return true}
