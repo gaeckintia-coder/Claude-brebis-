@@ -818,7 +818,8 @@ const GDER={'À réformer':k=>/réformer/i.test((A()[k]||{}).niveau||''),
   'Orphelins':k=>typeof orphelin==='function'&&orphelin(k),
   'Renouvellement':k=>typeof renouv==='function'&&renouv(k),
   'À mettre à la traite':k=>typeof aTraire==='function'&&aTraire().includes(k)};
-function grpsUser(){return Object.keys(GRP).filter(g=>grpCamp(g)===CV).sort()}
+// groupe « ne pas vendre » : gardé d'une campagne à l'autre (Jack 30/11 14 h 25)
+function grpsUser(){return Object.keys(GRP).filter(g=>grpCamp(g)===CV||grpNV(g)).sort()}
 function grpsTous(){return Object.keys(GRP).sort()}
 /* Lots d'agnelage (Jack 24/11) : seulement les brebis présentes de la campagne qui restent à agneler ; un lot vide disparaît.
    Lot = tranche de 10 jours à partir du 1er agnelage prévu de la campagne (agnelage prévu = écho − stade + 150 j) ;
@@ -831,7 +832,7 @@ function lagCalc(){ if(_lag&&Date.now()-_lag.t<1500&&_lag.cv===CV) return _lag; 
 const lotAgn=k=>lagCalc().m[k]||'';
 function grpsAuto(){const a=Object.keys(GDER); [...new Set(Object.values(lagCalc().m))].sort((x,y)=>x-y).forEach(n=>a.push('Groupe d’agnelage '+n)); return a}
 function membreDe(g,k){ if(GRP[g]) return !!GRP[g][k]; if(GDER[g]) return GDER[g](k); const m=g.match(/^Groupe d’agnelage (.+)$/); return m?lotAgn(k)===m[1]:false}
-function grpsOf(k){return grpsTous().filter(g=>GRP[g][k]&&grpCamp(g)===CV)}
+function grpsOf(k){return grpsTous().filter(g=>GRP[g][k]&&(grpCamp(g)===CV||grpNV(g)))}
 function grpsAutoOf(k){return grpsAuto().filter(g=>membreDe(g,k))}
 function grpAdd(k,g){g=g.trim(); if(!g||!A()[k]) return 0; if(!GRP[g]){GRP[g]={}; GMETA[g]={camp:CV}; LS.set('cb_gmeta',GMETA)} if(GRP[g][k]) return 0; GRP[g][k]=auj(); GM.push({d:fdate(),p:k,g,a:'+'}); return 1}
 function grpDel(k,g){ if(!GRP[g]||!GRP[g][k]) return 0; delete GRP[g][k]; GM.push({d:fdate(),p:k,g,a:'-'}); return 1}
