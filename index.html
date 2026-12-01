@@ -318,7 +318,7 @@ tr.sel td{background:var(--okbg)}
     <div class="move" hidden>
       <b><span id="t-sel">0</span> coché(s) : déplacer vers</b>
       <select id="t-dest" aria-label="Lot de destination"><option value="">— Lot existant —</option></select>
-      <input id="t-new" class="row" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="ou nom d'un nouveau lot (ex. Bergerie – à vendre)">
+      <div class="hint">ou un nouveau lot :</div><div id="t-lieu"></div><input id="t-new" class="row" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="suite du nom (ex. à vendre)">
       <button id="t-move" class="btn" type="button">Déplacer</button>
       <b style="margin-top:8px">ou mettre dans un groupe (sans changer de lot)</b>
       <select id="t-gsel" aria-label="Groupe existant"><option value="">— Groupe existant —</option></select>
@@ -617,6 +617,7 @@ tr.sel td{background:var(--okbg)}
   <!-- SAISIE D'UN LOT OU D'UN GROUPE (plein écran) -->
   <section id="v-sai" class="card" hidden>
     <div class="e-top"><button id="sai-x" class="btn2 b-retour" type="button">← Annuler</button><b id="sai-t" style="flex:1;text-align:center"></b></div>
+    <div id="sai-lieu"></div>
     <input id="sai-nom" type="text" placeholder="Nom" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
     <div id="sai-coulb"><div class="hint">Couleur (facultatif, ex. la couleur de la bombe) :</div><div id="sai-coul"></div></div>
     <div class="hint" style="margin-top:8px">Bipez les brebis, ou tapez un numéro (on peut aussi créer le lot ou le groupe vide, pour plus tard) :</div>
@@ -640,7 +641,7 @@ tr.sel td{background:var(--okbg)}
     <div id="l-nums" class="nums"></div>
     <div style="border:2px solid var(--line);border-radius:14px;padding:10px;margin:10px 0">
       <h2 style="margin-top:0">Mettre cette liste dans…</h2>
-      <select id="l-dest" aria-label="Destination"></select>
+      <select id="l-dest" aria-label="Destination"></select><div id="l-lieu"></div>
       <input id="l-nom" type="text" hidden style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box;margin-top:6px">
       <button id="l-move" class="btn b-valid" type="button" style="width:100%;margin-top:8px;padding:12px">Enregistrer</button>
       <button id="l-annul" class="btn2 b-retour" type="button" style="width:100%;margin-top:6px;padding:10px">Annuler : effacer la liste sans rien enregistrer</button>
@@ -1107,7 +1108,7 @@ function rRanger(){ if(!rech) return; const G=rGroupes(); if(document.activeElem
   $('#r-grp').innerHTML=Object.entries(G).map(([k,[n,l]])=>{const c=R_CH[k]||{}; const nb=l.length+' '+(l.length>1?'animaux':'animal');
     return `<div class="r-row${c.on?' on':''}" data-rr="${k}"><label class="r-chk"><input type="checkbox" data-rc="${k}"${c.on?' checked':''}> ${n} <small>· ${nb}</small></label>
       ${c.on?`<select data-rd="${k}" aria-label="Destination ${n}"><option value="">— Choisir le lot —</option>${lots.map(x=>`<option value="${esc(x)}"${x===c.dest?' selected':''}>${esc(lotAff(x))}</option>`).join('')}<option value="__new"${c.dest==='__new'?' selected':''}>＋ Nouveau lot…</option><optgroup label="Ajouter à un groupe (reste dans son lot)">${grpsUser().map(x=>`<option value="g:${esc(x)}"${'g:'+x===c.dest?' selected':''}>Groupe ${esc(x)}</option>`).join('')}<option value="__newg"${c.dest==='__newg'?' selected':''}>＋ Nouveau groupe…</option></optgroup></select>
-      ${c.dest==='__new'||c.dest==='__newg'?`<input type="text" data-rn="${k}" value="${esc(c.nouveau||'')}" placeholder="${c.dest==='__newg'?'Nom du nouveau groupe (ex. Maigres)':'Nom du nouveau lot (ex. Bergerie – '+n.toLowerCase()+' du '+new Date().toLocaleDateString('fr-FR').slice(0,5)+')'}">`:''}`:''}</div>`}).join('')}
+      ${c.dest==='__new'?lieuPick('rn-'+k):''}${c.dest==='__new'||c.dest==='__newg'?`<input type="text" data-rn="${k}" value="${esc(c.nouveau||'')}" placeholder="${c.dest==='__newg'?'Nom du nouveau groupe (ex. Maigres)':'Suite du nom du lot (ex. '+n.toLowerCase()+' du '+new Date().toLocaleDateString('fr-FR').slice(0,5)+')'}">`:''}`:''}</div>`}).join('')}
 const rSave=()=>LS.set('cb_rch',R_CH);
 $('#r-grp').addEventListener('change',e=>{const t=e.target;
   if(t.dataset.rc){const k=t.dataset.rc; R_CH[k]=R_CH[k]||{}; R_CH[k].on=t.checked; rSave(); t.blur(); rRanger(); return}
@@ -1117,25 +1118,27 @@ $('#r-annul').onclick=()=>{const b=$('#r-annul'); if(!b.dataset.ask){b.dataset.a
   delete b.dataset.ask; b.textContent='Annuler : arrêter la recherche sans rien enregistrer'; R_CH={}; rSave(); rech=null; LS.set('cb_rech',null); $('#r-confirm').hidden=true; $('#r-last').innerHTML=''; $('#r-mst').textContent=''; setTab(R_ORIG||'lots'); window.scrollTo({top:0,behavior:'smooth'})};
 $('#r-move').onclick=()=>{ const st=$('#r-mst'), G=rGroupes(), ks=Object.keys(G).filter(k=>R_CH[k]&&R_CH[k].on);
   if(!ks.length){st.textContent='Coche au moins un groupe.';st.className='state err';return}
-  for(const k of ks){const c=R_CH[k]; const dest=c.dest==='__new'?(c.nouveau||'').trim():c.dest==='__newg'?((c.nouveau||'').trim()?'g:'+c.nouveau.trim():''):c.dest; if(!dest){st.textContent='Choisis le lot de destination pour « '+G[k][0]+' ».';st.className='state err';return} c._d=dest}
+  for(const k of ks){const c=R_CH[k]; if(c.dest==='__new'){const r=lotNomLieu('rn-'+k,c.nouveau||''); if(r.err){st.textContent=r.err+' (« '+G[k][0]+' »)';st.className='state err';return} c._lr=r}
+    const dest=c.dest==='__new'?c._lr.nom:c.dest==='__newg'?((c.nouveau||'').trim()?'g:'+c.nouveau.trim():''):c.dest; if(!dest){st.textContent='Choisis le lot de destination pour « '+G[k][0]+' ».';st.className='state err';return} c._d=dest}
   const d=fdate(), msg=[];
-  ks.forEach(k=>{const [nom,l]=G[k], dest=R_CH[k]._d; let n=0; if(dest.startsWith('g:')){const g=dest.slice(2); l.forEach(p=>n+=grpAdd(p,g)); msg.push(nom+' → groupe « '+g+' » : '+n); return} l.filter(p=>A()[p]).forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest;mvPush({d,p,de,vers:dest});n++}}); msg.push(nom+' → « '+dest+' » : '+n)}); saveG();
+  ks.forEach(k=>{const [nom,l]=G[k], dest=R_CH[k]._d; let n=0; if(R_CH[k]._lr) lotCree(R_CH[k]._lr); if(dest.startsWith('g:')){const g=dest.slice(2); l.forEach(p=>n+=grpAdd(p,g)); msg.push(nom+' → groupe « '+g+' » : '+n); return} l.filter(p=>A()[p]).forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest;mvPush({d,p,de,vers:dest});n++}}); msg.push(nom+' → « '+dest+' » : '+n)}); saveG();
   LS.set('cb_lots',LOTS);LS.set('cb_moves',MV); R_CH={}; rSave();
   st.innerHTML='Enregistré :<br>'+msg.map(esc).join('<br>'); st.className='state ok'; showBase(); render()};
 $('#r-yes').onclick=()=>{rech=null;LS.set('cb_rech',null);$('#r-confirm').hidden=true;$('#r-last').innerHTML='';setTab(R_ORIG||'lots')};
 function lDest(){const cur=$('#l-dest').value; const lots=[...new Set(Object.keys(A()).filter(p=>pres(A()[p])).map(lotOf).concat(Object.values(LOTS)).filter(Boolean))].sort();
   $('#l-dest').innerHTML='<option value="">— Choisir —</option><optgroup label="Ajouter à un groupe (reste dans son lot)">'+grpsUser().map(g=>`<option value="g:${esc(g)}">Groupe ${esc(g)}</option>`).join('')+'<option value="__newg">＋ Nouveau groupe…</option></optgroup><optgroup label="Changer de lot (change de place)">'+lots.map(l=>`<option value="${esc(l)}">${esc(lotAff(l))}</option>`).join('')+'<option value="__new">＋ Nouveau lot…</option></optgroup>';
   $('#l-dest').value=cur; lNom()}
-function lNom(){const v=$('#l-dest').value, i=$('#l-nom'); i.hidden=!(v==='__new'||v==='__newg'); i.placeholder=v==='__newg'?'Nom du groupe (ex. À inséminer)':'Nom du lot (ex. Bergerie – traite)'}
+function lNom(){const v=$('#l-dest').value, i=$('#l-nom'); i.hidden=!(v==='__new'||v==='__newg'); i.placeholder=v==='__newg'?'Nom du groupe (ex. À inséminer)':'Suite du nom du lot (ex. Mères 2)'; const w=$('#l-lieu'); if(w){const h=v==='__new'?lieuPick('l-nom'):''; if(w.innerHTML!==h) w.innerHTML=h}}
 $('#l-dest').addEventListener('change',()=>{lNom(); if(!$('#l-nom').hidden) $('#l-nom').focus()});
 $('#l-annul').onclick=()=>{const b=$('#l-annul'); if(!b.dataset.ask){b.dataset.ask=1; b.textContent='Confirmer : effacer la liste'; setTimeout(()=>{delete b.dataset.ask; b.textContent='Annuler : effacer la liste sans rien enregistrer'},5000); return}
   delete b.dataset.ask; b.textContent='Annuler : effacer la liste sans rien enregistrer'; liste={debut:null,items:[],dbl:0}; LS.set('cb_liste',liste); $('#l-last').innerHTML=''; $('#l-dest').value=''; $('#l-nom').value=''; $('#l-mst').textContent=''; render(); window.scrollTo({top:0,behavior:'smooth'})};
 $('#l-move').onclick=()=>{const st=$('#l-mst'), v=$('#l-dest').value, nm=$('#l-nom').value.trim(), L=liste.items.filter(p=>A()[p]);
   if(!L.length){st.textContent='La liste est vide.';st.className='state err';return}
-  if(!v||((v==='__new'||v==='__newg')&&!nm)){st.textContent='Choisis la destination'+(v?' et tape son nom':'')+'.';st.className='state err';return}
+  if(!v||((v==='__new'||v==='__newg')&&!nm&&v==='__newg')){st.textContent='Choisis la destination'+(v?' et tape son nom':'')+'.';st.className='state err';return}
+  let LR=null; if(v==='__new'){LR=lotNomLieu('l-nom'); if(LR.err){st.textContent=LR.err;st.className='state err';return}}
   let n=0, msg;
   if(v==='__newg'||v.startsWith('g:')){const g=v==='__newg'?nm:v.slice(2); L.forEach(p=>n+=grpAdd(p,g)); saveG(); msg=n+' animal(aux) ajouté(s) au groupe « '+g+' »'+(L.length-n?' ('+(L.length-n)+' y étaient déjà)':'')}
-  else {const dest=v==='__new'?nm:v, d=fdate(); L.forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest;mvPush({d,p,de,vers:dest});n++}}); LS.set('cb_lots',LOTS);LS.set('cb_moves',MV); msg=n+' animal(aux) déplacé(s) vers le lot « '+dest+' »'}
+  else {const dest=v==='__new'?LR.nom:v, d=fdate(); if(LR) lotCree(LR); L.forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest;mvPush({d,p,de,vers:dest});n++}}); LS.set('cb_lots',LOTS);LS.set('cb_moves',MV); msg=n+' animal(aux) déplacé(s) vers le lot « '+dest+' »'}
   $('#l-nom').value=''; $('#l-dest').value=''; st.textContent=msg; st.className='state ok'; showBase(); render()};
 $('#l-clear').onclick=()=>$('#l-confirm').hidden=false;
 $('#l-no').onclick=()=>$('#l-confirm').hidden=true;
@@ -1166,7 +1169,18 @@ let LREG=LS.get('cb_lreg',{});
 // ordre des bâtiments : Bergerie, Dehors, Vieille bergerie
 const BATS=['Bergerie','Pâturage 24/24','Vieille bergerie'];
 let LBAT=LS.get('cb_lbat',{});   // {lot: bâtiment}
-function batOf(l){ if(LBAT[l]==='Dehors') LBAT[l]='Pâturage 24/24'; if(LBAT[l]) return LBAT[l]; if(/vieille/i.test(l)) return 'Vieille bergerie'; if(/^bergerie/i.test(l)) return 'Bergerie'; if(/plein air|cocuix|aguer|pâturage|paturage|dehors|prairie|parc|pré|champ/i.test(l)) return 'Pâturage 24/24'; return ''}
+// Jack 01/12 : les lots « Lot mères … » sont à la bergerie (mis par Claude, accord de Jack)
+if(!LS.get('cb_migLotMeres',0)){[...new Set([...Object.values(LOTS),...Object.keys(LS.get('cb_lreg',{}))])].forEach(l=>{if(/^lot m[eè]res/i.test(l)&&!LBAT[l]) LBAT[l]='Bergerie'}); LS.set('cb_lbat',LBAT); LS.set('cb_migLotMeres',1)}
+// Jack 01/12 : à la création d'un lot, le lieu est obligatoire (Bergerie / Vieille bergerie / Extérieur), puis la suite du nom
+const LIEUX=[['Bergerie','Bergerie','Bergerie'],['Vieille bergerie','Vieille bergerie','Vieille bergerie'],['Extérieur','Pâturage 24/24','Extérieur']];   // [bouton, bâtiment, début du nom]
+let LIEU_SEL={};
+const lieuPick=id=>`<div class="hint">Lieu du lot (obligatoire) :</div><div class="row lieu-pick" data-lieufor="${id}" style="gap:6px;margin:4px 0 6px;flex-wrap:nowrap">${LIEUX.map(([t])=>`<button type="button" class="${LIEU_SEL[id]===t?'btn':'btn2'}" data-lieu="${t}" style="flex:1;padding:10px 4px;font-size:15px">${t}</button>`).join('')}</div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lieu]'); if(!b) return; e.stopPropagation(); const w=b.closest('[data-lieufor]'); LIEU_SEL[w.dataset.lieufor]=b.dataset.lieu; w.querySelectorAll('[data-lieu]').forEach(x=>x.className=x===b?'btn':'btn2'); const i=document.getElementById(w.dataset.lieufor); if(i&&!i.value) i.focus()},true);
+function lotNomLieu(id,brut){const L=LIEUX.find(x=>x[0]===LIEU_SEL[id]); const s=String(brut!=null?brut:((document.getElementById(id)||{}).value||'')).trim().replace(/^[\s–-]+/,'');
+  if(!L) return {err:'Choisis d’abord le lieu du lot : Bergerie, Vieille bergerie ou Extérieur.'}; if(!s) return {err:'Tape la suite du nom du lot (ex. Mères 2).'};
+  const nom=s.toLowerCase().startsWith(L[2].toLowerCase())?s:L[2]+' – '+s; return {nom,bat:L[1]}}
+function lotCree(r){ if(!LREG[r.nom]){LREG[r.nom]={cree:fdate()}; LS.set('cb_lreg',LREG)} if(!LBAT[r.nom]){LBAT[r.nom]=r.bat; LS.set('cb_lbat',LBAT)} }
+function batOf(l){ if(LBAT[l]==='Dehors') LBAT[l]='Pâturage 24/24'; if(LBAT[l]) return LBAT[l]; if(/vieille/i.test(l)) return 'Vieille bergerie'; if(/^bergerie/i.test(l)) return 'Bergerie'; if(/ext[ée]rieur|plein air|cocuix|aguer|pâturage|paturage|dehors|prairie|parc|pré|champ/i.test(l)) return 'Pâturage 24/24'; return ''}
 // nom affiché d'un lot : bâtiment + nom (si le nom ne dit pas déjà où il est)
 function lotAff(l){ if(!l||l==='Sans lot') return l||''; if(/bergerie|plein air|cocuix|aguer|pâturage|paturage|dehors|prairie|parc|pré|champ/i.test(l)) return l; const b=LBAT[l]==='Dehors'?'Pâturage 24/24':LBAT[l]; return b?b+' – '+l:l}
 // totaux adultes / agneaux pour une liste de lots (en-têtes de bâtiment, troupeau)
@@ -1275,7 +1289,7 @@ document.querySelectorAll('.filt select').forEach(s=>s.addEventListener('change'
 $('#t-body').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;e.target.checked?sel.add(k):sel.delete(k);render()});
 $('#t-all').onclick=()=>{filtre().forEach(([k])=>sel.add(k));render()};
 $('#t-none').onclick=()=>{sel.clear();render()};
-$('#t-move').onclick=()=>{const dest=$('#t-new').value.trim()||$('#t-dest').value;
+$('#t-move').onclick=()=>{let dest=$('#t-dest').value; if($('#t-new').value.trim()){const r=lotNomLieu('t-new'); if(r.err){$('#t-mst').textContent=r.err;$('#t-mst').className='state err';return} dest=r.nom; if(sel.size) lotCree(r)}
   if(!sel.size){$('#t-mst').textContent='Coche d’abord des animaux.';$('#t-mst').className='state err';return}
   if(!dest){$('#t-mst').textContent='Choisis un lot ou tape un nouveau nom.';$('#t-mst').className='state err';return}
   const d=fdate(); let n=0; sel.forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest;mvPush({d,p,de,vers:dest});n++}});
@@ -1291,6 +1305,8 @@ $('#t-send').onclick=e=>{const ch=mpChg(), mc=mamChg(), gc=gmChg(), nc=Object.en
 $('#t-clr').onclick=()=>$('#t-confirm').hidden=false;
 $('#t-no').onclick=()=>$('#t-confirm').hidden=true;
 $('#t-yes').onclick=()=>{MV=[];LS.set('cb_moves',MV);Object.values(NOMS).forEach(v=>v.s=1);Object.values(NOUR).forEach(v=>v.s=1);LS.set('cb_nour',NOUR);Object.values(MORT).forEach(v=>v.s=1);LS.set('cb_mort',MORT);LS.set('cb_noms',NOMS);GM.forEach(m=>m.s=1);saveG();Object.values(MP).forEach(v=>v.sent=1);LS.set('cb_mpis',MP);Object.values(MT).forEach(v=>v.sent=1);LS.set('cb_mam',MT);$('#t-confirm').hidden=true;render()};
+
+if($('#t-lieu')) $('#t-lieu').innerHTML=lieuPick('t-new');
 
 // ---- affichage
 // ===== KEENAN (rationneur de la mélangeuse), ouvert dans OviLink =====
@@ -1778,7 +1794,7 @@ function ordreMeres(M){const S=new Set(M), vu=new Set(), R=[]; tri(M).forEach(p=
 function lgListe(kind,M){const S=LG[kind]; return `<div class="row"><button type="button" class="btn2" data-lgall="${kind}">Tout cocher</button><button type="button" class="btn2" data-lgnone="${kind}">Rien</button><span class="hint">${S.ck.size} cochée(s)</span></div>`+
   ordreMeres(M).map(([p,ag])=>`<label class="lg-row${ag?' agrow':''}"><input type="checkbox" data-lgck="${kind}|${p}"${S.ck.has(p)?' checked':''}><b class="lien${lisere(p)}" data-fiche="${p}">${p}</b>${ag?agBadge(p):''}<span class="hint">${esc(lgInfo(p))}</span></label>`).join('')}
 function destSel(id,kind,excl){const L=kind==='lots'?lotsNoms().filter(x=>x!==excl&&x!=='Sans lot'):grpsUser().filter(x=>x!==excl);
-  return `<select id="${id}"><option value="">— Choisir —</option>${L.map(x=>`<option value="${esc(x)}">${esc(kind==='lots'?lotAff(x):x)}</option>`).join('')}<option value="__new">＋ Nouveau ${kind==='lots'?'lot':'groupe'}…</option></select><input id="${id}-n" type="text" hidden placeholder="Nom" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-top:4px">`}
+  return `<select id="${id}"><option value="">— Choisir —</option>${L.map(x=>`<option value="${esc(x)}">${esc(kind==='lots'?lotAff(x):x)}</option>`).join('')}<option value="__new">＋ Nouveau ${kind==='lots'?'lot':'groupe'}…</option></select>${kind==='lots'?`<div id="${id}-nw" hidden>${lieuPick(id+'-n')}</div>`:''}<input id="${id}-n" type="text" hidden placeholder="Nom" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-top:4px">`}
 function lgConsult(kind){const el=$('#lg-'+kind), S=LG[kind], isL=kind==='lots';
   const noms=isL?lotsNoms():[...grpsUser(),...grpsAuto()];
   if(!S.sel||!noms.includes(S.sel)){S.sel=null;
@@ -1825,12 +1841,13 @@ function renderGroupes(){ if(MD.groupes==='consult') return lgConsult('groupes')
     ${auto?'':`<div class="lg-act"><div class="row"><button type="button" class="btn2 b-retour" data-lgvid="1">${S.ask==='vid'?'Confirmer : vider':'Vider le groupe'}</button><button type="button" class="btn b-valid" data-lgsup="1">${S.ask==='sup'?'Confirmer : supprimer':'Supprimer le groupe'}</button></div><div class="hint">Vider : le groupe reste, sans brebis. Supprimer : il disparaît. Les lots ne bougent pas.</div></div>`}
     <span id="lg-st-groupes" class="state"></span>`}
 function lgMsg(kind,t,ok){const s=$('#lg-st-'+kind); if(s){s.textContent=t; s.className='state '+(ok?'ok':'err')}}
-function lgDest(id){const v=$('#'+id).value; return v==='__new'?$('#'+id+'-n').value.trim():v}
+let LGERR='';
+function lgDest(id){LGERR=''; const v=$('#'+id).value; if(v!=='__new') return v; if(id==='lg-gd') return $('#'+id+'-n').value.trim(); const r=lotNomLieu(id+'-n'); if(r.err){LGERR=r.err; return ''} lotCree(r); return r.nom}
 function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} S.ask=a; setTimeout(()=>{if(S.ask===a){S.ask=null; render()}},5000); render(); return false}
 ['lots','groupes'].forEach(kind=>{const el=$('#lg-'+kind);
  el.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.lgck){const [k,p]=t.dataset.lgck.split('|'); t.checked?LG[k].ck.add(p):LG[k].ck.delete(p); render(); return}
-  if(t.tagName==='SELECT'){const n=$('#'+t.id+'-n'); if(n){n.hidden=t.value!=='__new'; if(!n.hidden) n.focus()}}});
+  if(t.tagName==='SELECT'){const n=$('#'+t.id+'-n'), w=$('#'+t.id+'-nw'); if(n){n.hidden=t.value!=='__new'; if(w) w.hidden=n.hidden; if(!n.hidden) n.focus()}}});
  el.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const S=LG[kind], d=fdate();
   if(b.dataset.lgo){const [k,n]=b.dataset.lgo.split('|'); LG[k].co=false; LG[k].sel=n; LG[k].ck.clear(); LG[k].ask=null; render(); window.scrollTo(0,0); return}
   if(b.dataset.lgcoul!=null){S.co=true; const key=(kind==='lots'?'l:':'g:')+S.sel, c=b.dataset.lgcoul; if(c) COUL[key]=c; else delete COUL[key]; LS.set('cb_coul',COUL); render();
@@ -1846,9 +1863,9 @@ function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} 
   if(b.dataset.rcolle){R_ORIG=kind; rech=null; LS.set('cb_rech',null); setTab('recherche'); return}
   if(b.dataset.lgrech){const M=kind==='lots'?membresLot(S.sel):membresGrp(S.sel); if(!M.length) return;
     rech={titre:(kind==='lots'?'':'Groupe ')+S.sel,debut:new Date().toISOString(),cible:M,trouvees:[],trop:[]}; LS.set('cb_rech',rech); R_ORIG=kind; setTab('recherche'); return}
-  if(b.dataset.lgmove){const dest=lgDest('lg-ld'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); if(!dest) return lgMsg(kind,'Choisis le lot de destination.');
+  if(b.dataset.lgmove){const dest=lgDest('lg-ld'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); if(!dest) return lgMsg(kind,LGERR||'Choisis le lot de destination.');
     let n=0; S.ck.forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest; mvPush({d,p,de,vers:dest}); n++}}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); S.ck.clear(); render(); lgMsg(kind,n+' bête(s) déplacée(s) vers « '+dest+' ».',1); showBase(); return}
-  if(b.dataset.lgreg){const dest=lgDest('lg-lr'); if(!dest) return lgMsg(kind,'Choisis le lot dans lequel regrouper.'); if(!lgAsk(kind,'reg')){$('#lg-lr').value=dest; return}
+  if(b.dataset.lgreg){const dest=lgDest('lg-lr'); if(!dest) return lgMsg(kind,LGERR||'Choisis le lot dans lequel regrouper.'); if(!lgAsk(kind,'reg')){$('#lg-lr').value=dest; return}
     const l=S.sel, M=membresLot(l); M.forEach(p=>{LOTS[p]=dest; mvPush({d,p,de:l,vers:dest})}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); delete LREG[l]; delete COUL['l:'+l]; delete LBAT[l]; LS.set('cb_lbat',LBAT); LS.set('cb_lreg',LREG); LS.set('cb_coul',COUL); S.sel=dest; S.ck.clear(); render(); lgMsg(kind,'« '+l+' » regroupé dans « '+dest+' » ('+M.length+' bêtes).',1); showBase(); return}
   if(b.dataset.lgren){const nv=$('#lg-rn').value.trim(), l=S.sel; if(!nv) return lgMsg(kind,'Tape le nouveau nom.'); if(nv===l) return lgMsg(kind,'Le nom n’a pas changé.'); if(lotsNoms().includes(nv)) return lgMsg(kind,'« '+nv+' » existe déjà : utilise Regrouper.');
     const M=membresLot(l); M.forEach(p=>{LOTS[p]=nv; mvPush({d,p,de:l,vers:nv,ren:1})}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); if(LBAT[l]){LBAT[nv]=LBAT[l]; delete LBAT[l]; LS.set('cb_lbat',LBAT)} if(COUL['l:'+l]){COUL['l:'+nv]=COUL['l:'+l]; delete COUL['l:'+l]; LS.set('cb_coul',COUL)} LREG[nv]=LREG[l]||{}; delete LREG[l]; LS.set('cb_lreg',LREG); S.sel=nv; render(); lgMsg(kind,'« '+l+' » renommé « '+nv+' ».',1); showBase(); return}
@@ -1885,6 +1902,7 @@ function saiOuvrir(kind,nom){SAI={kind,nom:nom||'',neuf:!nom,items:[]}; document
   $('#sai-nom').placeholder=kind==='lot'?'Nom du lot (ex. Mères 1)':'Nom du groupe (ex. Insémination 2027 n°1)'; $('#sai-st').textContent=''; $('#sai-last').innerHTML='';
   const L=lotsNoms(), G=[...grpsUser(),...grpsAuto()];
   $('#sai-src').innerHTML='<option value="">— Choisir —</option><optgroup label="Lots">'+L.map(l=>`<option value="l:${esc(l)}">${esc(lotAff(l))}</option>`).join('')+'</optgroup><optgroup label="Groupes">'+G.map(g=>`<option value="g:${esc(g)}">${esc(g)}</option>`).join('')+'</optgroup>';
+  LIEU_SEL['sai-nom']=null; $('#sai-lieu').innerHTML=SAI.neuf&&kind==='lot'?lieuPick('sai-nom'):''; if(SAI.neuf&&kind==='lot') $('#sai-nom').placeholder='Suite du nom (ex. Mères 2)';
   $('#sai-coulb').hidden=!SAI.neuf; SAI.coul=''; $('#sai-coul').innerHTML=pastilles('','data-saicoul','');
   $('#sai-srcl').innerHTML=''; saiMaj(); window.scrollTo(0,0)}
 function saiFermer(){SAI=null; document.body.classList.remove('sfull'); $('#v-sai').hidden=true; render()}
@@ -1905,13 +1923,14 @@ $('#v-sai').addEventListener('click',e=>{const b=e.target.closest('button'); if(
   if(b.dataset.saicret){JSON.parse(b.dataset.saicret).forEach(k=>delete COUL[k]); LS.set('cb_coul',COUL); $('#sai-st').textContent='Couleur retirée de l’autre lot ou groupe.'; $('#sai-st').className='state ok'; return}
   if(b.dataset.saidel){SAI.items=SAI.items.filter(p=>p!==b.dataset.saidel); saiMaj(); return}
   if(b.dataset.saitout||b.dataset.saicoch){const L=[...$('#sai-srcl').querySelectorAll('[data-saick]')].filter(i=>b.dataset.saitout||i.checked).map(i=>i.dataset.saick); L.forEach(p=>{if(!SAI.items.includes(p)) SAI.items.push(p)}); saiMaj(); $('#sai-srcl').querySelectorAll('[data-saick]').forEach(i=>i.checked=false); return}
-  if(b.id==='sai-ok'){const nom=SAI.neuf?$('#sai-nom').value.trim():SAI.nom, st=$('#sai-st');
+  if(b.id==='sai-ok'){let nom=SAI.neuf?$('#sai-nom').value.trim():SAI.nom, LR=null; const st=$('#sai-st');
+    if(SAI.neuf&&SAI.kind==='lot'){LR=lotNomLieu('sai-nom'); if(LR.err){st.textContent=LR.err;st.className='state err';return} nom=LR.nom}
     if(!nom){st.textContent='Tape le nom.';st.className='state err';return}
     if(!SAI.items.length&&!SAI.neuf){st.textContent='Choisis au moins une brebis.';st.className='state err';return}
     if(SAI.neuf&&SAI.kind==='lot'&&lotsNoms().includes(nom)){st.textContent='Le lot « '+nom+' » existe déjà.';st.className='state err';return}
     const d=fdate(); let n=0;
     if(SAI.neuf&&SAI.coul){COUL[(SAI.kind==='lot'?'l:':'g:')+nom]=SAI.coul; LS.set('cb_coul',COUL)} else if(SAI.neuf&&SAI.kind==='lot'&&/traite/i.test(nom)) trCoulDef(nom);
-    if(SAI.kind==='lot'){LREG[nom]=LREG[nom]||{cree:auj()}; LS.set('cb_lreg',LREG); SAI.items.forEach(p=>{const de=lotOf(p); if(de!==nom){LOTS[p]=nom; mvPush({d,p,de,vers:nom}); n++}}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); LG.lots.sel=nom}
+    if(SAI.kind==='lot'){if(LR) lotCree(LR); LREG[nom]=LREG[nom]||{cree:auj()}; LS.set('cb_lreg',LREG); SAI.items.forEach(p=>{const de=lotOf(p); if(de!==nom){LOTS[p]=nom; mvPush({d,p,de,vers:nom}); n++}}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); LG.lots.sel=nom}
     else {if(!GRP[nom]){GRP[nom]={}; GMETA[nom]={camp:CV}; LS.set('cb_gmeta',GMETA)} SAI.items.forEach(p=>n+=grpAdd(p,nom)); saveG(); LG.groupes.sel=nom}
     showBase(); saiFermer(); return}
 });
@@ -1986,7 +2005,7 @@ sevAppliquer();
 function sexeSev(p){const x=A()[p]; if(SEV[p]&&SEV[p].sexe) return SEV[p].sexe; if(!x||x.sev) return ''; return femelle(x)?'F':'M'}
 // choix d'un lot (existant ou nouveau) en haut d'une page
 function lotSel(id,cur){const L=lotsNoms().filter(l=>l!=='Sans lot'); if(cur&&!L.includes(cur)) L.unshift(cur);
-  return `<select id="${id}" style="font-size:18px"><option value="">— Choisir le lot —</option>${L.map(l=>`<option value="${esc(l)}"${l===cur?' selected':''}>${esc(lotAff(l))}</option>`).join('')}<option value="__new">＋ Nouveau lot…</option></select><div class="row" id="${id}-nb" hidden><input id="${id}-n" type="text" placeholder="Nom du nouveau lot" style="font:inherit;padding:8px;flex:1"><button type="button" class="btn" data-lotok="${id}">OK</button></div>`}
+  return `<select id="${id}" style="font-size:18px"><option value="">— Choisir le lot —</option>${L.map(l=>`<option value="${esc(l)}"${l===cur?' selected':''}>${esc(lotAff(l))}</option>`).join('')}<option value="__new">＋ Nouveau lot…</option></select><div id="${id}-nb" hidden>${lieuPick(id+'-n')}<div class="row"><input id="${id}-n" type="text" placeholder="Suite du nom (ex. Antenaises 2027)" style="font:inherit;padding:8px;flex:1"><button type="button" class="btn" data-lotok="${id}">OK</button></div></div>`}
 // saisie : les jeunes bipés attendent « Enregistrer » (SVP), puis passent en renouvellement dans le lot choisi
 let SVP=LS.get('cb_svp',{}); const saveSVP=()=>LS.set('cb_svp',SVP);   // {plaque: sexe}
 let SV_SX=null;
@@ -2012,7 +2031,7 @@ function renderSev(){ if(!$('#v-sevrage')) return; const p=SV_CUR;
   const np=L.filter(([k,v])=>!v.s).length; $('#sv-pend').textContent=np?np+' pas encore envoyé(s) à Claude.':'Tout est envoyé.'}
 $('#v-sevrage').addEventListener('change',e=>{if(e.target.id==='sv-lot'){const v=e.target.value; if(v==='__new'){$('#sv-lot-nb').hidden=false; $('#sv-lot-n').focus()} else {SV_LOT=v; LS.set('cb_svlot',SV_LOT); e.target.blur(); renderSev()}}});
 $('#v-sevrage').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; const p=SV_CUR;
-  if(b.dataset.lotok){const n=$('#sv-lot-n').value.trim(); if(!n) return; SV_LOT=n; LS.set('cb_svlot',n); if(!LREG[n]){LREG[n]={cree:fdate()}; LS.set('cb_lreg',LREG)} $('#sv-lot-n').blur(); renderSev(); return}
+  if(b.dataset.lotok){const r=lotNomLieu('sv-lot-n'); if(r.err){toast(r.err); return} const n=r.nom; lotCree(r); SV_LOT=n; LS.set('cb_svlot',n); $('#sv-lot-n').blur(); renderSev(); return}
   if(b.dataset.svcom&&p){if(b.dataset.svcom==='oui'){SVP[p]=sexeSev(p)||'F'; saveSVP(); bip(); toast(p+' gardé malgré le commentaire')} else {SV_CUR=null; toast(p+' pas gardé')} SV_COM=null; renderSev(); return}
   if(b.dataset.svx&&p){SVP[p]=b.dataset.svx; saveSVP(); bip(); renderSev(); return}
   if(b.dataset.svrm){delete SVP[b.dataset.svrm]; saveSVP(); renderSev(); return}
@@ -2153,7 +2172,7 @@ $('#v-traite').addEventListener('change',e=>{const t=e.target;
   if(t.id==='tr-lot'){const v=t.value; if(v==='__new'){$('#tr-lot-nb').hidden=false; $('#tr-lot-n').focus()} else {TR_LOT=v; LS.set('cb_trlot',v); trCoulDef(v); t.blur(); renderTraite()}}});
 $('#v-traite').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
   if(b.dataset.trgo){ if(b.dataset.trgo==='tar'){ttOuvrir(); return} if(!TR_LOT){$('#tr-st').textContent='Choisis d’abord le lot de traite.'; $('#tr-st').className='state err'; return} trbOuvrir(); return}
-  if(b.dataset.lotok){const n=$('#tr-lot-n').value.trim(); if(!n) return; TR_LOT=n; LS.set('cb_trlot',n); trCoulDef(n); if(!LREG[n]){LREG[n]={cree:fdate()}; LS.set('cb_lreg',LREG)} $('#tr-lot-n').blur(); renderTraite(); return}
+  if(b.dataset.lotok){const r=lotNomLieu('tr-lot-n'); if(r.err){toast(r.err); return} const n=r.nom; lotCree(r); TR_LOT=n; LS.set('cb_trlot',n); trCoulDef(n); if(!LREG[n]){LREG[n]={cree:fdate()}; LS.set('cb_lreg',LREG)} $('#tr-lot-n').blur(); renderTraite(); return}
   if(b.id==='tr-send'){const H=Object.entries(TRA).filter(([p,v])=>!v.s), D={}; H.forEach(([p,v])=>{(D[v.d]=D[v.d]||[]).push(p)});
     envoyer('OviLink – mises à la traite\n\n'+(Object.keys(D).sort().map(d=>frJA(d)+' ('+D[d].length+') → lot « '+TRA[D[d][0]].lot+' » :\n'+tri(D[d]).join(' ')).join('\n\n')||'aucune'),b); return}
   if(b.id==='tr-sent'){Object.values(TRA).forEach(v=>v.s=1); saveTRA(); renderTraite(); return}});
@@ -2261,7 +2280,7 @@ $('#v-edit').addEventListener('click',e=>{const b=e.target.closest('button'); if
   if(b.dataset.edmp){setMP(p,!mpis(p)); renderEdit(); msg(mpis(p)?'Marquée mauvais pis.':'Mauvais pis retiré.',1); return}
   if(b.dataset.edgdel){const g=b.dataset.edgdel; if(!ask('g:'+g)) return; grpDel(p,g); saveG(); renderEdit(); msg('Retirée de « '+g+' ».',1); return}
   if(b.dataset.edgadd){const g=$('#ed-gnew').value.trim()||$('#ed-gsel').value; if(!g) return msg('Choisis un groupe ou tape un nom.'); grpAdd(p,g); saveG(); renderEdit(); msg('Ajoutée à « '+g+' ».',1); return}
-  if(b.dataset.lotok){const n=$('#ed-lot-n').value.trim(); if(!n) return; const s=$('#ed-lot'); const o=document.createElement('option'); o.textContent=n; s.insertBefore(o,s.lastElementChild); s.value=n; $('#ed-lot-nb').hidden=true; return}
+  if(b.dataset.lotok){const r=lotNomLieu('ed-lot-n'); if(r.err) return msg(r.err); const n=r.nom; lotCree(r); const s=$('#ed-lot'); const o=document.createElement('option'); o.textContent=n; s.insertBefore(o,s.lastElementChild); s.value=n; $('#ed-lot-nb').hidden=true; return}
   if(b.dataset.edlot){const dest=$('#ed-lot').value; if(!dest||dest==='__new') return msg('Choisis le lot.'); const de=lotOf(p); if(de===dest) return msg('Elle y est déjà.');
     LOTS[p]=dest; mvPush({d:fdate(),p,de,vers:dest}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); if(!LREG[dest]){LREG[dest]={cree:fdate()}; LS.set('cb_lreg',LREG)} showBase(); ED.page=null; renderEdit(); msg('Déplacée vers « '+dest+' ».',1); return}
   if(b.dataset.edadno){const k=b.dataset.edadno; if(!ask('a:'+k)) return; annulerAdoption(k); renderEdit(); msg('Adoption de '+k+' annulée.',1); return}
