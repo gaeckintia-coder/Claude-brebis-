@@ -977,12 +977,12 @@ function pireStatut(){
 const SNAP_REF = load("snap");
 const MONTEE_J = 14;   // Jack 27/11 14 h 53 : montée des agnelées jusqu'au niveau traite en 14 jours (au lieu de 20)
 function snapNow(r,L){ const B=(typeof BB!=="undefined")?BB:{};
-  return {t:Date.now(), total:Math.round(L.totalAct), parts:Math.round(r.parts*10)/10,
+  return {t:Date.now(), p:1, total:Math.round(L.totalPlan), parts:Math.round(r.parts*10)/10,
     lots:cfg.lots.map(l=>({n:l.nom, e:+l.effectif||0, c:Math.round(cf(l)*1000)/1000})),
     al:cfg.aliments.filter(a=>a.actif).map(a=>({n:a.nom, ms:Math.round((+a.ms||0)*100), q:Math.round((+a.sec||0)*1000)/1000})),
     cible:B.cible, ingTr:B.ingTr, pct:cfg.pct, jours:r.jours, hum:cfg.humCible}; }
 function chgMaj(r,L){ const N=snapNow(r,L), R=SNAP_REF, el=$("chgLine"); store("snap",N);
-  if(!el) return; if(!R||R.total==null){ el.hidden=true; return; }
+  if(!el) return; if(!R||R.total==null||!R.p){ el.hidden=true; return; }   // ancienne référence (avec corrections de pesée) : on attend la suivante
   const d=N.total-R.total, why=[], f2=v=>nf(v,2);
   const kgPart = N.parts>0 ? N.total/N.parts : 0;
   N.lots.forEach(l=>{ const o=(R.lots||[]).find(x=>x.n===l.n); if(!o||(!o.e&&!l.e)) return;
@@ -1001,7 +1001,8 @@ function chgMaj(r,L){ const N=snapNow(r,L), R=SNAP_REF, el=$("chgLine"); store("
   el.hidden=false;
   el.innerHTML = `<b>Depuis la dernière fois (${new Date(R.t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})} ${new Date(R.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}) : ${d>0?"+":""}${nf(d)} kg</b>`
     + (dp? `<br>Parts : ${nf(R.parts,1)} → ${nf(N.parts,1)} (${dp>0?"+":""}${nf(dp,1)}, ≈ ${dp>0?"+":""}${nf(dp*kgPart)} kg)` : "")
-    + (why.length? why.map(w=>"<br>· "+esc(w)).join("") : "<br>· aucune cause trouvée (à signaler à Claude)"); }
+    + (why.length? why.map(w=>"<br>· "+esc(w)).join("") : "<br>· aucune cause trouvée (à signaler à Claude)")
+    + (Math.abs(L.totalAdj)>=1? `<br><span class="note">Prévu ${nf(N.total)} kg${L.totalAdj>0?" + ":" − "}${nf(Math.abs(Math.round(L.totalAdj)))} kg de corrections de pesée aujourd’hui = ${nf(Math.round(L.totalAct))} kg</span>` : ""); }
 function render(){
   const r = compute(cfg);
   $("today").textContent = "Chargement du " + workDate().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
@@ -1340,11 +1341,12 @@ function loadItems(r){
     it.step = stepFor(it.planned);
   });
   const totalAct = items.reduce((s,it)=>s+it.act,0);
+  const totalPlan = items.reduce((s,it)=>s+it.planned,0), totalAdj = totalAct-totalPlan;   // Jack 01/12 : « depuis la dernière fois » compare le prévu au prévu (sans les corrections de pesée)
   if(membres.length){
     const last = items.lastIndexOf(membres[membres.length-1]);
     items.splice(last+1, 0, {key:"g", godet:true, planned:gPlanned, adj:gAdj, act:Math.max(0,gPlanned+gAdj), step:5, n:repart.length});
   }
-  return {items, totalAct};
+  return {items, totalAct, totalPlan, totalAdj};
 }
 $("list").addEventListener("click",e=>{
   const a = e.target.closest("[data-adj]");
