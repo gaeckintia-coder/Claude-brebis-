@@ -325,6 +325,7 @@ tr.sel td{background:var(--okbg)}
       <input id="t-gnew" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px" placeholder="ou nouveau groupe (ex. Maigres)">
       <div class="row"><button id="t-gadd" class="btn" type="button">Ajouter au groupe</button><button id="t-gdel" class="btn2 b-retour" type="button">Retirer du groupe</button></div>
       <button id="t-mp" class="btn2" type="button">⚠ Mauvais pis – ne pas garder la suite</button>
+      <button id="t-ref" class="btn2" type="button" style="color:#c62828;border-color:#c62828">🔴 Mettre à réformer</button>
       <span id="t-mst" class="state"></span>
     </div>
     <details id="t-bel"><summary><h2 style="display:inline">Classement des pères (d'après leurs filles)</h2></summary>
@@ -1311,6 +1312,7 @@ $('#t-no').onclick=()=>$('#t-confirm').hidden=true;
 $('#t-yes').onclick=()=>{MV=[];LS.set('cb_moves',MV);Object.values(NOMS).forEach(v=>v.s=1);Object.values(NOUR).forEach(v=>v.s=1);LS.set('cb_nour',NOUR);Object.values(MORT).forEach(v=>v.s=1);LS.set('cb_mort',MORT);LS.set('cb_noms',NOMS);GM.forEach(m=>m.s=1);saveG();Object.values(MP).forEach(v=>v.sent=1);LS.set('cb_mpis',MP);Object.values(MT).forEach(v=>v.sent=1);LS.set('cb_mam',MT);$('#t-confirm').hidden=true;render()};
 
 if($('#t-lieu')) $('#t-lieu').innerHTML=lieuPick('t-new');
+$('#t-ref').onclick=()=>{const st=$('#t-mst'); if(!sel.size){st.textContent='Coche d’abord des animaux.';st.className='state err';return} let n=0; sel.forEach(k=>{const x=A()[k]; if(x&&!jeuneCat(x)&&!reforme(k)){mamDecider(k,'reformer'); n++}}); sel.clear(); st.textContent=n+' mise(s) à réformer';st.className='state ok'; render()};
 
 // ---- affichage
 // ===== KEENAN (rationneur de la mélangeuse), ouvert dans OviLink =====
@@ -2236,6 +2238,7 @@ function edTuiles(p){const x=A()[p]; if(!x) return []; const T=[];
   T.push(['nom','✎ Nom',nomOf(p)||'aucun']);
   T.push(['com','💬 Commentaire',comsOf(p).length?comsOf(p).length+' commentaire(s)':'aucun']);
   if(femelle(x)&&!jeuneCat(x)&&pres(x)) T.push(['mpis','⚠ Mauvais pis',mpis(p)?'marquée':'non']);
+  if(!jeuneCat(x)&&pres(x)) T.push(['ref','🔴 À réformer',reforme(p)?'oui':'non']);   // Jack 01/12 : mettre soi-même une brebis à réformer
   if(pres(x)) T.push(['soins','💉 Soins individuels','']);
   if(pres(x)) T.push(['grp','🏷 Groupes',grpsOf(p).length+' groupe(s)']);
   if(BIBS[p]&&pres(x)) T.push(['bib','🍼 Au biberon','depuis le '+frJA(BIBS[p].d)]);
@@ -2252,6 +2255,8 @@ function renderEdit(){ if(!ED.p) return; const p=ED.p, x=A()[p]||{}, pg=ED.page;
     <button type="button" class="btn b-valid" data-edcomok="1" style="width:100%;margin-top:8px;padding:14px">Enregistrer le commentaire</button>
     ${C.length?`<h3 style="margin-top:12px">Déjà écrits</h3>${C.map((c,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:6px 0"><div style="flex:1"><div class="hint">${frJA(c.d)}</div><div>${esc(c.t)}</div></div><button type="button" class="btn2 b-retour" data-edcomdel="${i}">${ED.ask==='c'+i?'Confirmer : effacer':'Effacer'}</button></div>`).join('')}`:''}`}
   else if(pg==='nom') h=`<h2 style="margin-top:8px">Nom</h2><input id="ed-nom" value="${esc(nomOf(p))}" placeholder="Nom (ex. Pouponne)" style="font:inherit;font-size:20px;padding:10px;width:100%;box-sizing:border-box"><button type="button" class="btn b-valid" data-ednom="1" style="width:100%;margin-top:8px;padding:14px">Enregistrer</button>`;
+  else if(pg==='ref'){const man=MDEC[p]&&MDEC[p].c==='reformer'; h=`<h2 style="margin-top:8px">À réformer</h2><div class="big ${reforme(p)?'bad':'ok'}" style="font-size:22px">${reforme(p)?'Dans le groupe « À réformer »':'Pas à réformer'}<small>${reforme(p)?(man?'mise le '+frJA(MDEC[p].d):'mise d’après le fichier de Claude'):'elle reste dans son lot, le groupe est une étiquette'}</small></div>
+    ${!reforme(p)?`<button type="button" class="btn b-valid" data-edref="1" style="width:100%;margin-top:8px;padding:14px;background:#c62828;border-color:#c62828">🔴 Mettre à réformer</button>`:man?`<button type="button" class="btn2 b-retour" data-edref="1" style="width:100%;margin-top:8px;padding:14px">↩ Retirer de « À réformer »</button>`:'<div class="hint" style="margin-top:8px">Pour la retirer, dis-le à Claude (elle vient du fichier de données).</div>'}`}
   else if(pg==='mpis') h=`<h2 style="margin-top:8px">Mauvais pis</h2><div class="big ${mpis(p)?'bad':'ok'}" style="font-size:22px">${mpis(p)?'Marquée « mauvais pis »<small>ne pas garder la suite · risque réforme</small>':'Pas marquée'}</div><button type="button" class="btn b-valid" data-edmp="1" style="width:100%;margin-top:8px;padding:14px">${mpis(p)?'↩ Retirer « mauvais pis »':'⚠ Marquer mauvais pis – ne pas garder la suite'}</button>`;
   else if(pg==='grp'){const G=grpsOf(p); h=`<h2 style="margin-top:8px">Groupes</h2>${G.map(g=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:6px 0">${coulGrp(g)?`<span class="pt" style="background:${coulGrp(g)}"></span>`:''}<b style="flex:1">${esc(g)}</b><button type="button" class="btn2 b-retour" data-edgdel="${esc(g)}">${ED.ask==='g:'+g?'Confirmer : retirer':'Retirer'}</button></div>`).join('')||'<div class="hint">Dans aucun groupe.</div>'}
     <div class="hint" style="margin-top:10px">Ajouter à un groupe :</div>${grpsUser().filter(g=>!GRP[g][p]).length?`<select id="ed-gsel"><option value="">— Groupe existant —</option>${grpsUser().filter(g=>!GRP[g][p]).map(g=>`<option>${esc(g)}</option>`).join('')}</select>`:`<div class="hint">Aucun groupe créé par toi cette campagne (les groupes automatiques se remplissent tout seuls) : tape un nom ci-dessous.</div><select id="ed-gsel" hidden><option value=""></option></select>`}<input id="ed-gnew" placeholder="ou nouveau groupe" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-top:6px"><button type="button" class="btn" data-edgadd="1" style="width:100%;margin-top:6px;padding:12px">Ajouter</button>`}
@@ -2281,6 +2286,7 @@ $('#v-edit').addEventListener('click',e=>{const b=e.target.closest('button'); if
   if(b.dataset.edcomok){const t=$('#ed-com').value.trim(); if(!t) return msg('Écris le commentaire.'); comAdd(p,t); renderEdit(); msg('Commentaire enregistré.',1); return}
   if(b.dataset.edcomdel!=null){const i=+b.dataset.edcomdel, a='c'+i; if(ED.ask!==a){ED.ask=a; renderEdit(); return} ED.ask=null; comDel(p,i); renderEdit(); msg('Commentaire effacé.',1); return}
   if(b.dataset.ednom){NOMS[p]={nom:$('#ed-nom').value.trim()}; LS.set('cb_noms',NOMS); ED.page=null; renderEdit(); msg('Nom enregistré.',1); return}
+  if(b.dataset.edref){mamDecider(p,reforme(p)?'annuler':'reformer'); _pis=null; renderEdit(); render(); msg(reforme(p)?p+' mise à réformer.':p+' retirée de « À réformer ».',1); return}
   if(b.dataset.edmp){setMP(p,!mpis(p)); renderEdit(); msg(mpis(p)?'Marquée mauvais pis.':'Mauvais pis retiré.',1); return}
   if(b.dataset.edgdel){const g=b.dataset.edgdel; if(!ask('g:'+g)) return; grpDel(p,g); saveG(); renderEdit(); msg('Retirée de « '+g+' ».',1); return}
   if(b.dataset.edgadd){const g=$('#ed-gnew').value.trim()||$('#ed-gsel').value; if(!g) return msg('Choisis un groupe ou tape un nom.'); grpAdd(p,g); saveG(); renderEdit(); msg('Ajoutée à « '+g+' ».',1); return}
