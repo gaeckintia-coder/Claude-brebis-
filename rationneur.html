@@ -1155,6 +1155,9 @@ function startAlarm(){
 function stopAlarmSound(){ clearInterval(alarmTimer); alarmTimer = null; try{ navigator.vibrate && navigator.vibrate(0); }catch(e){} }
 async function lockScreen(){ try{ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
 function unlockScreen(){ try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
+/* Jack 01/12 : l'écran reste allumé tant que KEENAN est ouvert (verrou permanent, en plus de celui des minuteurs) */
+let ecranK=null; async function ecranAllume(){ try{ if(navigator.wakeLock&&document.visibilityState==="visible"&&(!ecranK||ecranK.released)) ecranK=await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange",ecranAllume); ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,ecranAllume,{passive:true})); ecranAllume();
 /* Pré-alerte une minute avant la fin : deux bips courts + une vibration */
 function preBip(){
   try{
