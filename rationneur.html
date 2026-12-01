@@ -1548,7 +1548,7 @@ function rationDesactiver(){ const old=load("cfgAvantRation"); if(old&&old.lots)
   if(cfg.ration) cfg.ration.on=false; oviSync(true); commit(); }
 function sansBatAlerte(){ let o=null; try{ o=JSON.parse(localStorage.getItem("cb_keenan")||"null"); }catch(e){} const S=o&&o.sansBat; if(!S) return "";
   const L=Object.entries(S).filter(([l,n])=>n>0); if(!L.length) return "";
-  return `<b>${L.reduce((s,[,n])=>s+n,0)} brebis adultes pas comptées</b> : leur lot n’a pas de bâtiment (${L.map(([l,n])=>esc(l)+" : "+n).join(" · ")}). Si elles sont à la bergerie : OviLink → Lots → le lot → Bâtiment « Bergerie ».`; }
+  return `<span style="font-weight:400">${L.map(([l,n])=>esc(l)+" ("+n+")").join(" · ")} : lot sans bâtiment, compté comme en bergerie. Si ces brebis sont dehors : OviLink → Lots → le lot → choisir le bâtiment.</span>`; }
 function aliAlerte(){ const sb=sansBatAlerte(); const r=aliAlerte0(); return [sb,r].filter(Boolean).join("<br><br>"); }
 function aliAlerte0(){ if(!(cfg.ration&&cfg.ration.on)) return ""; const R=cfg.ration, msg=[];
   cfg.lots.forEach(l=>{ const n=+l.effectif||0, pas=(+l.traite||0)*2; if(!n||!pas||!(R.salleQ>0)) return;
