@@ -1093,7 +1093,7 @@ function printVue(){ if(tab==='mb'&&MD.mb==='consult'&&typeof mbImprimer==='func
   C.querySelectorAll('button:not([data-fiche]):not([data-go]),input,select,textarea,.choix,.state,.b-retour').forEach(e=>e.remove()); C.querySelectorAll('.row,.hint,span').forEach(e=>{if(/^\s*(Bâtiment\s*:|\d+ cochée\(s\)|Campagne)?\s*$/.test(e.textContent)&&!e.querySelector('[data-fiche],b,table')) e.remove()});
   const t=$('#p-titre').textContent||''; $('#print-reg').innerHTML=`<h1>${esc(t)}</h1><div style="margin-bottom:6px">GAEC KINTIA – édité le ${fdate()}</div>`; $('#print-reg').appendChild(C);
   let st=$('#pagesz'); if(!st){st=document.createElement('style'); st.id='pagesz'; document.head.appendChild(st)} st.textContent='@page{size:A4 portrait;margin:10mm}';
-  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); setTimeout(()=>window.print(),100)}
+  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); sortie()}
 $('#p-print').onclick=printVue;
 $('#p-back').onclick=()=>{ if(!retourTel()) setTab('accueil') };
 // 🏠 : retour direct à l'accueil, sauf saisie en plein écran pas finie (même protection que Retour)
@@ -1586,7 +1586,7 @@ $('#s-print').addEventListener('click',()=>{const du=$('#s-du').value||'0000', a
     rows.push(`<tr><td>${frJA(c.d)}</td><td>${frJA(c.d)}</td><td><b>Collectif : ${c.an.length} animaux</b><br><span style="font-size:9px">${tri(c.an).join(' ')}</span></td><td>${esc(c.motif||'Traitement collectif')}</td><td>${esc(v.nom)}</td><td>${fml(c.ml)} ml × 1 j</td><td>${esc(v.voie||'')}</td><td>${c.fl.map(([n])=>{const f=FL&&flGet(n); return 'flacon n°'+n+(f&&f.ordo?' – ord. '+esc(f.ordo):'')}).join('<br>')}</td><td>${v.lait==null?'interdit':fml(v.lait)+' j → '+frJA(plusJ(c.d,Math.ceil(v.lait)))}</td><td>${fml(v.viande||0)} j → ${frJA(plusJ(c.d,Math.ceil(v.viande||0)))}</td><td></td><td>${esc(c.par||'')}</td></tr>`)});
   $('#print-reg').innerHTML=`<h1>Registre sanitaire – traitements médicamenteux</h1><div>GAEC KINTIA – 360 chemin Arrozpidea, 64130 Chéraute – EDE 64188013 – ovins lait · Vétérinaire : ${esc(P.ordo.veto)} · Période du ${frJA(du)} au ${frJA(au)} · édité le ${fdate()}</div><br>
    <table><thead><tr><th>Début</th><th>Fin</th><th>Animal</th><th>Motif</th><th>Médicament</th><th>Dose × durée</th><th>Voie</th><th>Flacon / ordonnance</th><th>Attente lait → fin</th><th>Attente viande → fin</th><th>Remise à la traite</th><th>Fait par</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="12">Aucun traitement sur la période.</td></tr>'}</tbody></table>`;
-  setTimeout(()=>window.print(),100)});
+  sortie()});
 $('#s-mode').addEventListener('change',()=>{LS.set('cb_smode',$('#s-mode').value); renderSoins()});
 try{$('#s-mode').value=LS.get('cb_smode','')}catch(e){}
 
@@ -2558,7 +2558,7 @@ function mbImprimer(){const L=mbFiltre(), B=mbBilan(L);
    <table><thead><tr><th>Mère</th><th>Date</th><th>Lot</th><th>Portée</th><th>Agneaux</th><th>Père</th><th>Mode</th></tr></thead><tbody>${L.map(v=>`<tr><td>${v.m}</td><td>${frJA(v.d)}</td><td>${esc(lotOf(v.m)||'')}</td><td>${mbPortee(v)}</td><td>${esc(mbLignes(v))}</td><td>${esc(v.pere?nomPere(v.pere):'')}</td><td>${v.mode||''}</td></tr>`).join('')||'<tr><td colspan="7">Aucune mise bas.</td></tr>'}</tbody></table>`;
   // Jack 02/12 : A4 portrait (en paysage l'imprimante réduisait la page : 28 lignes seulement)
   let st=$('#pagesz'); if(!st){st=document.createElement('style'); st.id='pagesz'; document.head.appendChild(st)} st.textContent='@page{size:A4 portrait;margin:8mm}';
-  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); setTimeout(()=>window.print(),100)}
+  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); sortie()}
 // mise au biberon : l'agneau sort de sous sa mère et va dans le lot « Biberon »
 let BIBS=LS.get('cb_bib',{}); const saveBIB=()=>LS.set('cb_bib',BIBS);   // {agneau:{d,pl (LOTS avant),pn (NOUR avant),s}}
 const LOT_BIB='Biberon';
@@ -2984,7 +2984,7 @@ function agsImprimer(){ const L=agsListe(); L.forEach(o=>o.C=DB.ipereCdeo&&DB.ip
   $('#print-reg').innerHTML=`<h1>Agnelles gardées pour le renouvellement – campagne ${CV}</h1><div style="margin-bottom:6px">GAEC KINTIA – édité le ${fdate()} – ${ok.length} agnelle${ok.length>1?'s':''}</div>
    <table><thead><tr><th>N°</th><th>Agnelle</th><th>Née le</th><th>Mère</th><th>Index 100 j mère</th><th>Père</th><th>Génotype mère</th><th>Note</th></tr></thead><tbody>${lig||'<tr><td colspan="8">Aucune agnelle cochée.</td></tr>'}</tbody></table>`;
   let st=$('#pagesz'); if(!st){st=document.createElement('style'); st.id='pagesz'; document.head.appendChild(st)} st.textContent='@page{size:A4 portrait;margin:10mm}';
-  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); setTimeout(()=>window.print(),100)}
+  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); sortie()}
 
 /* Reprise après une fermeture imprévue (téléphone éteint, page rechargée) : l'appli garde en permanence où on était
    (onglet, saisie/consultation, contrôle laitier avec le chiffre tapé, saisie ✏️ en cours, mise à la traite)
@@ -3003,6 +3003,75 @@ function whereRestore(){ const W=LS.get('cb_where',null); if(!W||!DB||Date.now()
 whereRestore();
 setInterval(whereSave,2000); document.addEventListener('visibilitychange',()=>{if(document.hidden) whereSave()}); window.addEventListener('pagehide',whereSave);
 document.addEventListener('input',e=>{if(e.target&&(e.target.id==='cl-ml'||e.target.id==='cl-fl')) whereSave()});
+// ---- PDF sans passer par l'impression d'Android (Jack 02/12 : l'impression directe Chrome → Canon bloque, le PDF passe)
+// Tout ce qui s'imprime passe par #print-reg ; « sortie() » propose : 📄 PDF (partagé vers l'appli de l'imprimante) ou 🖨 impression directe.
+// Petit générateur de PDF maison (pas de bibliothèque à télécharger : marche sans Internet). Police Helvetica, accents français.
+const PDF_W1252={'€':128,'‚':130,'„':132,'…':133,'†':134,'‡':135,'‰':137,'‹':139,'Œ':140,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153,'›':155,'œ':156,'Ÿ':159};
+const PDF_REMP={'♂':'M','♀':'F','✔':'oui','✓':'oui','✘':'non','✗':'non','✕':'x','→':'->','←':'<-','≈':'~','≤':'<=','≥':'>=','★':'*','✝':'†','−':'-','·':'·','▲':'^','▼':'v','⚠':'!','🚫':'','📍':'','🖨':'','📄':''};
+function pdfTxt(s){ let o=''; for(const ch of String(s)){ if(PDF_REMP[ch]!=null){o+=PDF_REMP[ch]; continue} const c=ch.codePointAt(0); if(c<128||(c>=160&&c<=255)) o+=ch; else if(PDF_W1252[ch]) o+=String.fromCharCode(PDF_W1252[ch]); else if(c>=0x2000) o+=''; else o+='?' } return o.replace(/\s+/g,' ').trim() }
+const pdfEsc=s=>s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+let _pdfCtx=null; function pdfLarg(t,taille,gras){ if(!_pdfCtx) _pdfCtx=document.createElement('canvas').getContext('2d'); _pdfCtx.font=(gras?'bold ':'')+taille+'px Helvetica, Arial, sans-serif'; return _pdfCtx.measureText(t).width }
+function pdfCoupe(t,l,taille,gras){ const R=[]; String(t).split('\n').forEach(par=>{ const m=pdfTxt(par).split(' '); let cur=''; m.forEach(w=>{ const essai=cur?cur+' '+w:w; if(pdfLarg(essai,taille,gras)<=l||!cur) cur=essai; else {R.push(cur); cur=w} }); R.push(cur) }); return R.filter((x,i)=>x||i===0) }
+// lit #print-reg : titres et textes, tableaux (en-tête répété en haut de chaque page)
+function pdfBlocs(el){ const B=[];
+  const texte=n=>{ const t=(n.innerText||n.textContent||'').trim(); if(t) B.push({t:'txt',s:t,h:/^H[1-3]$/.test(n.tagName)?(n.tagName==='H1'?13:10.5):8.5,b:/^H[1-3]$/.test(n.tagName)}) };
+  const lig=tr=>[...tr.children].filter(c=>/^T[DH]$/.test(c.tagName)).map(c=>(c.innerText||c.textContent||'').trim());
+  const walk=n=>{ [...n.childNodes].forEach(c=>{ if(c.nodeType===3){ const t=c.textContent.trim(); if(t) B.push({t:'txt',s:t,h:8.5}); return} if(c.nodeType!==1) return;
+    if(c.tagName==='TABLE'){ const th=c.tHead?[...c.tHead.rows].map(lig):[]; let tb=[...(c.tBodies.length?[...c.tBodies].flatMap(b=>[...b.rows]):[...c.rows].filter(r=>!c.tHead||r.parentNode!==c.tHead))].map(lig).filter(r=>r.length);
+      if(!th.length&&c.rows[0]&&c.rows[0].querySelector('th')){th.push(tb.shift())} B.push({t:'tab',head:th,rows:tb}); return}
+    if(c.querySelector('table')||[...c.children].some(k=>/^(DIV|H1|H2|H3|H4|P|DETAILS|SECTION|UL|OL|LI|DL|TABLE)$/.test(k.tagName))) walk(c); else texte(c) }) };
+  const old=el.getAttribute('style')||''; el.setAttribute('style','display:block;position:absolute;left:-10000px;top:0;width:760px;font:11px Arial,sans-serif');   // visible hors écran : innerText garde les retours à la ligne
+  try{ walk(el) } finally { el.setAttribute('style',old) } return B }
+function pdfFaire(){ const reg=$('#print-reg'), pz=($('#pagesz')||{}).textContent||'', portrait=/portrait/.test(pz);
+  const W=portrait?595.28:841.89, H=portrait?841.89:595.28, M=26, LW=W-2*M, pages=[]; let ops=[], y=M;
+  const nouv=()=>{ if(ops.length) pages.push(ops); ops=[]; y=M };
+  const ecr=(x,yy,t,taille,gras)=>ops.push(`BT /${gras?'F2':'F1'} ${taille} Tf ${x.toFixed(1)} ${(H-yy).toFixed(1)} Td (${pdfEsc(t)}) Tj ET`);
+  const cadre=(x,yy,w,h)=>ops.push(`${x.toFixed(1)} ${(H-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re S`);
+  ops.push('0.5 w');
+  pdfBlocs(reg).forEach(b=>{
+    if(b.t==='txt'){ const L=pdfCoupe(b.s,LW,b.h,b.b), lh=b.h*1.25; L.forEach(l=>{ if(y+lh>H-M){nouv(); ops.push('0.5 w')} ecr(M,y+b.h,l,b.h,b.b); y+=lh }); y+=3; return}
+    const T=7.5, lh=T*1.22, pad=2.5, nc=Math.max(...[...b.head,...b.rows].map(r=>r.length));
+    // largeur des colonnes : au moins le mot le plus long (dates, numéros jamais coupés), le reste de la place aux colonnes longues
+    const all=[...b.head,...b.rows], mn=[], mx=[];
+    all.forEach(r=>r.forEach((c,i)=>{ const L=String(c).split('\n').map(x=>pdfTxt(x)); const g=b.head.includes(r);
+      mn[i]=Math.max(mn[i]||0,...L.flatMap(x=>x.split(' ')).map(w=>pdfLarg(w,T,g))); mx[i]=Math.max(mx[i]||0,...L.map(x=>pdfLarg(x,T,g))) }));
+    for(let i=0;i<nc;i++){ mn[i]=Math.max(mn[i]||0,10)+2*pad; mx[i]=Math.min(Math.max(mx[i]||0,10)+2*pad,LW*0.6); if(mx[i]<mn[i]) mx[i]=mn[i] }
+    const sMn=mn.reduce((a,c)=>a+c,0), sMx=mx.reduce((a,c)=>a+c,0);
+    const cw=sMx<=LW?mx.slice():sMn>=LW?mn.map(w=>w*LW/sMn):mn.map((w,i)=>w+(mx[i]-w)*(LW-sMn)/(sMx-sMn));
+    const ligne=(r,gras)=>{ const C=r.map((c,i)=>pdfCoupe(c,cw[i]-2*pad,T,gras)), h=Math.max(1,...C.map(c=>c.length))*lh+2*pad; return {C,h,gras} };
+    const H0=b.head.map(r=>ligne(r,true));
+    const dessine=L=>{ let x=M; L.C.forEach((c,i)=>{ cadre(x,y,cw[i],L.h); c.forEach((t,j)=>ecr(x+pad,y+pad+T+j*lh,t,T,L.gras)); x+=cw[i] }); for(let i=L.C.length;i<nc;i++){cadre(x,y,cw[i],L.h); x+=cw[i]} y+=L.h };
+    const entete=()=>H0.forEach(dessine);
+    if(y+(H0[0]?H0[0].h:0)+lh*2>H-M){nouv(); ops.push('0.5 w')} entete();
+    b.rows.forEach(r=>{ const L=ligne(r,false); if(y+L.h>H-M){nouv(); ops.push('0.5 w'); entete()} dessine(L) }); y+=6 });
+  nouv();
+  // assemblage du fichier PDF (objets, table des positions)
+  const obj=[]; const add=s=>{obj.push(s); return obj.length};
+  const cat=add(''), pg=add(''), f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  const kids=[]; pages.forEach((p,i)=>{ const s=p.join('\n')+`\nBT /F1 7 Tf ${(W-M-40).toFixed(1)} ${(M/2).toFixed(1)} Td (${i+1} / ${pages.length}) Tj ET`; const c=add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`)) });
+  obj[cat-1]=`<< /Type /Catalog /Pages ${pg} 0 R >>`; obj[pg-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const pos=[]; obj.forEach((o,i)=>{ pos.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n` });
+  const xr=out.length; out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+pos.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
+  const u=new Uint8Array(out.length); for(let i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255; return {blob:new Blob([u],{type:'application/pdf'}),pages:pages.length} }
+async function pdfPartager(){ const t=(($('#print-reg h1')||{}).textContent||'OviLink').trim(); const nom=(t.replace(/[^\wÀ-ÿ –-]+/g,'').replace(/\s+/g,' ').slice(0,60)||'OviLink')+' '+auj()+'.pdf';
+  let r; try{ r=pdfFaire() }catch(e){ toast('PDF impossible : '+e.message); return }
+  const f=new File([r.blob],nom,{type:'application/pdf'});
+  try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:nom}); return } }catch(e){ if(e&&e.name==='AbortError') return }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(r.blob); a.download=nom; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove()},4000); toast('PDF enregistré dans Téléchargements ('+r.pages+' page'+(r.pages>1?'s':'')+')') }
+// choix : PDF (recommandé) ou impression directe
+function sortie(){ let w=$('#sortie-w'); if(!w){ w=document.createElement('div'); w.id='sortie-w'; w.style.cssText='position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center'; document.body.appendChild(w)
+    w.addEventListener('click',async e=>{ const b=e.target.closest('button'); if(e.target===w||(b&&b.dataset.sx==='x')){fin(); return} if(!b) return;
+      if(b.dataset.sx==='pdf'){ b.disabled=true; b.textContent='Préparation du PDF…'; await pdfPartager(); fin(); return}
+      if(b.dataset.sx==='imp'){ w.hidden=true; setTimeout(()=>window.print(),80) } }) }
+  const fin=()=>{ w.hidden=true; const st=$('#pagesz'); if(st) st.textContent='' };
+  w.innerHTML=`<div style="background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">
+    <b style="font-size:19px">${esc((($('#print-reg h1')||{}).textContent||'Imprimer').trim())}</b>
+    <button type="button" class="btn" data-sx="pdf" style="padding:16px;font-size:19px">📄 PDF → appli de l’imprimante</button>
+    <div class="hint">Le PDF s’ouvre dans le partage : choisis l’appli de l’imprimante (ou enregistre-le).</div>
+    <button type="button" class="btn2" data-sx="imp" style="padding:12px">🖨 Impression directe</button>
+    <button type="button" class="btn2 b-retour" data-sx="x" style="padding:12px">Annuler</button></div>`; w.hidden=false }
+
 </script>
 </body>
 </html>
