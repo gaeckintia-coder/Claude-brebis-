@@ -3373,7 +3373,7 @@ let AF=LS.get('cb_achf',null)||{d:'',vend:'',cat:'',ne:'',lot:'',L:[]}; const sa
 let ACH_ASK=null;
 function achAppliquer(){ if(!DB) return; Object.entries(ACH).forEach(([k,a])=>{ let x=DB.animaux[k];
     if(!x) x=DB.animaux[k]={cat:a.cat,statut:'Présent',ne:a.ne?frJA(a.ne):'',mere:'',pere:'',lot:'',nat:a.nat,achat:1};
-    if(x.achat){x.cat=a.cat; x.ne=a.ne?frJA(a.ne):''; x.nat=a.nat} }); LS.set('cb_data',DB)}
+    if(x.achat){x.cat=a.cat; x.ne=a.ne?frJA(a.ne):''; x.nat=a.nat; x.statut=VEN[k]?'Vendu le '+frJA(VEN[k].d):MORT[k]?'Mort le '+frJA(MORT[k].d):'Présent'} }); LS.set('cb_data',DB)}
 achAppliquer();
 // n° lu ou tapé → n° officiel 11 chiffres (indicatif 6 + n° 5) : boucle 250 0 450000 62061, « FR 450000 62061 », « 2500 450000 62061 »…
 function achNat(raw){ let d=String(raw||'').replace(/\D/g,''); if(d.length===15&&/^250/.test(d)) d=d.slice(4); else if(d.length===14&&/^250/.test(d)) d=d.slice(3); return d.length===11?d:'' }
