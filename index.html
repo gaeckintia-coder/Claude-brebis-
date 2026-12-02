@@ -2177,7 +2177,7 @@ function renderVReg(force){const R=$('#vn-reg'); if(!R) return; if(!force&&(VDIR
   let h=`<div class="filt"><label class="hint">Du <input type="date" id="vr-du" value="${VREG.du}"></label><label class="hint">au <input type="date" id="vr-au" value="${VREG.au}"></label></div>${VREG.du||VREG.au?'':`<div class="hint">Campagne ${CV}.</div>`}
    <h3>Registre des ventes et documents de circulation · ${L.length}</h3>`;
   h+=L.map(V=>{const Lg=vLignes(V), c=vCompte(Lg); return `<div class="lg-act"><button type="button" class="lg-card" data-vrop="${V.id}" style="margin:0"><span>Doc n° ${esc(V.n)} · ${frJA(V.d)} · ${esc(pNomV(V.ach))}${V.arr&&V.arr!==V.ach?' → '+esc(pNomV(V.arr)):''}<br><small class="hint">${esc(vtNom(V.t))} · ${c.lr} LR · ${c.nl} non label · ${c.ad} adultes · ${V.st==='faite'?'✔ faite':'⏳ en préparation'}${V.hist&&V.hist.length?' · corrigée '+V.hist.length+' fois':''}${V.s?'':' <span class="c-warn">•</span>'}</small></span><b>${Lg.length}</b></button>
-    ${VOPEN===V.id?`${vEnTete(V)}${vTable(Lg,0)}${V.st==='prep'?`<button type="button" class="btn" data-vrouv="${V.id}" style="width:100%;margin-top:6px">Ouvrir pour la préparer</button>`:`<button type="button" class="btn2 b-retour" data-vrcor="${V.id}" style="width:100%;margin-top:6px">${VASK==='cor'+V.id?'Confirmer : repasser en préparation (l’ancienne version est gardée)':'↺ Corriger cette vente'}</button>`}${(V.hist||[]).map(H=>`<details><summary class="hint">Version du ${frJA(H.fait)} (corrigée le ${frJA(H.cor)})</summary>${vTable(H.lignes,0)}</details>`).join('')}`:''}</div>`}).join('')||'<div class="hint">Aucune vente.</div>';
+    ${VOPEN===V.id?`${vEnTete(V)}${vTable(Lg,0)}${V.st==='prep'?`<button type="button" class="btn" data-vrouv="${V.id}" style="width:100%;margin-top:6px">Ouvrir pour la préparer</button>`:`<button type="button" class="btn2 b-retour" data-vrcor="${V.id}" style="width:100%;margin-top:6px">${VASK==='cor'+V.id?'Confirmer : repasser en préparation (l’ancienne version est gardée)':'↺ Corriger cette vente'}</button>`}<button type="button" class="btn2 c-bad" data-vrsup="${V.id}" style="width:100%;margin-top:6px">${VASK==='sup'+V.id?'Confirmer : tout effacer (erreur ou essai)':'🗑 Supprimer (erreur ou essai)'}</button>${(V.hist||[]).map(H=>`<details><summary class="hint">Version du ${frJA(H.fait)} (corrigée le ${frJA(H.cor)})</summary>${vTable(H.lignes,0)}</details>`).join('')}`:''}</div>`}).join('')||'<div class="hint">Aucune vente.</div>';
   const D=Object.keys(anc).sort().reverse(); if(D.length) h+=`<h3>Ventes d’avant le module (sans document)</h3>`+D.map(d=>{const l=anc[d], j=l.filter(p=>VEN[p].j), a=l.filter(p=>!VEN[p].j); return `<div class="lg-act"><b>Vente du ${frJA(d)}</b> · ${j.length} jeune(s) · ${a.length} adulte(s)<div class="hint">Jeunes : ${tri(j).join(' ')||'—'}</div><div class="hint">Adultes : ${tri(a).join(' ')||'—'}</div></div>`}).join('');
   const np=VENTES.filter(v=>v.st==='faite'&&!v.s).length+Object.values(VEN).filter(v=>!v.vid&&!v.s).length;
   h+=`<div class="row" style="margin-top:8px"><button id="vn-send" class="btn" type="button">Envoyer à Claude</button><button id="vn-sent" class="btn2" type="button">Marquer comme envoyé</button></div><div class="hint">${np?np+' vente(s) pas encore envoyée(s) à Claude (•).':'Tout est envoyé.'}</div>`;
@@ -2200,6 +2200,9 @@ function vFormPar(){const P=VPAR; return `${vIn('vq-nom','Raison sociale',P.nom)
    <div id="vq-st" class="state"></div><button type="button" class="btn b-valid" data-vqok="1" style="width:100%;margin-top:8px">Enregistrer les paramètres</button>`}
 
 // ---- actions
+function vDefaire(W){ (W.an||[]).forEach(k=>{const v=VEN[k]; if(v&&v.vid===W.id){const x=DB.animaux[k]; if(x) x.statut=v.prev||'Présent'; delete VEN[k]}});
+  let g0=0; Object.entries(W.pes||{}).forEach(([k,G])=>G.forEach(g=>{if(GRP[g]&&A()[k]&&pres(A()[k])) g0+=grpAdd(k,g)})); if(g0) saveG(); delete W.pes;
+  saveVEN(); LS.set('cb_data',DB); _pis=null}
 const vR=()=>{VDIRTY=false; renderVente(1)}, vRR=()=>{VDIRTY=false; renderVReg(1)};
 function vAsk(k){if(VASK===k){VASK=null; return true} VASK=k; clearTimeout(window._vaT); window._vaT=setTimeout(()=>{VASK=null; vR()},5000); vR(); return false}
 $('#v-vente').addEventListener('submit',e=>{if(e.target.id!=='vn-f') return; e.preventDefault(); const p=plaqueDe($('#vn-q').value); $('#vn-q').value=''; if(p) venBip(p)});
@@ -2230,6 +2233,7 @@ $('#v-vente').addEventListener('click',e=>{const b=e.target.closest('button'); i
     const vi=L.filter(o=>o.al.some(a=>/attente viande/.test(a[1])&&a[0]==='c-bad'));
     if(VASK!=='faite'){ if(!vAsk('faite')) {if(vi.length) st('⚠ '+vi.length+' animal(aux) encore en attente viande : '+vi.map(o=>o.k).join(' ')+'. Touchez encore pour confirmer quand même.'); return} }
     VASK=null; V.lignes=L.map(o=>({...o,nat:vNat(o.k)})); V.st='faite'; V.fait=auj(); V.s=0;
+    V.pes={}; L.forEach(o=>{const g=Object.keys(GRP).filter(g=>/^Pesée du /.test(g)&&GRP[g][o.k]); if(g.length) V.pes[o.k]=g});
     L.forEach(o=>{const x=DB.animaux[o.k]; VEN[o.k]={d:V.d,t:V.t,j:o.c!=='ad',prev:x?x.statut:'',lot:lotOf(o.k),vid:V.id}});
     saveVEN(); venAppliquer(); _pis=null; saveVENTES(); setVCUR(null); vR(); render(); toast('Vente n° '+V.n+' faite : '+L.length+' animaux vendus'); return}
   // registre
@@ -2237,8 +2241,9 @@ $('#v-vente').addEventListener('click',e=>{const b=e.target.closest('button'); i
   if(b.dataset.vrouv){setMode('vente','saisie'); setVCUR(b.dataset.vrouv); vR(); window.scrollTo(0,0); return}
   if(b.dataset.vrcor){const W=vGet(b.dataset.vrcor); if(VASK!=='cor'+W.id){VASK='cor'+W.id; clearTimeout(window._vaT); window._vaT=setTimeout(()=>{VASK=null; vRR()},5000); vRR(); return} VASK=null;
     (W.hist=W.hist||[]).push({fait:W.fait,cor:auj(),lignes:W.lignes,n:W.n,d:W.d,ach:W.ach,arr:W.arr});
-    W.an.forEach(k=>{const v=VEN[k]; if(v&&v.vid===W.id){const x=DB.animaux[k]; if(x) x.statut=v.prev||'Présent'; delete VEN[k]}});
-    W.st='prep'; delete W.lignes; W.s=0; saveVEN(); LS.set('cb_data',DB); _pis=null; saveVENTES(); setMode('vente','saisie'); setVCUR(W.id); vR(); render(); toast('Vente n° '+W.n+' repassée en préparation'); return}
+    vDefaire(W); W.st='prep'; delete W.lignes; W.s=0; saveVENTES(); setMode('vente','saisie'); setVCUR(W.id); vR(); render(); toast('Vente n° '+W.n+' repassée en préparation'); return}
+  if(b.dataset.vrsup){const W=vGet(b.dataset.vrsup); if(VASK!=='sup'+W.id){VASK='sup'+W.id; clearTimeout(window._vaT); window._vaT=setTimeout(()=>{VASK=null; vRR()},5000); vRR(); return} VASK=null;
+    if(W.st==='faite') vDefaire(W); VENTES=VENTES.filter(w=>w!==W); if(+W.n===+VPAR.doc-1){VPAR.doc=+W.n; saveVPAR()} if(VCUR===W.id) setVCUR(null); VOPEN=null; saveVENTES(); vRR(); render(); toast('Vente n° '+W.n+' effacée'); return}
   if(b.id==='vn-send'){const F=VENTES.filter(v=>v.st==='faite'&&!v.s), O=Object.entries(VEN).filter(([k,v])=>!v.vid&&!v.s);
     const txt=F.map(V=>{const L=V.lignes, g=c=>tri(L.filter(o=>o.c===c).map(o=>o.k)).join(' '); return 'Doc n° '+V.n+' · vente du '+frJA(V.d)+' · '+pNomV(V.ach)+(V.arr&&V.arr!==V.ach?' → '+pNomV(V.arr):'')+' · '+vtNom(V.t)+(V.hist&&V.hist.length?' (corrigée)':'')+'\nLabel rouge : '+(g('lr')||'—')+'\nNon label : '+(g('nl')||'—')+'\nAdultes : '+(g('ad')||'—')}).join('\n\n');
     envoyer('OviLink – ventes\n\n'+(txt||'')+(O.length?'\n\nAutres ventes : '+tri(O.map(([k])=>k)).join(' '):'')+(!txt&&!O.length?'aucune':''),b); return}
