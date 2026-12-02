@@ -1340,7 +1340,7 @@ function knMinut(){ let el=$('#kn-min'); const g=k=>{try{return +JSON.parse(loca
   el.style.background=fini?'#c62828':'var(--card)'; el.style.color=fini?'#fff':'var(--ink)'; el.hidden=false}
 setInterval(knMinut,1000);
 function knClose(){ const w=$('#kn-wrap'); if(w) w.hidden=true; document.body.style.overflow='' }
-function render(){ try{keenanMaj()}catch(e){} if(typeof bkCheck==='function') try{bkCheck()}catch(e){} if(typeof campMaj==='function') try{campMaj()}catch(e){}
+function render(){ try{keenanMaj()}catch(e){} if(typeof vNettoyer==='function') try{vNettoyer()}catch(e){} if(typeof bkCheck==='function') try{bkCheck()}catch(e){} if(typeof campMaj==='function') try{campMaj()}catch(e){}
   if(tab==='troupeau') renderTroupeau(); if(tab==='soins') renderSoins(); if(tab==='lots') renderLots(); if(tab==='groupes') renderGroupes(); if(tab==='echo') renderEcho(); if(tab==='sevrage') renderSev(); if(tab==='vente') renderVente(); if(tab==='traite') renderTraite(); if(tab==='mort') renderMort(); if(tab==='mb'&&typeof renderMB==='function') renderMB(); if(tab==='cl'&&typeof renderCL==='function') renderCL(); if(tab==='inv'&&typeof renderInv==='function') renderInv(); if(tab==='ags'&&typeof renderAgs==='function') renderAgs();
   if(tab==='liste'&&document.activeElement!==$('#l-dest')&&document.activeElement!==$('#l-nom')) lDest();
   $('#l-n').textContent=liste.items.length; $('#l-dbl').textContent=liste.dbl;
@@ -2095,6 +2095,13 @@ const vLignes=V=>V.st==='faite'&&V.lignes?V.lignes:tri(V.an).map(k=>vLigne(k,V))
 const VCL={lr:'Agneaux de lait label rouge',nl:'Agneaux de lait non label',ad:'Reproducteurs / Réformes',out:'⚠ À enlever : plus à la ferme',inc:'⚠ Numéros inconnus'};
 function vCompte(L){const c={lr:0,nl:0,ad:0,out:0,inc:0}; L.forEach(o=>c[o.c]++); return c}
 
+
+// Jack 02/12 13 h 32 : un animal mort, vendu ou sorti sort tout seul des ventes en préparation et des groupes de pesée
+function vNettoyer(){ if(!DB) return; let chV=false, chG=false;
+  VENTES.forEach(V=>{ if(V.st!=='prep') return; V.an=V.an.filter(k=>{const x=A()[k], vv=VEN[k]; if(!x) return true; if(pres(x)&&!(vv&&vv.vid!==V.id)) return true;
+    (V.ret=V.ret||[]).push({k,why:vv?'vendu le '+frJA(vv.d):String(x.statut||'sorti').toLowerCase(),d:auj()}); chV=true; return false})});
+  Object.keys(GRP).filter(g=>/^Pesée du /.test(g)).forEach(g=>Object.keys(GRP[g]).forEach(k=>{const x=A()[k]; if(x&&!pres(x)){chG+=grpDel(k,g)}}));
+  if(chV) saveVENTES(); if(chG) saveG()}
 // ---- ajout d'animaux dans la vente ouverte
 function venBip(p,force){ if(MD.vente!=='saisie'&&vGet(VCUR)){setMode('vente','saisie'); vR()} const V=vGet(VCUR), card=$('#vn-card');
   if(!V){alerte(); sonHors(); if(card) card.innerHTML='<div class="big warn" style="font-size:20px">Ouvrez d’abord une vente<small>« ＋ Nouvelle vente » ou une vente en préparation</small></div>'; else toast('Ouvrez d’abord une vente'); return}
@@ -2135,7 +2142,7 @@ function vEnTete(V){const c=vCompte(vLignes(V));
 function vTable(L,edit){ return ['lr','nl','ad','out','inc'].map(cl=>{const l=L.filter(o=>o.c===cl); if(!l.length) return '';
   const ages=l.map(o=>o.ne).filter(Boolean).sort();
   return `<h3 class="${cl==='lr'?'c-ok':cl==='nl'||cl==='ad'?'':'c-bad'}">${VCL[cl]} · ${l.length}</h3>${cl==='lr'||cl==='nl'?`<div class="hint">Plus âgé né le ${ages.length?frJA(ages[0]):'?'} · plus jeune né le ${ages.length?frJA(ages[ages.length-1]):'?'}</div>`:''}
-   ${l.map(o=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0;flex-wrap:wrap"><span style="flex:1;min-width:60%"><b class="lien" data-fiche="${o.k}">${o.k}</b>${cl!=='ad'&&o.ne?` <span class="hint">né${o.sx==='F'?'e':''} le ${frJA(o.ne)}${o.age!=null?' · '+o.age+' j':''}</span>`:''}${o.sx?' '+(o.sx==='M'?'♂':'♀'):''}${o.mere&&cl!=='ad'?' <span class="hint">mère '+esc(o.mere)+'</span>':''}${o.why?` <span class="chip ${cl==='nl'?'c-warn':'c-bad'}">${esc(o.why)}</span>`:''}${(o.al||[]).map(([c,t])=>` <span class="chip ${c}">${esc(t)}</span>`).join('')}</span>${edit?`<button type="button" class="btn2" style="padding:4px 10px" data-vnrm="${o.k}" aria-label="Enlever ${o.k}">✕</button>`:''}</div>`).join('')}`}).join('')||'<div class="hint">Aucun animal pour l’instant.</div>'}
+   ${l.map(o=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0;flex-wrap:wrap"><span style="flex:1;min-width:60%"><b class="lien" data-fiche="${o.k}">${o.k}</b>${cl!=='ad'&&o.ne?` <span class="hint">né${o.sx==='F'?'e':''} le ${frJA(o.ne)}${o.age!=null?' · '+o.age+' j':''}</span>`:''}${o.sx?' '+(o.sx==='M'?'♂':'♀'):''}${o.mere&&cl!=='ad'?' <span class="hint">mère '+esc(o.mere)+'</span>':''}${o.why&&cl!=='nl'?` <span class="chip c-bad">${esc(o.why)}</span>`:''}${(o.al||[]).map(([c,t])=>` <span class="chip ${c}">${esc(t)}</span>`).join('')}</span>${edit?`<button type="button" class="btn2" style="padding:4px 10px" data-vnrm="${o.k}" aria-label="Enlever ${o.k}">✕</button>`:''}</div>`).join('')}`}).join('')||'<div class="hint">Aucun animal pour l’instant.</div>'}
 function vEdition(V){const L=vLignes(V), c=vCompte(L);
   const G=[...grpsUser(),...grpsAuto()].map(g=>[g,membresGrp(g).filter(p=>!VEN[p]&&!V.an.includes(p)).length]).filter(([g,n])=>n);
   return `<button type="button" class="btn2 b-retour" data-vnback="1" style="width:100%">← Retour aux ventes (elle reste en préparation)</button>
@@ -2144,7 +2151,7 @@ function vEdition(V){const L=vLignes(V), c=vCompte(L);
    <div class="row"><select id="vn-grp" style="flex:1"><option value="">— Groupe —</option>${G.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n})</option>`).join('')}</select><button id="vn-gadd" class="btn" type="button">Ajouter</button></div>
    <form id="vn-f" class="row"><input id="vn-q" inputmode="numeric" autocomplete="off" placeholder="Biper, ou n° à la main" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
    <div id="vn-card"></div>
-   <div class="hint" style="margin-top:6px">Label rouge : jeune de ${VPAR.lmin} à ${VPAR.lmax} jours le jour de la vente, sans aucun traitement saisi.</div>
+   <div class="hint" style="margin-top:6px">Label rouge : jeune de ${VPAR.lmin} à ${VPAR.lmax} jours le jour de la vente, sans aucun traitement saisi.</div>${(V.ret||[]).length?`<div class="hint">Enlevés tout seuls : ${V.ret.map(r=>esc(r.k+' ('+r.why+')')).join(' · ')}</div>`:''}
    ${vTable(L,1)}
    <div id="vn-st" class="state"></div>
    <div class="hint" style="margin-top:8px">📄 Le document de circulation arrive au prochain envoi.</div>
@@ -2154,7 +2161,7 @@ function vListePrep(){const P=VENTES.filter(v=>v.st==='prep').sort((a,b)=>a.d.lo
   return `<button type="button" class="btn" data-vnnew="1" style="width:100%;padding:16px;font-size:19px">＋ Nouvelle vente</button>
    <div class="hint" style="margin-top:4px">Avant : faites le groupe de pesée dans Liste (bipage puis « ⚖ Groupe de pesée »).</div>
    <h3>Ventes en préparation · ${P.length}</h3>${P.map(V=>{const c=vCompte(vLignes(V)); return `<button type="button" class="lg-card" data-vnopen="${V.id}"><span>N° ${esc(V.n)} · ${frJA(V.d)} · ${esc(pNomV(V.ach))}<br><small class="hint">${c.lr} LR · ${c.nl} non label · ${c.ad} adultes${c.out+c.inc?' · '+(c.out+c.inc)+' à enlever':''}</small></span><b>${V.an.length}</b></button>`}).join('')||'<div class="hint">Aucune.</div>'}`}
-function renderVente(force){ if(!$('#v-vente')) return; const S=$('#vn-sai');
+function renderVente(force){ if(!$('#v-vente')) return; vNettoyer(); const S=$('#vn-sai');
   if(!force&&VDIRTY) return; const foc=document.activeElement&&document.activeElement.id==='vn-q';
   if(MD.vente==='saisie'&&S&&(force||!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-sai')&&document.activeElement.tagName!=='BUTTON'))){
     const V=vGet(VCUR); if(V&&V.st!=='prep') setVCUR(null);
