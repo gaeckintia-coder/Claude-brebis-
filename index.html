@@ -2064,8 +2064,10 @@ const VTYPES=[['boucherie','Boucherie'],['repro','Reproducteurs (élevage)']];
 const VT_ANC={agneaux:'Agneaux (boucherie)',repro:'Reproducteurs',reforme:'Réforme'};   // anciennes ventes (avant le module)
 const vtNom=t=>(VTYPES.find(x=>x[0]===t)||[0,VT_ANC[t]||''])[1];
 // paramètres de l'élevage (écran Paramètres du CBI, 02/12/2026)
-const VPAR_DEF={exp:'64188013',ind:'450000',nom:'GAEC KINTIA',adr1:'Arospidia',adr2:'',cp:'64130',ville:'CHERAUTE',veh:'5177YR64',fait:'Chéraute',mail:'',doc:313,lmin:15,lmax:45,ex:3,vehs:[{nom:'Berlingot',imm:''},{nom:'Moutonnière',imm:''},{nom:'Camion de la CUMA',imm:''}]};   // Jack 02/12 : 3 véhicules, 3 exemplaires
+const VPAR_DEF={exp:'64188013',ind:'450000',nom:'GAEC KINTIA',adr1:'Arospidia',adr2:'',cp:'64130',ville:'CHERAUTE',veh:'5177YR64',fait:'Chéraute',mail:'',doc:313,lmin:15,lmax:45,ex:3,vehs:[{nom:'Berlingo',imm:'5177YR64'},{nom:'Moutonnière',imm:'5559XK64'},{nom:'Iveco Cuma',imm:''}]};   // plaques : photos de Jack 02/12 16 h 03   // Jack 02/12 : 3 véhicules, 3 exemplaires
 let VPAR={...VPAR_DEF,...LS.get('cb_vpar',{})}; const saveVPAR=()=>LS.set('cb_vpar',VPAR);
+// véhicules déjà enregistrés avant les plaques : on complète sans écraser ce que Jack a tapé
+if(VPAR.vehs) VPAR.vehs=VPAR.vehs.map((v,i)=>{const d=VPAR_DEF.vehs[i]||{}; const nom=/^(Berlingot|Camion de la CUMA)$/.test(v.nom)?d.nom:v.nom; return {nom,imm:v.imm||d.imm||''}});
 // partenaires (fiches du CBI vues le 02/12/2026)
 const VGENRES=[['cr','Centre de rassemblement'],['abatt','Abattoir'],['elev','Éleveur'],['part','Particulier'],['opcom','Opérateur commercial'],['marche','Marché'],['estive','Estive'],['equar','Équarrissage']];
 const VROLES=[['vente','vente'],['achat','achat'],['transp','transporteur'],['equar','équarrissage']];
