@@ -2068,7 +2068,7 @@ let VPART=LS.get('cb_vpart',null)||JSON.parse(JSON.stringify(VPART_DEF)); const 
 const pNomV=id=>(VPART[id]||{}).nom||'?';
 let VENTES=LS.get('cb_ventes',[]); const saveVENTES=()=>LS.set('cb_ventes',VENTES);   // [{id,n,ach,arr,t,d,dab,obs,an:[n°],st:'prep'|'faite',fait,lignes,hist,s}]
 let VCUR=LS.get('cb_vcur',null); const setVCUR=id=>{VCUR=id; LS.set('cb_vcur',id)};
-let VDIRTY=false, VNEW=null, VASK=null, VOPEN=null, VEDP=null, VREG={du:'',au:''};
+let VDOC=null, VDIRTY=false, VNEW=null, VASK=null, VOPEN=null, VEDP=null, VREG={du:'',au:''};
 const vGet=id=>VENTES.find(v=>v.id===id);
 // ancienne saisie en cours (liste VL d'avant le module) → une vente en préparation
 (()=>{const old=LS.get('cb_vl',[]); if(old&&old.length){const t0=LS.get('cb_vt',''); VENTES.push({id:'v'+Date.now(),n:VPAR.doc++,ach:'',arr:'',t:t0==='repro'?'repro':'boucherie',d:auj(),dab:auj(),obs:'reprise de la saisie d’avant',an:old.slice(),st:'prep',cree:auj(),s:0}); saveVPAR(); saveVENTES(); LS.set('cb_vl',[])}})();
@@ -2154,7 +2154,7 @@ function vEdition(V){const L=vLignes(V), c=vCompte(L);
    <div class="hint" style="margin-top:6px">Label rouge : jeune de ${VPAR.lmin} à ${VPAR.lmax} jours le jour de la vente, sans aucun traitement saisi.</div>${(V.ret||[]).length?`<div class="hint">Enlevés tout seuls : ${V.ret.map(r=>esc(r.k+' ('+r.why+')')).join(' · ')}</div>`:''}
    ${vTable(L,1)}
    <div id="vn-st" class="state"></div>
-   <div class="hint" style="margin-top:8px">📄 Le document de circulation arrive au prochain envoi.</div>
+   <button type="button" class="btn" data-vdoc="${V.id}" style="width:100%;margin-top:10px;padding:12px">📄 Document de circulation</button>
    <button type="button" class="btn b-valid" data-vnfaite="1" style="width:100%;margin-top:8px;padding:14px;font-size:18px">${VASK==='faite'?'Confirmer : vente faite ('+(c.lr+c.nl+c.ad)+' animaux)':'✔ Vente faite'}</button>
    <button type="button" class="btn2 c-bad" data-vndel="1" style="width:100%;margin-top:6px">${VASK==='del'?'Confirmer : supprimer cette vente':'🗑 Supprimer cette vente'}</button>`}
 function vListePrep(){const P=VENTES.filter(v=>v.st==='prep').sort((a,b)=>a.d.localeCompare(b.d));
@@ -2166,18 +2166,19 @@ function renderVente(force){ if(!$('#v-vente')) return; vNettoyer(); const S=$('
   if(MD.vente==='saisie'&&S&&(force||!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-sai')&&document.activeElement.tagName!=='BUTTON'))){
     const V=vGet(VCUR); if(V&&V.st!=='prep') setVCUR(null);
     const card=$('#vn-card'), keep=card?card.innerHTML:'';
-    S.innerHTML=VNEW?vFormVente():vGet(VCUR)?vEdition(vGet(VCUR)):vListePrep();
+    S.innerHTML=(vGet(VDOC))?vDocForm(vGet(VDOC)):VNEW?vFormVente():vGet(VCUR)?vEdition(vGet(VCUR)):vListePrep();
     if(keep&&$('#vn-card')) $('#vn-card').innerHTML=keep; if(foc&&$('#vn-q')) $('#vn-q').focus()}
-  if(MD.vente==='consult') renderVReg(force)}
+  if(MD.vente==='consult'){ if(S) S.innerHTML=''; renderVReg(force)} else { const R=$('#vn-reg'); if(R) R.innerHTML='' }}
 // ---- registre, partenaires, paramètres (consultation)
-function renderVReg(force){const R=$('#vn-reg'); if(!R) return; if(!force&&(VDIRTY||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-reg')&&document.activeElement.tagName!=='BUTTON'))) return;
+function renderVReg(force){const R=$('#vn-reg'); if(!R||MD.vente!=='consult') return; if(!force&&(VDIRTY||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-reg')&&document.activeElement.tagName!=='BUTTON'))) return;
   const inP=v=>(!VREG.du||v.d>=VREG.du)&&(!VREG.au||v.d<=VREG.au)&&(VREG.du||VREG.au||campOf(v.d)===CV);
   const L=VENTES.filter(inP).sort((a,b)=>b.d.localeCompare(a.d)||String(b.n).localeCompare(String(a.n)));
   const anc={}; Object.entries(VEN).forEach(([p,v])=>{if(v.vid||!inP(v)) return; (anc[v.d]=anc[v.d]||[]).push(p)});
+  if(vGet(VDOC)){R.innerHTML=vDocForm(vGet(VDOC)); return}
   let h=`<div class="filt"><label class="hint">Du <input type="date" id="vr-du" value="${VREG.du}"></label><label class="hint">au <input type="date" id="vr-au" value="${VREG.au}"></label></div>${VREG.du||VREG.au?'':`<div class="hint">Campagne ${CV}.</div>`}
    <h3>Registre des ventes et documents de circulation · ${L.length}</h3>`;
   h+=L.map(V=>{const Lg=vLignes(V), c=vCompte(Lg); return `<div class="lg-act"><button type="button" class="lg-card" data-vrop="${V.id}" style="margin:0"><span>Doc n° ${esc(V.n)} · ${frJA(V.d)} · ${esc(pNomV(V.ach))}${V.arr&&V.arr!==V.ach?' → '+esc(pNomV(V.arr)):''}<br><small class="hint">${esc(vtNom(V.t))} · ${c.lr} LR · ${c.nl} non label · ${c.ad} adultes · ${V.st==='faite'?'✔ faite':'⏳ en préparation'}${V.hist&&V.hist.length?' · corrigée '+V.hist.length+' fois':''}${V.s?'':' <span class="c-warn">•</span>'}</small></span><b>${Lg.length}</b></button>
-    ${VOPEN===V.id?`${vEnTete(V)}${vTable(Lg,0)}${V.st==='prep'?`<button type="button" class="btn" data-vrouv="${V.id}" style="width:100%;margin-top:6px">Ouvrir pour la préparer</button>`:`<button type="button" class="btn2 b-retour" data-vrcor="${V.id}" style="width:100%;margin-top:6px">${VASK==='cor'+V.id?'Confirmer : repasser en préparation (l’ancienne version est gardée)':'↺ Corriger cette vente'}</button>`}<button type="button" class="btn2 c-bad" data-vrsup="${V.id}" style="width:100%;margin-top:6px">${VASK==='sup'+V.id?'Confirmer : tout effacer (erreur ou essai)':'🗑 Supprimer (erreur ou essai)'}</button>${(V.hist||[]).map(H=>`<details><summary class="hint">Version du ${frJA(H.fait)} (corrigée le ${frJA(H.cor)})</summary>${vTable(H.lignes,0)}</details>`).join('')}`:''}</div>`}).join('')||'<div class="hint">Aucune vente.</div>';
+    ${VOPEN===V.id?`${vEnTete(V)}${vTable(Lg,0)}${V.st==='prep'?`<button type="button" class="btn" data-vrouv="${V.id}" style="width:100%;margin-top:6px">Ouvrir pour la préparer</button>`:`<button type="button" class="btn" data-vdoc="${V.id}" style="width:100%;margin-top:6px">📄 Document de circulation${V.doc&&V.doc.imp?' (fait le '+frJA(V.doc.imp)+')':''}</button><button type="button" class="btn2 b-retour" data-vrcor="${V.id}" style="width:100%;margin-top:6px">${VASK==='cor'+V.id?'Confirmer : repasser en préparation (l’ancienne version est gardée)':'↺ Corriger cette vente'}</button>`}<button type="button" class="btn2 c-bad" data-vrsup="${V.id}" style="width:100%;margin-top:6px">${VASK==='sup'+V.id?'Confirmer : tout effacer (erreur ou essai)':'🗑 Supprimer (erreur ou essai)'}</button>${(V.hist||[]).map(H=>`<details><summary class="hint">Version du ${frJA(H.fait)} (corrigée le ${frJA(H.cor)})</summary>${vTable(H.lignes,0)}</details>`).join('')}`:''}</div>`}).join('')||'<div class="hint">Aucune vente.</div>';
   const D=Object.keys(anc).sort().reverse(); if(D.length) h+=`<h3>Ventes d’avant le module (sans document)</h3>`+D.map(d=>{const l=anc[d], j=l.filter(p=>VEN[p].j), a=l.filter(p=>!VEN[p].j); return `<div class="lg-act"><b>Vente du ${frJA(d)}</b> · ${j.length} jeune(s) · ${a.length} adulte(s)<div class="hint">Jeunes : ${tri(j).join(' ')||'—'}</div><div class="hint">Adultes : ${tri(a).join(' ')||'—'}</div></div>`}).join('');
   const np=VENTES.filter(v=>v.st==='faite'&&!v.s).length+Object.values(VEN).filter(v=>!v.vid&&!v.s).length;
   h+=`<div class="row" style="margin-top:8px"><button id="vn-send" class="btn" type="button">Envoyer à Claude</button><button id="vn-sent" class="btn2" type="button">Marquer comme envoyé</button></div><div class="hint">${np?np+' vente(s) pas encore envoyée(s) à Claude (•).':'Tout est envoyé.'}</div>`;
@@ -3176,7 +3177,7 @@ document.addEventListener('input',e=>{if(e.target&&(e.target.id==='cl-ml'||e.tar
 // Petit générateur de PDF maison (pas de bibliothèque à télécharger : marche sans Internet). Police Helvetica, accents français.
 const PDF_W1252={'€':128,'‚':130,'„':132,'…':133,'†':134,'‡':135,'‰':137,'‹':139,'Œ':140,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'™':153,'›':155,'œ':156,'Ÿ':159};
 const PDF_REMP={'♂':'M','♀':'F','✔':'oui','✓':'oui','✘':'non','✗':'non','✕':'x','→':'->','←':'<-','≈':'~','≤':'<=','≥':'>=','★':'*','✝':'†','−':'-','·':'·','▲':'^','▼':'v','⚠':'!','🚫':'','📍':'','🖨':'','📄':''};
-function pdfTxt(s){ let o=''; for(const ch of String(s)){ if(PDF_REMP[ch]!=null){o+=PDF_REMP[ch]; continue} const c=ch.codePointAt(0); if(c<128||(c>=160&&c<=255)) o+=ch; else if(PDF_W1252[ch]) o+=String.fromCharCode(PDF_W1252[ch]); else if(c>=0x2000) o+=''; else o+='?' } return o.replace(/\s+/g,' ').trim() }
+function pdfTxt(s){ let o=''; for(const ch of String(s)){ if(PDF_REMP[ch]!=null){o+=PDF_REMP[ch]; continue} const c=ch.codePointAt(0); if(c<256) o+=ch; else if(PDF_W1252[ch]) o+=String.fromCharCode(PDF_W1252[ch]); else if(c>=0x2000) o+=''; else o+='?' } return o.replace(/\s+/g,' ').trim() }
 const pdfEsc=s=>s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
 let _pdfCtx=null; function pdfLarg(t,taille,gras){ if(!_pdfCtx) _pdfCtx=document.createElement('canvas').getContext('2d'); _pdfCtx.font=(gras?'bold ':'')+taille+'px Helvetica, Arial, sans-serif'; return _pdfCtx.measureText(t).width }
 function pdfCoupe(t,l,taille,gras){ const R=[]; String(t).split('\n').forEach(par=>{ const m=pdfTxt(par).split(' '); let cur=''; m.forEach(w=>{ const essai=cur?cur+' '+w:w; if(pdfLarg(essai,taille,gras)<=l||!cur) cur=essai; else {R.push(cur); cur=w} }); R.push(cur) }); return R.filter((x,i)=>x||i===0) }
@@ -3213,17 +3214,19 @@ function pdfFaire(){ const reg=$('#print-reg'), pz=($('#pagesz')||{}).textConten
     if(y+(H0[0]?H0[0].h:0)+lh*2>H-M){nouv(); ops.push('0.5 w')} entete();
     b.rows.forEach(r=>{ const L=ligne(r,false); if(y+L.h>H-M){nouv(); ops.push('0.5 w'); entete()} dessine(L) }); y+=6 });
   nouv();
-  // assemblage du fichier PDF (objets, table des positions)
+  return pdfAssemble(pages,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-40).toFixed(1)} ${(M/2).toFixed(1)} Td (${i+1} / ${n}) Tj ET`) }
+// assemblage du fichier PDF (objets, table des positions) ; polices F1 Helvetica, F2 gras, F3 italique, F4 gras italique
+function pdfAssemble(pages,W,H,pied){
   const obj=[]; const add=s=>{obj.push(s); return obj.length};
-  const cat=add(''), pg=add(''), f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'), f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-  const kids=[]; pages.forEach((p,i)=>{ const s=p.join('\n')+`\nBT /F1 7 Tf ${(W-M-40).toFixed(1)} ${(M/2).toFixed(1)} Td (${i+1} / ${pages.length}) Tj ET`; const c=add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >> >> /Contents ${c} 0 R >>`)) });
+  const cat=add(''), pg=add(''), fo=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'].map(f=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
+  const kids=[]; pages.forEach((p,i)=>{ const s=p.join('\n')+'\n'+(pied?pied(i,pages.length):''); const c=add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << ${fo.map((f,j)=>'/F'+(j+1)+' '+f+' 0 R').join(' ')} >> >> /Contents ${c} 0 R >>`)) });
   obj[cat-1]=`<< /Type /Catalog /Pages ${pg} 0 R >>`; obj[pg-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const pos=[]; obj.forEach((o,i)=>{ pos.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n` });
   const xr=out.length; out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+pos.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
   const u=new Uint8Array(out.length); for(let i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255; return {blob:new Blob([u],{type:'application/pdf'}),pages:pages.length} }
-async function pdfPartager(){ const t=(($('#print-reg h1')||{}).textContent||'OviLink').trim(); const nom=(t.replace(/[^\wÀ-ÿ –-]+/g,'').replace(/\s+/g,' ').slice(0,60)||'OviLink')+' '+auj()+'.pdf';
-  let r; try{ r=pdfFaire() }catch(e){ toast('PDF impossible : '+e.message); return }
+async function pdfPartager(fab,titre){ const t=(titre||($('#print-reg h1')||{}).textContent||'OviLink').trim(); const nom=(t.replace(/[^\wÀ-ÿ °–-]+/g,'').replace(/\s+/g,' ').slice(0,60)||'OviLink')+' '+auj()+'.pdf';
+  let r; try{ r=(fab||pdfFaire)() }catch(e){ toast('PDF impossible : '+e.message); return }
   const f=new File([r.blob],nom,{type:'application/pdf'});
   try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:nom}); return } }catch(e){ if(e&&e.name==='AbortError') return }
   const a=document.createElement('a'); a.href=URL.createObjectURL(r.blob); a.download=nom; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove()},4000); toast('PDF enregistré dans Téléchargements ('+r.pages+' page'+(r.pages>1?'s':'')+')') }
@@ -3239,6 +3242,117 @@ function sortie(){ let w=$('#sortie-w'); if(!w){ w=document.createElement('div')
     <div class="hint">Le PDF s’ouvre dans le partage : choisis l’appli de l’imprimante (ou enregistre-le).</div>
     <button type="button" class="btn2" data-sx="imp" style="padding:12px">🖨 Impression directe</button>
     <button type="button" class="btn2 b-retour" data-sx="x" style="padding:12px">Annuler</button></div>`; w.hidden=false }
+
+// ---- Document de circulation (Jack 02/12/2026) : même mise en page que le document officiel imprimé par le CBI (doc n° 312, modèle label rouge),
+// toujours le même, quels que soient les animaux. Agneaux : label rouge (15–45 j, aucun traitement) / non label ; adultes : n° complets seulement.
+// Données du transport gardées dans la vente (V.doc) → le document se réimprime à l'identique.
+const DOC_ARR=[['elev','Elev.'],['opcom','Op. comm.'],['cr','CR'],['marche','Marché'],['abatt','Abatt.'],['estive','Estive']];
+const DOC_DEP=[['elev','Elev.'],['opcom','Op. comm.'],['cr','Centre rass.'],['marche','Marché'],['estive','Estive']];
+const heureMaint=()=>{const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function docDefaut(V){ return {tr:'elev',trNom:'',veh:VPAR.veh,de:V.d,he:heureMaint(),nd:'',nh:'',risque:0,igp:1,fait:VPAR.fait} }
+function docOf(V){ if(!V.doc) V.doc=docDefaut(V); return V.doc }
+function docTransp(V){const D=docOf(V), P=VPART[V.ach]||{}; if(D.tr==='dest') return {nom:P.nom||'',veh:D.veh||P.veh||''}; if(D.tr==='autre') return {nom:D.trNom||'',veh:D.veh||''}; return {nom:VPAR.nom,veh:D.veh||VPAR.veh}}
+function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, T=docTransp(V);
+  const W=595.28, H=841.89, M=28, CW=W-2*M, pages=[]; let ops=[], y=0;
+  const t=(x,yy,s,z,f)=>{ s=pdfTxt(s); if(s) ops.push(`BT /${f||'F1'} ${z} Tf ${x.toFixed(1)} ${(H-yy).toFixed(1)} Td (${pdfEsc(s)}) Tj ET`) };
+  const tc=(x,w,yy,s,z,f)=>t(x+(w-pdfLarg(pdfTxt(s),z,/F[24]/.test(f||'')))/2,yy,s,z,f);
+  const r=(x,yy,w,h)=>ops.push(`${x.toFixed(1)} ${(H-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re S`);
+  const rf=(x,yy,w,h,g)=>ops.push(`${g} g ${x.toFixed(1)} ${(H-yy-h).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)} re B 0 g`);
+  const l=(x1,y1,x2,y2)=>ops.push(`${x1.toFixed(1)} ${(H-y1).toFixed(1)} m ${x2.toFixed(1)} ${(H-y2).toFixed(1)} l S`);
+  const cb=(x,yy,on)=>{ r(x,yy,7,7); if(on){ l(x+1,yy+1,x+6,yy+6); l(x+6,yy+1,x+1,yy+6) } };
+  const wrap=(x,yy,w,s,z,f,lh)=>{ pdfCoupe(s,w,z,/F[24]/.test(f||'')).forEach(li=>{ t(x,yy,li,z,f); yy+=lh||z*1.2 }); return yy };
+  const page=()=>{ if(ops.length) pages.push(ops); ops=['0.6 w']; y=M };
+  const besoin=h=>{ if(y+h>H-36){ page(); t(M,y+10,'Document de circulation N° '+V.n+' (suite)',9,'F2'); y+=20 } };
+  page();
+  // en-tête
+  rf(M+120,y,300,36,0.82); r(M+120,y,300,36); tc(M+120,300,y+15,'Document de circulation',11,'F2'); tc(M+120,300,y+30,'(à conserver 5 ans dans le registre Ovin)',10,'F2');
+  t(W-M-75,y+24,'N° '+V.n,15,'F4'); y+=50;
+  t(M,y,'Nom du',7); t(M,y+8,'transporteur :',7); t(M+62,y+5,T.nom,9,'F2'); t(M+255,y+5,'N° Transporteur :',7.5);
+  t(M+385,y+5,'N° Véhicule (1) :',7.5); t(M+448,y+5,T.veh,9,'F2'); t(M+395,y+14,'(1) N° d’immatriculation du contenant',6); y+=24;
+  t(M,y,'Nettoyage - désinfection du véhicule fait le : '+(D.nd?frJA(D.nd)+(D.nh?' à '+D.nh:''):''),7); y+=6;
+  r(M,y,CW/2,46); r(M+CW/2,y,CW/2,46);
+  t(M+4,y+12,'Date et heure d’enlèvement :',8); t(M+125,y+12,'le '+frJA(D.de||V.d)+(D.he?' à '+D.he:''),9,'F2'); t(M+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
+  t(M+CW/2+4,y+12,'Date et heure d’arrivée : .................................................',8); t(M+CW/2+4,y+23,'Signature du transporteur (2) :',6.5,'F3'); y+=54;
+  // départ / arrivée
+  const hw=CW/2, xa=M+hw; rf(M,y,hw,16,0.82); rf(xa,y,hw,16,0.82); tc(M,hw,y+12,'DEPART',10,'F2'); tc(xa,hw,y+12,'ARRIVEE (4)',10,'F2'); y+=16;
+  const bh=150; r(M,y,hw,bh); r(xa,y,hw,bh);
+  let x=M+4; DOC_DEP.forEach(([k,n])=>{cb(x,y+5,k==='elev'); t(x+9,y+11.5,n,7.5); x+=9+pdfLarg(n,7.5)+10});
+  x=xa+4; DOC_ARR.forEach(([k,n])=>{cb(x,y+5,Pa.genre===k); t(x+9,y+11.5,n,7.5); x+=9+pdfLarg(n,7.5)+9});
+  const bloc=(x0,o)=>{ t(x0+4,y+28,'N° exploitation :',7.5); t(x0+90,y+28,o.exp,9,'F2'); t(x0+4,y+41,'Indicatif de marquage :',7); t(x0+90,y+41,o.ind,9,'F2');
+    t(x0+4,y+56,'Nom :',7.5); t(x0+50,y+56,o.nom,9,'F2'); t(x0+4,y+70,'Adresse :',7.5); t(x0+50,y+70,o.a1,9,'F2'); t(x0+50,y+81,o.a2,9,'F2') };
+  bloc(M,{exp:VPAR.exp,ind:VPAR.ind,nom:VPAR.nom,a1:[VPAR.adr1,VPAR.adr2].filter(Boolean).join(' '),a2:(VPAR.cp+' '+VPAR.ville).trim()});
+  bloc(xa,{exp:Pa.exp||'',ind:'',nom:Pa.nom||'',a1:[Pa.adr1,Pa.adr2].filter(Boolean).join(' '),a2:((Pa.cp||'')+' '+(Pa.ville||'')).trim()});
+  const c=vCompte(L), nAg=c.lr+c.nl, ys=y+90; l(M,ys,M+hw,ys); l(xa,ys,xa+hw,ys);
+  wrap(M+3,ys+8,110,'Signature du détenteur d’origine (2) ou cachet du resp. de l’exploitat° d’origine (3)',6.3,'F3',7);
+  wrap(xa+3,ys+8,110,'Signature du détenteur d’arrivée (2) ou cachet du responsable de l’exploitat° d’arrivée (5)',6.3,'F3',7);
+  const tab=(x0,R)=>{ const w1=88, w2=54; R.forEach(([lab,v],i)=>{ const yy=ys+i*20; r(x0,yy,w1,20); r(x0+w1,yy,w2,20); const li=pdfCoupe(lab,w1-4,7); li.forEach((s,j)=>tc(x0,w1,yy+(li.length>1?8:12)+j*8,s,7)); if(v!==''&&v!=null) tc(x0+w1,w2,yy+13,String(v),9,'F2') }) };
+  tab(M+hw-142,[['Nb agneaux boucherie',nAg],['Nb Reproducteurs / Réformes ovins',c.ad]]);
+  tab(xa+hw-142,[['Nb agneaux boucherie',''],['Nb Reproducteurs / Réformes ovins',''],['Nb morts transport','']]);
+  y+=bh+8;
+  y=wrap(M,y,CW,'(2) Le signataire atteste, pour les informations qui le concernent sur le document, que celles-ci sont exactes et que les animaux pris en détention ou cédés sont identifiés conformément à la réglementation. (3) L’apposition du cachet est autorisée pour les marchés. (4) Si l’exploitation d’arrivée n’est pas connue du détenteur de départ, celui-ci indique alors dans la case "Arrivée" les informations concernant le détenteur à qui il cède ses animaux. (5) L’apposition du cachet est autorisée pour les marchés et les abattoirs.',6,'F1',7)+4;
+  rf(M,y,CW,17,0.82); tc(M,CW,y+12.5,'Attestation en vue de l’exportation de petits ruminants vers un autre état membre de l’U.E.',10.5,'F2'); y+=30;
+  t(M+4,y,'AGNEAUX DE BOUCHERIE',10.5,'F2'); l(M+4,y+2,M+4+pdfLarg('AGNEAUX DE BOUCHERIE',10.5,1),y+2); y+=14;
+  const s1='Indicatif(s) de marquage des animaux et nombre d’animaux par indicatif :'; t(M+60,y,s1,8); l(M+60,y+1.5,M+60+pdfLarg(pdfTxt(s1),8),y+1.5); y+=13;
+  t(M+120,y,VPAR.ind+' ('+nAg+') -',9,'F2'); y+=14;
+  // grilles de numéros : 8 par ligne
+  const grille=(ks)=>{ const nc=8, cw=CW/nc, rh=12, rows=Math.max(1,Math.ceil(ks.length/nc));
+    for(let i=0;i<rows;i++){ besoin(rh); for(let j=0;j<nc;j++){ r(M+j*cw,y,cw,rh); const k=ks[i*nc+j]; if(k) t(M+j*cw+2,y+8.5,'2500 '+VPAR.ind+' '+k,6.6) } y+=rh } };
+  const nb=(lab,n)=>{ besoin(14); rf(W-M-160,y,105,13,0.88); r(W-M-55,y,55,13); t(W-M-150,y+9.5,lab,8); tc(W-M-55,55,y+9.5,String(n),8.5,'F2'); y+=22 };
+  const sect=(cl,titre,igp)=>{ const S=L.filter(o=>o.c===cl), ks=tri(S.map(o=>o.k)), dates=S.filter(o=>o.ne).sort((a,b)=>a.ne.localeCompare(b.ne)||a.k.localeCompare(b.k));
+    const ag=dates[0], jn=dates[dates.length-1]; besoin(igp?60:48);
+    t(M+4,y+2,titre,9.5,'F4'); t(M+330,y+2,'N° du plus âgé :',7.5); t(M+390,y+2,ag?ag.k:'',8,'F2'); t(M+432,y+2,'N° du plus jeune :',7.5); t(M+497,y+2,jn?jn.k:'',8,'F2'); y+=11;
+    if(igp){ t(M+4,y+2,'Agneaux de boucherie IGP',8.5,'F4'); cb(M+120,y-5,!!D.igp); t(M+136,y+2,'(Cochez si IGP)',7) }
+    t(M+357,y+2,'Né le :',7.5); t(M+390,y+2,ag?frJA(ag.ne):'',8,'F2'); t(M+465,y+2,'Né le :',7.5); t(M+492,y+2,jn?frJA(jn.ne):'',8,'F2'); y+=6;
+    grille(ks); y+=2; nb('Nb agneaux :',ks.length) };
+  sect('lr','Agneaux de lait label rouge',1); sect('nl','Agneaux de lait non label',0);
+  besoin(40); t(M+4,y+4,'REPRODUCTEURS / RÉFORMES',10,'F4'); y+=10; grille(tri(L.filter(o=>o.c==='ad').map(o=>o.k))); y+=2; nb('Nb reproducteurs :',c.ad);
+  // attestations et signatures
+  besoin(170); t(M+4,y,'Je soussigné, détenteur de départ, atteste que :',8.5,'F2'); y+=11;
+  ['- aucun cas clinique de fièvre catarrhale ovine n’a été constaté dans mon exploitation dans les 30 derniers jours,','- les ovins dont les numéros sont mentionnés ci-dessus sont nés sur mon exploitation ou y sont restés plus de 30 jours,','- si des ovins ont été introduits dans mon cheptel dans les 21 jours précédant cette sortie, ils ont été TOTALEMENT isolés du reste du cheptel.'].forEach(s=>{y=wrap(M+10,y,CW-10,s,7.5,'F1',9)});
+  y+=6; t(M+4,y,'Je soussigné, détenteur d’origine (cocher la mention utile) :',8.5,'F2'); y+=12;
+  cb(M+6,y-6,!D.risque); y=wrap(M+22,y,CW-22,'atteste que ces animaux ne présentent aucun risque nécessitant la transmission d’informations sur la chaîne alimentaire',7.5,'F1',9)+3;
+  cb(M+6,y-6,!!D.risque); y=wrap(M+22,y,CW-22,'informe que des animaux présentent un risque nécessitant la transmission d’informations sur la chaîne alimentaire (fournir obligatoirement le document dédié à l’information sur la chaîne alimentaire au détenteur d’arrivée).',7.5,'F1',9)+6;
+  t(M+4,y,'Fait à '+(D.fait||VPAR.fait)+',',8); t(M+110,y,'le '+frJA(D.de||V.d),8); y+=6;
+  r(M,y,hw,58); r(xa,y,hw,58);
+  t(M+4,y+11,'Détenteur de départ :',9,'F2'); wrap(M+4,y+21,hw-8,'j’atteste que les informations sont exactes et m’engage à ne pas envoyer des animaux à l’abattoir sous délai d’attente de traitement médicamenteux.',7,'F1',8.5);
+  t(M+4,y+50,'Signature :',7.5); l(M+4,y+51.5,M+4+pdfLarg('Signature :',7.5),y+51.5);
+  t(xa+4,y+11,'Détenteur de d’arrivée :',9,'F2'); t(xa+4,y+21,'j’atteste que les informations sont exactes.',7); t(xa+4,y+36,'Signature :',7.5); l(xa+4,y+37.5,xa+4+pdfLarg('Signature :',7.5),y+37.5);
+  page();
+  return pdfAssemble(pages,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-30).toFixed(1)} 18 Td (page ${i+1}/${n}) Tj ET`) }
+
+// ---- écran « Document de circulation » dans la vente
+function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ach]||{}, c=vCompte(vLignes(V));
+  const rb=(k,lab)=>`<button type="button" class="btn${D.tr===k?'':'2'}" data-vdtr="${k}" style="flex:1">${lab}</button>`;
+  return `<button type="button" class="btn2 b-retour" data-vdx="1" style="width:100%">← Retour à la vente</button>
+   <h3>Document de circulation n° ${esc(V.n)}</h3>
+   <div class="hint">${esc(VPAR.nom)} → ${esc(Pa.nom||'?')} (${esc((VGENRES.find(g=>g[0]===Pa.genre)||[0,'genre ?'])[1])}) · ${c.lr} label rouge · ${c.nl} non label · ${c.ad} adulte${c.ad>1?'s':''}</div>
+   <div class="hint" style="margin-top:8px">Transporteur :</div><div class="row">${rb('elev','Éleveur')}${rb('dest','Destinataire')}${rb('autre','Autre')}</div>
+   ${D.tr==='autre'?`<label class="hint" style="display:block">Nom du transporteur <input id="vd-trNom" value="${esc(D.trNom)}" style="width:100%;font:inherit;padding:6px;box-sizing:border-box"></label>`:''}
+   <label class="hint" style="display:block;margin-top:4px">N° de véhicule <input id="vd-veh" value="${esc(D.tr==='dest'&&!D.veh?P.veh||'':D.veh)}" style="width:9em;font:inherit;padding:6px"></label>
+   <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Date d’enlèvement <input type="date" id="vd-de" value="${D.de}" style="width:100%"></label><label class="hint">Heure <input type="time" id="vd-he" value="${D.he}"></label></div>
+   <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Nettoyage – désinfection du véhicule le <input type="date" id="vd-nd" value="${D.nd}" style="width:100%"></label><label class="hint">à <input type="time" id="vd-nh" value="${D.nh}"></label></div>
+   <label style="display:block;margin-top:6px"><input type="checkbox" id="vd-igp"${D.igp?' checked':''}> Agneaux de boucherie IGP (case cochée sur le document)</label>
+   <div class="hint" style="margin-top:6px">Chaîne alimentaire :</div>
+   <label style="display:block"><input type="radio" name="vd-r" value="0"${D.risque?'':' checked'}> aucun risque</label><label style="display:block"><input type="radio" name="vd-r" value="1"${D.risque?' checked':''}> des animaux présentent un risque (document dédié à fournir)</label>
+   <label class="hint" style="display:block;margin-top:4px">Document fait à <input id="vd-fait" value="${esc(D.fait)}" style="width:12em;font:inherit;padding:6px"></label>
+   <div id="vd-st" class="state"></div>
+   <button type="button" class="btn b-valid" data-vdpdf="1" style="width:100%;margin-top:10px;padding:14px;font-size:18px">📄 Document de circulation (PDF)</button>
+   ${D.imp?`<div class="hint">Déjà fait le ${frJA(D.imp)}.</div>`:''}`}
+function vDocLire(V){ const D=docOf(V), g=id=>{const e=$('#'+id); return e?e.value.trim():null};
+  [['trNom','vd-trNom'],['veh','vd-veh'],['de','vd-de'],['he','vd-he'],['nd','vd-nd'],['nh','vd-nh'],['fait','vd-fait']].forEach(([k,id])=>{const v=g(id); if(v!=null) D[k]=v});
+  const i=$('#vd-igp'); if(i) D.igp=i.checked?1:0; const rr=document.querySelector('[name="vd-r"]:checked'); if(rr) D.risque=+rr.value; saveVENTES()}
+$('#v-vente').addEventListener('change',e=>{const V=vGet(VDOC); if(V&&e.target.closest('[id^="vd-"],[name="vd-r"]')) vDocLire(V)});
+$('#v-vente').addEventListener('input',e=>{const V=vGet(VDOC); if(V&&/^vd-/.test(e.target.id||'')) vDocLire(V)});
+$('#v-vente').addEventListener('click',async e=>{const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.vdoc){VDOC=b.dataset.vdoc; vR(); vRR(); window.scrollTo(0,0); return}
+  if(b.dataset.vdx){VDOC=null; vR(); vRR(); window.scrollTo(0,0); return}
+  const V=vGet(VDOC); if(!V) return;
+  if(b.dataset.vdtr){vDocLire(V); const D=docOf(V), P=VPART[V.ach]||{}; D.tr=b.dataset.vdtr; D.veh=D.tr==='elev'?VPAR.veh:D.tr==='dest'?(P.veh||''):''; saveVENTES(); vR(); vRR(); return}
+  if(b.dataset.vdpdf){vDocLire(V); const L=vLignes(V), c=vCompte(L), st=$('#vd-st');
+    const err=!L.length?'La vente est vide.':(c.out+c.inc)?'Enlevez d’abord : '+L.filter(o=>o.c==='out'||o.c==='inc').map(o=>o.k).join(' '):!(V.arr||V.ach)?'Choisissez l’acheteur (✏ Modifier).':!docOf(V).he?'Indiquez l’heure d’enlèvement.':'';
+    if(err){st.textContent=err; st.className='state err'; return}
+    b.disabled=true; b.textContent='Préparation du PDF…'; await pdfPartager(()=>docPdf(V),'Document de circulation n° '+V.n); docOf(V).imp=auj(); saveVENTES(); b.disabled=false; vR(); vRR(); return}
+});
 
 </script>
 </body>
