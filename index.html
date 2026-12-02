@@ -493,27 +493,12 @@ tr.sel td{background:var(--okbg)}
     </div>
   </section>
 
-  <!-- VENTE -->
+  <!-- VENTE (module refait le 02/12/2026) -->
   <section id="v-vente" class="card" hidden>
     <div class="choix" data-ch="vente"></div>
     <h2>Vente</h2>
-    <div class="s-saisie">
-      <label class="hint">Date de la vente <input type="date" id="vn-date"></label>
-      <div class="hint" style="margin-top:6px">Type de vente :</div>
-      <div class="row" id="vn-type"></div>
-      <div class="hint" style="margin-top:6px">Prendre tout un groupe (ex. Pesée agneaux du 20/12), ou biper :</div>
-      <div class="row"><select id="vn-grp" style="flex:1"></select><button id="vn-gadd" class="btn" type="button">Ajouter</button></div>
-      <form id="vn-f" class="row"><input id="vn-q" inputmode="numeric" autocomplete="off" placeholder="N° si pas de bipage" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
-      <div id="vn-card"></div>
-      <div id="vn-list"></div>
-      <div id="vn-ok" class="hint" style="margin-top:6px"></div>
-      <div class="zbar"><button type="button" class="btn2 b-retour" data-vnann="1">Annuler</button><button type="button" class="btn b-valid" data-vnenr="1">Enregistrer</button></div>
-    </div>
-    <div class="s-consult">
-      <h3>Ventes enregistrées</h3><div id="vn-hist"></div>
-      <div class="row" style="margin-top:8px"><button id="vn-send" class="btn" type="button">Envoyer à Claude</button><button id="vn-sent" class="btn2" type="button">Marquer comme envoyé</button></div>
-      <div id="vn-pend" class="hint"></div>
-    </div>
+    <div class="s-saisie"><div id="vn-sai"></div></div>
+    <div class="s-consult"><div id="vn-reg"></div></div>
   </section>
 
   <!-- MISE A LA TRAITE : bipage plein écran -->
@@ -645,6 +630,7 @@ tr.sel td{background:var(--okbg)}
     <div id="l-nums" class="nums"></div>
     <div style="border:2px solid var(--line);border-radius:14px;padding:10px;margin:10px 0">
       <h2 style="margin-top:0">Mettre cette liste dans…</h2>
+      <button id="l-pes" class="btn" type="button" style="width:100%;margin-bottom:8px;padding:12px">⚖ Groupe de pesée du jour (pour une vente)</button>
       <select id="l-dest" aria-label="Destination"></select><div id="l-lieu"></div>
       <input id="l-nom" type="text" hidden style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box;margin-top:6px">
       <button id="l-move" class="btn b-valid" type="button" style="width:100%;margin-top:8px;padding:12px">Enregistrer</button>
@@ -736,10 +722,10 @@ var _lag=null;   // cache des lots d'agnelage, vidé à chaque enregistrement
 let DB=LS.get('cb_data',null);           // {date, animaux:{plaque:{...}}}
 let tab='accueil';
 // chaque thème : un choix « Saisie » ou « Consultation » ; les thèmes de Mouvements reviennent à Mouvements
-const THEMES=['lots','groupes','soins','echo','sevrage','vente','traite','mort','mb','cl'], MOUV=['lots','traite','sevrage','vente','mort','groupes'], REPRO=['echo','mb','ags'], ZFULL=['sevrage','vente','mort'];
+const THEMES=['lots','groupes','soins','echo','sevrage','vente','traite','mort','mb','cl'], MOUV=['lots','traite','sevrage','vente','mort','groupes'], REPRO=['echo','mb','ags'], ZFULL=['sevrage','mort'];
 const CHTXT={cl:['Tank, puis quai par quai : biper la rangée, peser le lait derrière chaque brebis','Lait calculé par jour à chaque contrôle, cumul de campagne, chutes, contrôles manquants'],mb:['Biper la mère : mise bas, agneaux, adoption · numéros des agneaux','Toutes les mises bas, bilan, impression'],lots:['Déplacer des bêtes, créer, regrouper, renommer, couleurs, brebis mélangées','Les lots, leurs bêtes'],groupes:['Créer, ajouter, retirer, vider, couleurs','Les groupes et leurs bêtes'],
   soins:['Biper une brebis à soigner, nouveaux traitements, traitement collectif','À traiter, attentes lait et viande, stock, registre, impression'],echo:['Nouvelle séance d’écho','Séances enregistrées'],
-  sevrage:['Biper les jeunes qui passent en renouvellement','Jeunes en renouvellement cette saison'],vente:['Biper les animaux vendus','Ventes enregistrées'],
+  sevrage:['Biper les jeunes qui passent en renouvellement','Jeunes en renouvellement cette saison'],vente:['Nouvelle vente, ventes en préparation : groupes de pesée, réformes, bipage','Registre des ventes, partenaires, paramètres'],
   traite:['Mise à la traite, tarissement','À mettre à la traite, mises à la traite, taries'],mort:['Enregistrer des morts','Morts de la campagne, orphelins']};
 let MD={};
 function renderChoix(t){const c=document.querySelector(`.choix[data-ch="${t}"]`); if(!c) return; const [a,b]=CHTXT[t]; c.innerHTML=`<button type="button" class="ch-t" data-md="saisie">✏️ Saisie<span>${a}</span></button><button type="button" class="ch-t" data-md="consult">🔍 Consultation<span>${b}</span></button>`}
@@ -2057,47 +2043,217 @@ $('#v-sevrage').addEventListener('click',e=>{const b=e.target.closest('button');
   if(b.id==='sv-sent'){Object.values(SEV).forEach(v=>v.s=1); saveSEV(); renderSev(); return}});
 $('#sv-f').addEventListener('submit',e=>{e.preventDefault(); const p=plaqueDe($('#sv-q').value); $('#sv-q').value=''; if(p) sevBip(p)});
 
-// ---- vente : jeunes et adultes séparés, même dans une même livraison
-let VEN=LS.get('cb_ven',{}); const saveVEN=()=>LS.set('cb_ven',VEN);   // {plaque:{d,j(jeune),prev(statut avant),s}}
-let VL=LS.get('cb_vl',[]); const saveVL=()=>LS.set('cb_vl',VL);
+// ---- VENTE (module refait le 02/12/2026, plan : brebis/plan_module_vente.md)
+// Chemin : groupe de pesée (Liste) → nouvelle vente (acheteur, lieu, date, n° de document) → on pioche dans un ou plusieurs groupes
+// → vente en préparation (gardée d'un jour à l'autre) → « ✔ Vente faite » → registre. Le document de circulation viendra au prochain envoi.
+// Label rouge / non label calculé à la date de la vente : jeune de 15 à 45 j (bornes du CBI, réglables) et aucun traitement saisi (Jack 02/12).
+let VEN=LS.get('cb_ven',{}); const saveVEN=()=>LS.set('cb_ven',VEN);   // {plaque:{d,t,j(jeune),prev(statut avant),lot,vid(id de la vente),s}}
 function venAppliquer(){ if(!DB) return; Object.entries(VEN).forEach(([p,v])=>{const x=DB.animaux[p]; if(x) x.statut='Vendu le '+frJA(v.d)}); LS.set('cb_data',DB)}
 venAppliquer(); mortAppliquer();
-let VN_ASK=false, VT=LS.get('cb_vt','');
-const VTYPES=[['agneaux','Agneaux (boucherie)'],['repro','Reproducteurs'],['reforme','Réforme']];
-const vtNom=t=>(VTYPES.find(x=>x[0]===t)||[0,''])[1];
-function venBip(p,force){const x=A()[p];
-  if(!force&&!VL.includes(p)&&!VEN[p]&&x&&pres(x)&&nePasVendre(p)){alerte(); sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:26px">${p}<small>${esc(catAff(x))} · ${esc(lotAff(lotOf(p))||'Sans lot')}</small></div>${npvHtml(p)}<div class="hint">Pas ajouté à la vente.</div><button type="button" class="btn2" data-vnforce="${p}" style="width:100%;margin-top:6px;padding:12px">➕ L’ajouter quand même à la vente</button>`; return}
-  if(VEN[p]){alerte();sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>Déjà vendu le ${frJA(VEN[p].d)}</small></div>`; return}
-  if(x&&!pres(x)){alerte();sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>${esc(x.statut)}</small></div>`; return}
-  if(VL.includes(p)){bip();sonDeja()} else {VL.push(p); saveVL(); bip(); sonTrouve()}
-  $('#vn-card').innerHTML=x?`<div class="big ${jeuneCat(x)?'ok':'warn'}" style="font-size:28px">${p}<small>${jeuneCat(x)?'JEUNE':'ADULTE'} · ${esc(catAff(x))} · ${esc(lotAff(lotOf(p))||'Sans lot')}</small></div>${npvHtml(p)}`:`<div class="big bad" style="font-size:24px">${p}<small>Inconnu dans la base (noté quand même)</small></div>`; renderVente()}
-function renderVente(){ if(!$('#v-vente')) return; if(!$('#vn-date').value) $('#vn-date').value=auj();
-  $('#vn-type').innerHTML=VTYPES.map(([k,n])=>`<button type="button" class="btn${VT===k?'':'2'}" data-vt="${k}" style="flex:1">${n}</button>`).join('');
-  if(document.activeElement!==$('#vn-grp')){const G=[...grpsUser(),...grpsAuto()].map(g=>[g,membresGrp(g).filter(p=>!VEN[p]).length]).filter(([g,n])=>n); $('#vn-grp').innerHTML='<option value="">— Groupe —</option>'+G.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n})</option>`).join('')}
-  const J=VL.filter(p=>A()[p]&&jeuneCat(A()[p])), Ad=VL.filter(p=>A()[p]&&!jeuneCat(A()[p])), I=VL.filter(p=>!A()[p]);
-  const ch=L=>tri(L).map(p=>`<span style="display:inline-flex;gap:2px;margin:2px"><b data-fiche="${p}" class="lien${nePasVendre(p)?' c-bad':''}">${nePasVendre(p)?'🚫 ':''}${p}</b><button type="button" class="btn2" style="padding:4px 8px" data-vnrm="${p}" aria-label="Enlever ${p}">✕</button></span>`).join('')||'<span class="hint">aucun</span>';
-  const NV=VL.filter(nePasVendre); $('#vn-list').innerHTML=(NV.length?`<div class="big bad" style="font-size:20px">🚫 ${NV.length} à NE PAS VENDRE<small>${NV.join(' ')} · gardé(s) pour le centre ovin : enlevez-les (✕)</small></div>`:'')+`<h3 class="c-ok">Jeunes · ${J.length}</h3><div class="nums">${ch(J)}</div><h3 class="c-warn">Adultes · ${Ad.length}</h3><div class="nums">${ch(Ad)}</div>${I.length?`<h3 class="c-bad">Inconnus · ${I.length}</h3><div class="nums">${ch(I)}</div>`:''}`;
-  $('#vn-ok').textContent=VL.length?'Enregistrer = vente'+(VT?' « '+vtNom(VT)+' »':'')+' du '+frJA($('#vn-date').value)+' : '+J.length+' jeune(s) + '+Ad.length+' adulte(s)'+(I.length?' + '+I.length+' inconnu(s)':''):'Bipez les animaux vendus, ou ajoutez un groupe.';
-  const D={}; Object.entries(VEN).forEach(([p,v])=>{if(campOf(v.d)!==CV) return; (D[v.d]=D[v.d]||[]).push(p)});
-  $('#vn-hist').innerHTML=Object.keys(D).sort().reverse().map(d=>{const L=D[d], j=L.filter(p=>VEN[p].j), a=L.filter(p=>!VEN[p].j);
-    const ty=[...new Set(L.map(p=>vtNom(VEN[p].t)).filter(Boolean))].join(', ');
-    return `<div class="lg-act"><b>Vente du ${frJA(d)}</b>${ty?' · '+esc(ty):''} · ${j.length} jeune(s) · ${a.length} adulte(s)<div class="hint">Jeunes : ${tri(j).join(' ')||'—'}</div><div class="hint">Adultes : ${tri(a).join(' ')||'—'}</div></div>`}).join('')||'<span class="hint">Aucune vente cette campagne.</span>';
-  const np=Object.values(VEN).filter(v=>!v.s).length; $('#vn-pend').textContent=np?np+' animal(aux) vendu(s) pas encore envoyé(s) à Claude.':'Tout est envoyé.'}
-$('#vn-f').addEventListener('submit',e=>{e.preventDefault(); const p=plaqueDe($('#vn-q').value); $('#vn-q').value=''; if(p) venBip(p)});
-$('#vn-date').addEventListener('change',renderVente);
-$('#v-vente').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.vt){VT=b.dataset.vt; LS.set('cb_vt',VT); renderVente(); return}
-  if(b.id==='vn-gadd'){const g=$('#vn-grp').value; if(!g) return; let n=0; const NV=[]; membresGrp(g).forEach(p=>{if(VEN[p]||VL.includes(p)) return; if(nePasVendre(p)){NV.push(p); return} VL.push(p); n++}); saveVL(); renderVente(); toast(n+' ajouté(s) depuis « '+g+' »');
-    if(NV.length){alerte(); sonHors(); $('#vn-card').innerHTML=`<div class="big bad" style="font-size:20px">🚫 ${NV.length} pas ajouté${NV.length>1?'s':''} : NE PAS VENDRE<small>${NV.join(' ')} · gardé${NV.length>1?'s':''} pour le centre ovin</small></div><button type="button" class="btn2" data-vnforce="${NV.join(' ')}" style="width:100%;margin-top:6px;padding:12px">➕ ${NV.length>1?'Les':'L’'}ajouter quand même à la vente</button>`} return}
+const VTYPES=[['boucherie','Boucherie'],['repro','Reproducteurs (élevage)']];
+const VT_ANC={agneaux:'Agneaux (boucherie)',repro:'Reproducteurs',reforme:'Réforme'};   // anciennes ventes (avant le module)
+const vtNom=t=>(VTYPES.find(x=>x[0]===t)||[0,VT_ANC[t]||''])[1];
+// paramètres de l'élevage (écran Paramètres du CBI, 02/12/2026)
+const VPAR_DEF={exp:'64188013',ind:'450000',nom:'GAEC KINTIA',adr1:'Arospidia',adr2:'',cp:'64130',ville:'CHERAUTE',veh:'5177YR64',fait:'Chéraute',mail:'',doc:313,lmin:15,lmax:45};
+let VPAR={...VPAR_DEF,...LS.get('cb_vpar',{})}; const saveVPAR=()=>LS.set('cb_vpar',VPAR);
+// partenaires (fiches du CBI vues le 02/12/2026)
+const VGENRES=[['cr','Centre de rassemblement'],['abatt','Abattoir'],['elev','Éleveur'],['part','Particulier'],['opcom','Opérateur commercial'],['marche','Marché'],['estive','Estive'],['equar','Équarrissage']];
+const VROLES=[['vente','vente'],['achat','achat'],['transp','transporteur'],['equar','équarrissage']];
+const VPART_DEF={
+  axuria:{nom:'AXURIA Sauguis',roles:['vente'],genre:'cr',exp:'64509005',agr:'',adr1:'',adr2:'',cp:'64470',ville:'SAUGUIS',tel:'',mail:'',veh:'BE201GR',vtype:'remorque',actif:1},
+  apsoule:{nom:'Abattoir du Pays de Soule',roles:['vente'],genre:'abatt',exp:'64371001',agr:'64371001',adr1:'39 av Belzunce',adr2:'',cp:'64130',ville:'MAULÉON LICHARRE',tel:'0559281875',mail:'',veh:'5272XK64',vtype:'voiture',actif:1},
+  cdeo:{nom:'CDEO',roles:['achat','vente'],genre:'cr',exp:'64424107',agr:'',adr1:'',adr2:'',cp:'64130',ville:'ORDIARP',tel:'',mail:'',veh:'BX751WY',vtype:'camion',actif:1},
+  atemax:{nom:'ATEMAX',roles:['equar'],genre:'equar',exp:'',agr:'',adr1:'',adr2:'',cp:'',ville:'',tel:'',mail:'',veh:'',vtype:'',actif:1,nequar:'1'}};
+let VPART=LS.get('cb_vpart',null)||JSON.parse(JSON.stringify(VPART_DEF)); const saveVPART=()=>LS.set('cb_vpart',VPART);
+const pNomV=id=>(VPART[id]||{}).nom||'?';
+let VENTES=LS.get('cb_ventes',[]); const saveVENTES=()=>LS.set('cb_ventes',VENTES);   // [{id,n,ach,arr,t,d,dab,obs,an:[n°],st:'prep'|'faite',fait,lignes,hist,s}]
+let VCUR=LS.get('cb_vcur',null); const setVCUR=id=>{VCUR=id; LS.set('cb_vcur',id)};
+let VDIRTY=false, VNEW=null, VASK=null, VOPEN=null, VEDP=null, VREG={du:'',au:''};
+const vGet=id=>VENTES.find(v=>v.id===id);
+// ancienne saisie en cours (liste VL d'avant le module) → une vente en préparation
+(()=>{const old=LS.get('cb_vl',[]); if(old&&old.length){const t0=LS.get('cb_vt',''); VENTES.push({id:'v'+Date.now(),n:VPAR.doc++,ach:'',arr:'',t:t0==='repro'?'repro':'boucherie',d:auj(),dab:auj(),obs:'reprise de la saisie d’avant',an:old.slice(),st:'prep',cree:auj(),s:0}); saveVPAR(); saveVENTES(); LS.set('cb_vl',[])}})();
+
+// ---- calculs d'une ligne
+function vAge(k,d){const x=A()[k], n=x&&isoNe(x.ne); return n?Math.round((new Date(d+'T12:00:00')-new Date(n+'T12:00:00'))/864e5):null}
+const vTraite=k=>(typeof SO!=='undefined')&&(SO.T.some(t=>t.a===k&&t.doses.length)||(SO.C||[]).some(c=>c.an.includes(k)));
+function vViande(k){let v=''; if(typeof SO==='undefined') return v; SO.T.filter(t=>t.a===k&&t.doses.length).forEach(t=>{const e=etatT(t); if(e.viande>v) v=e.viande});
+  if(typeof attCollectif==='function'){const c=attCollectif(k).viande; if(c>v) v=c} return v}
+const vNat=k=>'2500 '+VPAR.ind+' '+k;
+function vLigne(k,V){const x=A()[k], o={k,al:[]};
+  if(!x){o.c='inc'; o.why='inconnu dans la base : vérifiez le numéro'; return o}
+  o.ne=isoNe(x.ne); o.sx=/Agneau|Bélier|Antenais/.test(x.cat||'')?'M':'F'; o.mere=x.mere||'';
+  const vv=VEN[k]; if(vv&&vv.vid!==V.id){o.c='out'; o.why='déjà vendu le '+frJA(vv.d); return o}
+  if(!pres(x)&&!(vv&&vv.vid===V.id)){o.c='out'; o.why=String(x.statut||'plus présent').toLowerCase(); return o}
+  if(!jeuneCat(x)){o.c='ad'} else { o.age=vAge(k,V.d);
+    if(vTraite(k)){o.c='nl'; o.why='traitement saisi'} else if(o.age==null){o.c='nl'; o.why='date de naissance inconnue'}
+    else if(o.age<+VPAR.lmin){o.c='nl'; o.why='moins de '+VPAR.lmin+' j'} else if(o.age>+VPAR.lmax){o.c='nl'; o.why='plus de '+VPAR.lmax+' j'} else o.c='lr'}
+  if(nePasVendre(k)) o.al.push(['c-bad','🚫 ne pas vendre']);
+  const vi=vViande(k); if(vi&&vi>V.d) o.al.push([V.t==='boucherie'?'c-bad':'c-warn','attente viande jusqu’au '+frJA(vi)]);
+  const autre=VENTES.find(w=>w!==V&&w.st==='prep'&&w.an.includes(k)); if(autre) o.al.push(['c-warn','aussi dans la vente n° '+autre.n]);
+  return o}
+const vLignes=V=>V.st==='faite'&&V.lignes?V.lignes:tri(V.an).map(k=>vLigne(k,V));
+const VCL={lr:'Agneaux de lait label rouge',nl:'Agneaux de lait non label',ad:'Reproducteurs / Réformes',out:'⚠ À enlever : plus à la ferme',inc:'⚠ Numéros inconnus'};
+function vCompte(L){const c={lr:0,nl:0,ad:0,out:0,inc:0}; L.forEach(o=>c[o.c]++); return c}
+
+// ---- ajout d'animaux dans la vente ouverte
+function venBip(p,force){ if(MD.vente!=='saisie'&&vGet(VCUR)){setMode('vente','saisie'); vR()} const V=vGet(VCUR), card=$('#vn-card');
+  if(!V){alerte(); sonHors(); if(card) card.innerHTML='<div class="big warn" style="font-size:20px">Ouvrez d’abord une vente<small>« ＋ Nouvelle vente » ou une vente en préparation</small></div>'; else toast('Ouvrez d’abord une vente'); return}
+  const x=A()[p];
+  if(V.an.includes(p)){bip(); sonDeja(); card.innerHTML=`<div class="big ok" style="font-size:24px">${p}<small>déjà dans la vente</small></div>`; return}
+  if(!force&&x&&pres(x)&&nePasVendre(p)){alerte(); sonHors(); card.innerHTML=`<div class="big bad" style="font-size:26px">${p}<small>${esc(catAff(x))}</small></div>${npvHtml(p)}<div class="hint">Pas ajouté à la vente.</div><button type="button" class="btn2" data-vnforce="${p}" style="width:100%;margin-top:6px;padding:12px">➕ L’ajouter quand même à la vente</button>`; return}
+  if(VEN[p]){alerte(); sonHors(); card.innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>Déjà vendu le ${frJA(VEN[p].d)}</small></div>`; return}
+  if(x&&!pres(x)){alerte(); sonHors(); card.innerHTML=`<div class="big bad" style="font-size:24px">${p}<small>${esc(x.statut)} : pas ajouté</small></div>`; return}
+  V.an.push(p); saveVENTES(); bip(); sonTrouve(); const o=vLigne(p,V);
+  card.innerHTML=x?`<div class="big ${o.c==='lr'?'ok':'warn'}" style="font-size:26px">${p}<small>${{lr:'LABEL ROUGE',nl:'NON LABEL',ad:'ADULTE'}[o.c]||''}${o.age!=null?' · '+o.age+' j':''}${o.why?' · '+esc(o.why):''}</small></div>${o.al.map(([c,t])=>`<span class="chip ${c}">${esc(t)}</span>`).join(' ')}`:`<div class="big bad" style="font-size:24px">${p}<small>Inconnu dans la base (noté : à vérifier)</small></div>`;
+  vR()}
+function vAjGroupe(g){const V=vGet(VCUR); if(!V||!g) return; const M=membresGrp(g), dehors=GRP[g]?tri(Object.keys(GRP[g]).filter(p=>!A()[p]||!pres(A()[p]))):[]; let n=0; const NV=[], DV=[];
+  M.forEach(p=>{if(V.an.includes(p)) return; if(VEN[p]){dehors.push(p); return} if(nePasVendre(p)){NV.push(p); return} if(VENTES.some(w=>w!==V&&w.st==='prep'&&w.an.includes(p))) DV.push(p); V.an.push(p); n++});
+  saveVENTES(); vR(); toast(n+' ajouté'+(n>1?'s':'')+' depuis « '+g+' »');
+  let h=''; if(dehors.length) h+=`<div class="big warn" style="font-size:18px">${dehors.length} laissé${dehors.length>1?'s':''} de côté : plus à la ferme<small>${dehors.map(p=>p+(A()[p]?' ('+esc(String(A()[p].statut||'').toLowerCase())+')':'')).join(' · ')}</small></div>`;
+  if(DV.length) h+=`<div class="big warn" style="font-size:18px">${DV.length} aussi dans une autre vente en préparation<small>${DV.join(' ')}</small></div>`;
+  if(NV.length) h+=`<div class="big bad" style="font-size:18px">🚫 ${NV.length} pas ajouté${NV.length>1?'s':''} : NE PAS VENDRE<small>${NV.join(' ')} · gardé${NV.length>1?'s':''} pour le centre ovin</small></div><button type="button" class="btn2" data-vnforce="${NV.join(' ')}" style="width:100%;margin-top:6px;padding:12px">➕ ${NV.length>1?'Les':'L’'}ajouter quand même à la vente</button>`;
+  $('#vn-card').innerHTML=h; if(h){alerte(); sonHors()}}
+
+// ---- écrans
+const vSel=(id,val,filtre,vide)=>`<select id="${id}" style="width:100%;font:inherit;padding:8px"><option value="">${vide}</option>${Object.entries(VPART).filter(([k,p])=>(p.actif||k===val)&&filtre(p)).sort((a,b)=>a[1].nom.localeCompare(b[1].nom)).map(([k,p])=>`<option value="${k}"${k===val?' selected':''}>${esc(p.nom)}${p.ville?' – '+esc(p.ville):''}</option>`).join('')}</select>`;
+function vFormVente(){const F=VNEW, nouv=!F.id;
+  return `<button type="button" class="btn2 b-retour" data-vnnx="1" style="width:100%">← Retour</button><h3>${nouv?'Nouvelle vente':'Modifier la vente n° '+esc(F.n)}</h3>
+   <label class="hint" style="display:block">Acheteur ${vSel('vf-ach',F.ach,p=>(p.roles||[]).includes('vente'),'— choisir —')}</label>
+   <label class="hint" style="display:block;margin-top:6px">Lieu de livraison (arrivée) ${vSel('vf-arr',F.arr,p=>(p.roles||[]).includes('vente')||(p.roles||[]).includes('achat'),'même que l’acheteur')}</label>
+   <div class="hint" style="margin-top:6px">Type de vente :</div><div class="row">${VTYPES.map(([k,n])=>`<button type="button" class="btn${F.t===k?'':'2'}" data-vft="${k}" style="flex:1">${n}</button>`).join('')}</div>
+   <div class="row" style="margin-top:6px;align-items:end"><label class="hint" style="flex:1">Date de vente (enlèvement) <input type="date" id="vf-d" value="${F.d}" style="width:100%"></label><label class="hint" style="flex:1">Date d’abattage <input type="date" id="vf-dab" value="${F.dab}" style="width:100%"></label><button type="button" class="btn2" data-vfplus="1">+1 j</button></div>
+   <label class="hint" style="display:block;margin-top:6px">N° du document de circulation <input id="vf-n" inputmode="numeric" value="${esc(F.n)}" style="width:7em;font:inherit;padding:6px"></label>
+   <label class="hint" style="display:block;margin-top:6px">Observation <input id="vf-obs" value="${esc(F.obs||'')}" style="width:100%;font:inherit;padding:6px;box-sizing:border-box"></label>
+   <div id="vf-st" class="state"></div>
+   <div class="row" style="margin-top:8px"><button type="button" class="btn2 b-retour" data-vnnx="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-vfok="1" style="flex:1">${nouv?'Créer la vente':'Enregistrer'}</button></div>`}
+function vFormLire(){const F=VNEW; F.ach=$('#vf-ach').value; F.arr=$('#vf-arr').value; F.d=$('#vf-d').value; F.dab=$('#vf-dab').value; F.n=$('#vf-n').value.trim(); F.obs=$('#vf-obs').value.trim()}
+function vEnTete(V){const c=vCompte(vLignes(V));
+  return `<div class="lg-act" style="border:2px solid var(--accent)"><b style="font-size:19px">Vente n° ${esc(V.n)}</b> · ${V.st==='faite'?'<b class="c-ok">✔ faite le '+frJA(V.fait)+'</b>':'<b class="c-warn">en préparation</b>'}
+   <div>${esc(pNomV(V.ach))}${V.arr&&V.arr!==V.ach?' · livré à <b>'+esc(pNomV(V.arr))+'</b>':''} · ${esc(vtNom(V.t))}</div>
+   <div class="hint">Vente le ${frJA(V.d)} · abattage le ${frJA(V.dab||V.d)}${V.obs?' · '+esc(V.obs):''}</div>
+   <div class="hint">${c.lr} label rouge · ${c.nl} non label · ${c.ad} adulte${c.ad>1?'s':''}${c.out+c.inc?' · <b class="c-bad">'+(c.out+c.inc)+' à enlever</b>':''}</div></div>`}
+function vTable(L,edit){ return ['lr','nl','ad','out','inc'].map(cl=>{const l=L.filter(o=>o.c===cl); if(!l.length) return '';
+  const ages=l.map(o=>o.ne).filter(Boolean).sort();
+  return `<h3 class="${cl==='lr'?'c-ok':cl==='nl'||cl==='ad'?'':'c-bad'}">${VCL[cl]} · ${l.length}</h3>${cl==='lr'||cl==='nl'?`<div class="hint">Plus âgé né le ${ages.length?frJA(ages[0]):'?'} · plus jeune né le ${ages.length?frJA(ages[ages.length-1]):'?'}</div>`:''}
+   ${l.map(o=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0;flex-wrap:wrap"><span style="flex:1;min-width:60%"><b class="lien" data-fiche="${o.k}">${o.k}</b>${cl!=='ad'&&o.ne?` <span class="hint">né${o.sx==='F'?'e':''} le ${frJA(o.ne)}${o.age!=null?' · '+o.age+' j':''}</span>`:''}${o.sx?' '+(o.sx==='M'?'♂':'♀'):''}${o.mere&&cl!=='ad'?' <span class="hint">mère '+esc(o.mere)+'</span>':''}${o.why?` <span class="chip ${cl==='nl'?'c-warn':'c-bad'}">${esc(o.why)}</span>`:''}${(o.al||[]).map(([c,t])=>` <span class="chip ${c}">${esc(t)}</span>`).join('')}</span>${edit?`<button type="button" class="btn2" style="padding:4px 10px" data-vnrm="${o.k}" aria-label="Enlever ${o.k}">✕</button>`:''}</div>`).join('')}`}).join('')||'<div class="hint">Aucun animal pour l’instant.</div>'}
+function vEdition(V){const L=vLignes(V), c=vCompte(L);
+  const G=[...grpsUser(),...grpsAuto()].map(g=>[g,membresGrp(g).filter(p=>!VEN[p]&&!V.an.includes(p)).length]).filter(([g,n])=>n);
+  return `<button type="button" class="btn2 b-retour" data-vnback="1" style="width:100%">← Retour aux ventes (elle reste en préparation)</button>
+   ${vEnTete(V)}<button type="button" class="btn2" data-vnmod="1">✏ Modifier l’acheteur, la date, le n°…</button>
+   <div class="hint" style="margin-top:8px">Ajouter un groupe (pesée, réformes…) :</div>
+   <div class="row"><select id="vn-grp" style="flex:1"><option value="">— Groupe —</option>${G.map(([g,n])=>`<option value="${esc(g)}">${esc(g)} (${n})</option>`).join('')}</select><button id="vn-gadd" class="btn" type="button">Ajouter</button></div>
+   <form id="vn-f" class="row"><input id="vn-q" inputmode="numeric" autocomplete="off" placeholder="Biper, ou n° à la main" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
+   <div id="vn-card"></div>
+   <div class="hint" style="margin-top:6px">Label rouge : jeune de ${VPAR.lmin} à ${VPAR.lmax} jours le jour de la vente, sans aucun traitement saisi.</div>
+   ${vTable(L,1)}
+   <div id="vn-st" class="state"></div>
+   <div class="hint" style="margin-top:8px">📄 Le document de circulation arrive au prochain envoi.</div>
+   <button type="button" class="btn b-valid" data-vnfaite="1" style="width:100%;margin-top:8px;padding:14px;font-size:18px">${VASK==='faite'?'Confirmer : vente faite ('+(c.lr+c.nl+c.ad)+' animaux)':'✔ Vente faite'}</button>
+   <button type="button" class="btn2 c-bad" data-vndel="1" style="width:100%;margin-top:6px">${VASK==='del'?'Confirmer : supprimer cette vente':'🗑 Supprimer cette vente'}</button>`}
+function vListePrep(){const P=VENTES.filter(v=>v.st==='prep').sort((a,b)=>a.d.localeCompare(b.d));
+  return `<button type="button" class="btn" data-vnnew="1" style="width:100%;padding:16px;font-size:19px">＋ Nouvelle vente</button>
+   <div class="hint" style="margin-top:4px">Avant : faites le groupe de pesée dans Liste (bipage puis « ⚖ Groupe de pesée »).</div>
+   <h3>Ventes en préparation · ${P.length}</h3>${P.map(V=>{const c=vCompte(vLignes(V)); return `<button type="button" class="lg-card" data-vnopen="${V.id}"><span>N° ${esc(V.n)} · ${frJA(V.d)} · ${esc(pNomV(V.ach))}<br><small class="hint">${c.lr} LR · ${c.nl} non label · ${c.ad} adultes${c.out+c.inc?' · '+(c.out+c.inc)+' à enlever':''}</small></span><b>${V.an.length}</b></button>`}).join('')||'<div class="hint">Aucune.</div>'}`}
+function renderVente(force){ if(!$('#v-vente')) return; const S=$('#vn-sai');
+  if(!force&&VDIRTY) return; const foc=document.activeElement&&document.activeElement.id==='vn-q';
+  if(MD.vente==='saisie'&&S&&(force||!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-sai')&&document.activeElement.tagName!=='BUTTON'))){
+    const V=vGet(VCUR); if(V&&V.st!=='prep') setVCUR(null);
+    const card=$('#vn-card'), keep=card?card.innerHTML:'';
+    S.innerHTML=VNEW?vFormVente():vGet(VCUR)?vEdition(vGet(VCUR)):vListePrep();
+    if(keep&&$('#vn-card')) $('#vn-card').innerHTML=keep; if(foc&&$('#vn-q')) $('#vn-q').focus()}
+  if(MD.vente==='consult') renderVReg(force)}
+// ---- registre, partenaires, paramètres (consultation)
+function renderVReg(force){const R=$('#vn-reg'); if(!R) return; if(!force&&(VDIRTY||(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#vn-reg')&&document.activeElement.tagName!=='BUTTON'))) return;
+  const inP=v=>(!VREG.du||v.d>=VREG.du)&&(!VREG.au||v.d<=VREG.au)&&(VREG.du||VREG.au||campOf(v.d)===CV);
+  const L=VENTES.filter(inP).sort((a,b)=>b.d.localeCompare(a.d)||String(b.n).localeCompare(String(a.n)));
+  const anc={}; Object.entries(VEN).forEach(([p,v])=>{if(v.vid||!inP(v)) return; (anc[v.d]=anc[v.d]||[]).push(p)});
+  let h=`<div class="filt"><label class="hint">Du <input type="date" id="vr-du" value="${VREG.du}"></label><label class="hint">au <input type="date" id="vr-au" value="${VREG.au}"></label></div>${VREG.du||VREG.au?'':`<div class="hint">Campagne ${CV}.</div>`}
+   <h3>Registre des ventes et documents de circulation · ${L.length}</h3>`;
+  h+=L.map(V=>{const Lg=vLignes(V), c=vCompte(Lg); return `<div class="lg-act"><button type="button" class="lg-card" data-vrop="${V.id}" style="margin:0"><span>Doc n° ${esc(V.n)} · ${frJA(V.d)} · ${esc(pNomV(V.ach))}${V.arr&&V.arr!==V.ach?' → '+esc(pNomV(V.arr)):''}<br><small class="hint">${esc(vtNom(V.t))} · ${c.lr} LR · ${c.nl} non label · ${c.ad} adultes · ${V.st==='faite'?'✔ faite':'⏳ en préparation'}${V.hist&&V.hist.length?' · corrigée '+V.hist.length+' fois':''}${V.s?'':' <span class="c-warn">•</span>'}</small></span><b>${Lg.length}</b></button>
+    ${VOPEN===V.id?`${vEnTete(V)}${vTable(Lg,0)}${V.st==='prep'?`<button type="button" class="btn" data-vrouv="${V.id}" style="width:100%;margin-top:6px">Ouvrir pour la préparer</button>`:`<button type="button" class="btn2 b-retour" data-vrcor="${V.id}" style="width:100%;margin-top:6px">${VASK==='cor'+V.id?'Confirmer : repasser en préparation (l’ancienne version est gardée)':'↺ Corriger cette vente'}</button>`}${(V.hist||[]).map(H=>`<details><summary class="hint">Version du ${frJA(H.fait)} (corrigée le ${frJA(H.cor)})</summary>${vTable(H.lignes,0)}</details>`).join('')}`:''}</div>`}).join('')||'<div class="hint">Aucune vente.</div>';
+  const D=Object.keys(anc).sort().reverse(); if(D.length) h+=`<h3>Ventes d’avant le module (sans document)</h3>`+D.map(d=>{const l=anc[d], j=l.filter(p=>VEN[p].j), a=l.filter(p=>!VEN[p].j); return `<div class="lg-act"><b>Vente du ${frJA(d)}</b> · ${j.length} jeune(s) · ${a.length} adulte(s)<div class="hint">Jeunes : ${tri(j).join(' ')||'—'}</div><div class="hint">Adultes : ${tri(a).join(' ')||'—'}</div></div>`}).join('');
+  const np=VENTES.filter(v=>v.st==='faite'&&!v.s).length+Object.values(VEN).filter(v=>!v.vid&&!v.s).length;
+  h+=`<div class="row" style="margin-top:8px"><button id="vn-send" class="btn" type="button">Envoyer à Claude</button><button id="vn-sent" class="btn2" type="button">Marquer comme envoyé</button></div><div class="hint">${np?np+' vente(s) pas encore envoyée(s) à Claude (•).':'Tout est envoyé.'}</div>`;
+  h+=`<details class="lg-act" style="margin-top:12px"${VEDP?' open':''}><summary><b>🤝 Partenaires · ${Object.keys(VPART).length}</b><span class="hint sum2">acheteurs, lieux de livraison, équarrisseur</span></summary>${VEDP?vFormPart():`<button type="button" class="btn" data-vpnew="1" style="width:100%;margin-top:6px">＋ Nouveau partenaire</button>${Object.entries(VPART).sort((a,b)=>a[1].nom.localeCompare(b[1].nom)).map(([k,p])=>`<button type="button" class="lg-card${p.actif?'':' auto'}" data-vped="${k}"><span>${esc(p.nom)}<br><small class="hint">${esc((VGENRES.find(g=>g[0]===p.genre)||[0,''])[1])}${p.ville?' · '+esc(p.cp+' '+p.ville):''}${p.exp?' · n° '+esc(p.exp):''}${p.actif?'':' · désactivé'}</small></span><b>✏</b></button>`).join('')}`}</details>`;
+  h+=`<details class="lg-act"><summary><b>⚙ Paramètres de l’élevage et des ventes</b><span class="hint sum2">prochain n° de document : ${esc(VPAR.doc)} · label ${VPAR.lmin}–${VPAR.lmax} j</span></summary>${vFormPar()}</details>`;
+  R.innerHTML=h}
+const vIn=(id,lab,val,w)=>`<label class="hint" style="display:block;margin-top:4px">${lab} <input id="${id}" value="${esc(val==null?'':val)}" style="${w?'width:'+w:'width:100%'};font:inherit;padding:6px;box-sizing:border-box"></label>`;
+function vFormPart(){const id=VEDP, P=id==='__new'?{nom:'',roles:['vente'],genre:'cr',actif:1}:VPART[id];
+  return `<button type="button" class="btn2 b-retour" data-vpx="1" style="width:100%;margin-top:6px">← Retour</button><h3>${id==='__new'?'Nouveau partenaire':esc(P.nom)}</h3>
+   ${vIn('vp-nom','Nom',P.nom)}<div class="hint" style="margin-top:4px">Utilisation :</div><div class="row" style="flex-wrap:wrap">${VROLES.map(([k,n])=>`<label><input type="checkbox" data-vprole="${k}"${(P.roles||[]).includes(k)?' checked':''}> ${n}</label>`).join(' ')}</div>
+   <label class="hint" style="display:block;margin-top:4px">Genre (case « Arrivée » du document) <select id="vp-genre" style="width:100%;font:inherit;padding:6px">${VGENRES.map(([k,n])=>`<option value="${k}"${P.genre===k?' selected':''}>${n}</option>`).join('')}</select></label>
+   ${vIn('vp-exp','N° d’exploitation (INSEE)',P.exp,'10em')}${vIn('vp-agr','N° d’agrément sanitaire',P.agr,'10em')}${P.genre==='equar'||P.nequar?vIn('vp-nequar','N° équarrissage',P.nequar,'8em'):''}
+   ${vIn('vp-adr1','Adresse 1',P.adr1)}${vIn('vp-adr2','Adresse 2',P.adr2)}<div class="row">${vIn('vp-cp','Code postal',P.cp,'6em')}${vIn('vp-ville','Ville',P.ville)}</div>
+   ${vIn('vp-tel','Téléphone',P.tel,'12em')}${vIn('vp-mail','Mail',P.mail)}<div class="row">${vIn('vp-veh','N° véhicule',P.veh,'9em')}${vIn('vp-vtype','Type de véhicule',P.vtype,'9em')}</div>
+   <label style="display:block;margin-top:6px"><input type="checkbox" id="vp-actif"${P.actif?' checked':''}> Partenaire actif</label>
+   <div id="vp-st" class="state"></div><div class="row" style="margin-top:8px"><button type="button" class="btn2 b-retour" data-vpx="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-vpok="1" style="flex:1">Enregistrer</button></div>`}
+function vFormPar(){const P=VPAR; return `${vIn('vq-nom','Raison sociale',P.nom)}<div class="row">${vIn('vq-exp','N° d’exploitation',P.exp,'10em')}${vIn('vq-ind','Indicatif de marquage',P.ind,'8em')}</div>${vIn('vq-adr1','Adresse',P.adr1)}${vIn('vq-adr2','Adresse 2',P.adr2)}<div class="row">${vIn('vq-cp','Code postal',P.cp,'6em')}${vIn('vq-ville','Ville',P.ville)}</div>
+   ${vIn('vq-veh','N° de véhicule (par défaut)',P.veh,'9em')}${vIn('vq-fait','« Document fait à »',P.fait)}${vIn('vq-mail','Mail de l’élevage',P.mail)}
+   <div class="row">${vIn('vq-doc','Prochain n° de document de circulation',P.doc,'7em')}</div><div class="row">${vIn('vq-lmin','Label rouge : âge mini (j)',P.lmin,'5em')}${vIn('vq-lmax','âge maxi (j)',P.lmax,'5em')}</div>
+   <div id="vq-st" class="state"></div><button type="button" class="btn b-valid" data-vqok="1" style="width:100%;margin-top:8px">Enregistrer les paramètres</button>`}
+
+// ---- actions
+const vR=()=>{VDIRTY=false; renderVente(1)}, vRR=()=>{VDIRTY=false; renderVReg(1)};
+function vAsk(k){if(VASK===k){VASK=null; return true} VASK=k; clearTimeout(window._vaT); window._vaT=setTimeout(()=>{VASK=null; vR()},5000); vR(); return false}
+$('#v-vente').addEventListener('submit',e=>{if(e.target.id!=='vn-f') return; e.preventDefault(); const p=plaqueDe($('#vn-q').value); $('#vn-q').value=''; if(p) venBip(p)});
+$('#v-vente').addEventListener('change',e=>{const t=e.target; if(t.id==='vr-du'||t.id==='vr-au'){VREG[t.id.slice(3)]=t.value; t.blur(); vRR(); return}
+  if(VNEW&&/^vf-/.test(t.id)) vFormLire()});
+$('#v-vente').addEventListener('input',e=>{const t=e.target; if(t.id==='vn-q'||t.id==='vr-du'||t.id==='vr-au') return; if(t.closest('#vn-reg')||(VNEW&&t.closest('#vn-sai'))) VDIRTY=true; if(VNEW&&/^vf-/.test(t.id)) vFormLire()});
+$('#v-vente').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b||e.target.closest('[data-fiche]')) return; const V=vGet(VCUR), st=(t,ok)=>{const s=$('#vn-st')||$('#vf-st'); if(s){s.textContent=t; s.className='state '+(ok?'ok':'err')}};
+  if(b.dataset.vnnew){VNEW={ach:'axuria',arr:'',t:'boucherie',d:auj(),dab:auj(),n:String(VPAR.doc),obs:''}; vR(); return}
+  if(b.dataset.vnnx){VNEW=null; vR(); return}
+  if(b.dataset.vft){vFormLire(); VNEW.t=b.dataset.vft; vR(); return}
+  if(b.dataset.vfplus){vFormLire(); VNEW.dab=plusJ(VNEW.d||auj(),1); vR(); return}
+  if(b.dataset.vfok){vFormLire(); const F=VNEW, n=parseInt(F.n,10);
+    if(!F.ach) return st('Choisissez l’acheteur.'); if(!F.t) return st('Choisissez le type de vente.'); if(!F.d) return st('Choisissez la date de vente.');
+    if(!n||n<1) return st('Le n° du document doit être un nombre.'); if(VENTES.some(v=>v.id!==F.id&&+v.n===n)) return st('Le n° '+n+' est déjà pris par une autre vente.');
+    if(F.dab&&F.dab<F.d) return st('La date d’abattage ne peut pas être avant la vente.');
+    let W; if(F.id){W=vGet(F.id); Object.assign(W,{ach:F.ach,arr:F.arr,t:F.t,d:F.d,dab:F.dab||F.d,n,obs:F.obs})} else {W={id:'v'+Date.now(),n,ach:F.ach,arr:F.arr,t:F.t,d:F.d,dab:F.dab||F.d,obs:F.obs,an:[],st:'prep',cree:auj(),s:0}; VENTES.push(W)}
+    if(n>=+VPAR.doc){VPAR.doc=n+1; saveVPAR()} saveVENTES(); VNEW=null; setVCUR(W.id); vR(); toast(F.id?'Vente modifiée':'Vente n° '+n+' créée : ajoutez les groupes'); return}
+  if(b.dataset.vnopen){setVCUR(b.dataset.vnopen); VASK=null; vR(); window.scrollTo(0,0); return}
+  if(b.dataset.vnback){setVCUR(null); VASK=null; vR(); window.scrollTo(0,0); return}
+  if(b.dataset.vnmod&&V){VNEW={id:V.id,ach:V.ach,arr:V.arr,t:V.t,d:V.d,dab:V.dab||V.d,n:String(V.n),obs:V.obs||''}; vR(); return}
+  if(b.id==='vn-gadd'){vAjGroupe($('#vn-grp').value); return}
   if(b.dataset.vnforce){b.dataset.vnforce.split(' ').forEach(p=>venBip(p,1)); return}
-  if(b.dataset.vnrm){VL=VL.filter(p=>p!==b.dataset.vnrm); saveVL(); renderVente(); return}
-  if(b.dataset.vnenr){ if(VL.length&&!VT){toast('Choisissez d’abord le type de vente'); return}
-    const d=$('#vn-date').value||auj(); VL.forEach(p=>{const x=DB&&DB.animaux[p]; VEN[p]={d,t:VT,j:x?jeuneCat(x):true,prev:x?x.statut:'',lot:lotOf(p)}}); saveVEN(); venAppliquer(); _pis=null;
-    const n=VL.length; VL=[]; saveVL(); $('#vn-card').innerHTML=''; setMode('vente','choix'); toast(n+' animal(aux) enregistré(s) vendu(s)'); return}
-  if(b.dataset.vnann){VL=[]; saveVL(); $('#vn-card').innerHTML=''; setMode('vente','choix'); toast('Vente annulée : rien n’a été enregistré'); return}
-  if(b.id==='vn-send'){const L=Object.entries(VEN).filter(([k,v])=>!v.s), D={}; L.forEach(([p,v])=>{const kk=v.d+'|'+(v.t||''); (D[kk]=D[kk]||{j:[],a:[]})[v.j?'j':'a'].push(p)});
-    envoyer('OviLink – ventes\n\n'+(Object.keys(D).sort().map(d=>'Vente du '+frJA(d.split('|')[0])+(d.split('|')[1]?' – '+vtNom(d.split('|')[1]):'')+'\nJeunes ('+D[d].j.length+') : '+tri(D[d].j).join(' ')+'\nAdultes ('+D[d].a.length+') : '+tri(D[d].a).join(' ')).join('\n\n')||'aucune'),b); return}
-  if(b.id==='vn-sent'){Object.values(VEN).forEach(v=>v.s=1); saveVEN(); renderVente(); return}});
+  if(b.dataset.vnrm&&V){V.an=V.an.filter(p=>p!==b.dataset.vnrm); saveVENTES(); vR(); return}
+  if(b.dataset.vndel&&V){ if(!vAsk('del')) return; VENTES=VENTES.filter(w=>w!==V); if(+V.n===+VPAR.doc-1){VPAR.doc=+V.n; saveVPAR()} saveVENTES(); setVCUR(null); vR(); toast('Vente n° '+V.n+' supprimée'); return}
+  if(b.dataset.vnfaite&&V){const L=vLignes(V), c=vCompte(L);
+    if(!V.an.length){VASK=null; return st('La vente est vide.')}
+    if(c.out||c.inc){VASK=null; return st('Enlevez d’abord (✕) : '+L.filter(o=>o.c==='out'||o.c==='inc').map(o=>o.k+' ('+o.why+')').join(', '))}
+    const vi=L.filter(o=>o.al.some(a=>/attente viande/.test(a[1])&&a[0]==='c-bad'));
+    if(VASK!=='faite'){ if(!vAsk('faite')) {if(vi.length) st('⚠ '+vi.length+' animal(aux) encore en attente viande : '+vi.map(o=>o.k).join(' ')+'. Touchez encore pour confirmer quand même.'); return} }
+    VASK=null; V.lignes=L.map(o=>({...o,nat:vNat(o.k)})); V.st='faite'; V.fait=auj(); V.s=0;
+    L.forEach(o=>{const x=DB.animaux[o.k]; VEN[o.k]={d:V.d,t:V.t,j:o.c!=='ad',prev:x?x.statut:'',lot:lotOf(o.k),vid:V.id}});
+    saveVEN(); venAppliquer(); _pis=null; saveVENTES(); setVCUR(null); vR(); render(); toast('Vente n° '+V.n+' faite : '+L.length+' animaux vendus'); return}
+  // registre
+  if(b.dataset.vrop){VOPEN=VOPEN===b.dataset.vrop?null:b.dataset.vrop; vRR(); return}
+  if(b.dataset.vrouv){setMode('vente','saisie'); setVCUR(b.dataset.vrouv); vR(); window.scrollTo(0,0); return}
+  if(b.dataset.vrcor){const W=vGet(b.dataset.vrcor); if(VASK!=='cor'+W.id){VASK='cor'+W.id; clearTimeout(window._vaT); window._vaT=setTimeout(()=>{VASK=null; vRR()},5000); vRR(); return} VASK=null;
+    (W.hist=W.hist||[]).push({fait:W.fait,cor:auj(),lignes:W.lignes,n:W.n,d:W.d,ach:W.ach,arr:W.arr});
+    W.an.forEach(k=>{const v=VEN[k]; if(v&&v.vid===W.id){const x=DB.animaux[k]; if(x) x.statut=v.prev||'Présent'; delete VEN[k]}});
+    W.st='prep'; delete W.lignes; W.s=0; saveVEN(); LS.set('cb_data',DB); _pis=null; saveVENTES(); setMode('vente','saisie'); setVCUR(W.id); vR(); render(); toast('Vente n° '+W.n+' repassée en préparation'); return}
+  if(b.id==='vn-send'){const F=VENTES.filter(v=>v.st==='faite'&&!v.s), O=Object.entries(VEN).filter(([k,v])=>!v.vid&&!v.s);
+    const txt=F.map(V=>{const L=V.lignes, g=c=>tri(L.filter(o=>o.c===c).map(o=>o.k)).join(' '); return 'Doc n° '+V.n+' · vente du '+frJA(V.d)+' · '+pNomV(V.ach)+(V.arr&&V.arr!==V.ach?' → '+pNomV(V.arr):'')+' · '+vtNom(V.t)+(V.hist&&V.hist.length?' (corrigée)':'')+'\nLabel rouge : '+(g('lr')||'—')+'\nNon label : '+(g('nl')||'—')+'\nAdultes : '+(g('ad')||'—')}).join('\n\n');
+    envoyer('OviLink – ventes\n\n'+(txt||'')+(O.length?'\n\nAutres ventes : '+tri(O.map(([k])=>k)).join(' '):'')+(!txt&&!O.length?'aucune':''),b); return}
+  if(b.id==='vn-sent'){VENTES.forEach(v=>{if(v.st==='faite') v.s=1}); Object.values(VEN).forEach(v=>v.s=1); saveVENTES(); saveVEN(); vRR(); return}
+  // partenaires
+  if(b.dataset.vpnew){VEDP='__new'; vRR(); return}
+  if(b.dataset.vped){VEDP=b.dataset.vped; vRR(); return}
+  if(b.dataset.vpx){VEDP=null; vRR(); return}
+  if(b.dataset.vpok){const g=id=>{const e=$('#'+id); return e?e.value.trim():''}; const nom=g('vp-nom'), s=$('#vp-st');
+    if(!nom){s.textContent='Tapez le nom.'; s.className='state err'; return}
+    const P={nom,roles:[...document.querySelectorAll('[data-vprole]')].filter(c=>c.checked).map(c=>c.dataset.vprole),genre:$('#vp-genre').value,exp:g('vp-exp'),agr:g('vp-agr'),nequar:g('vp-nequar'),adr1:g('vp-adr1'),adr2:g('vp-adr2'),cp:g('vp-cp'),ville:g('vp-ville'),tel:g('vp-tel'),mail:g('vp-mail'),veh:g('vp-veh'),vtype:g('vp-vtype'),actif:$('#vp-actif').checked?1:0};
+    const id=VEDP==='__new'?'p'+Date.now():VEDP; VPART[id]={...(VPART[id]||{}),...P}; saveVPART(); VEDP=null; vRR(); toast('Partenaire « '+nom+' » enregistré'); return}
+  if(b.dataset.vqok){const g=id=>$('#'+id).value.trim(), s=$('#vq-st'), doc=parseInt(g('vq-doc'),10), mi=parseInt(g('vq-lmin'),10), ma=parseInt(g('vq-lmax'),10);
+    if(!doc||doc<1){s.textContent='Le prochain n° doit être un nombre.'; s.className='state err'; return} if(VENTES.some(v=>+v.n>=doc)){s.textContent='Le n° '+doc+' (ou plus) est déjà pris par une vente : prenez '+(Math.max(...VENTES.map(v=>+v.n))+1)+' ou plus.'; s.className='state err'; return}
+    if(isNaN(mi)||isNaN(ma)||mi>ma){s.textContent='Bornes du label : âge mini ≤ âge maxi.'; s.className='state err'; return}
+    Object.assign(VPAR,{nom:g('vq-nom'),exp:g('vq-exp'),ind:g('vq-ind'),adr1:g('vq-adr1'),adr2:g('vq-adr2'),cp:g('vq-cp'),ville:g('vq-ville'),veh:g('vq-veh'),fait:g('vq-fait'),mail:g('vq-mail'),doc,lmin:mi,lmax:ma}); saveVPAR(); vRR(); toast('Paramètres enregistrés'); return}
+});
+// ---- Liste : « ⚖ Groupe de pesée du jj/mm/aaaa » (un groupe, pas un lot : un lot = un lieu)
+(()=>{const bt=$('#l-pes'); if(!bt) return; bt.onclick=()=>{const st=$('#l-mst'), L=liste.items.filter(p=>A()[p]&&pres(A()[p]));
+  if(!L.length){st.textContent='La liste est vide.'; st.className='state err'; return}
+  const g='Pesée du '+frJA(auj()); let n=0; L.forEach(p=>n+=grpAdd(p,g)); saveG(); const NV=L.filter(nePasVendre);
+  st.textContent=n+' animal(aux) mis dans le groupe « '+g+' »'+(L.length-n?' ('+(L.length-n)+' y étaient déjà)':'')+(NV.length?' · 🚫 ne pas vendre : '+NV.join(' '):''); st.className='state ok'; showBase(); render()}})();
 
 // ---- mise à la traite : la brebis n'a plus d'agneau sous le pis (vendu, mort, passé en renouvellement ou adopté par une autre)
 let TRA=LS.get('cb_tra',{}); const saveTRA=()=>LS.set('cb_tra',TRA);   // {plaque:{d,lot,s}}
