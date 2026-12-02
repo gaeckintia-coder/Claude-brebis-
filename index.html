@@ -281,6 +281,7 @@ tr.sel td{background:var(--okbg)}
     <button type="button" role="tab" data-t="echo" aria-selected="false" class="t-mouv">Écho</button>
     <button type="button" role="tab" data-t="sevrage" aria-selected="false" class="t-mouv">Sevrage</button>
     <button type="button" role="tab" data-t="vente" aria-selected="false" class="t-mouv">Vente</button>
+    <button type="button" role="tab" data-t="achat" aria-selected="false" class="t-mouv">Achat</button>
     <button type="button" role="tab" data-t="traite" aria-selected="false" class="t-mouv">Traite</button>
     <button type="button" role="tab" data-t="mort" aria-selected="false" class="t-mouv">Mortalité</button>
     <button type="button" role="tab" data-t="mb" aria-selected="false" class="t-mouv">Mises bas</button>
@@ -501,6 +502,13 @@ tr.sel td{background:var(--okbg)}
     <div class="s-consult"><div id="vn-reg"></div></div>
   </section>
 
+  <!-- ACHAT (02/12/2026) -->
+  <section id="v-achat" class="card" hidden>
+    <h2>Achat · faire entrer des animaux</h2>
+    <div class="hint">Le document de circulation est fait par le vendeur.</div>
+    <div id="ac-body"></div>
+  </section>
+
   <!-- MISE A LA TRAITE : bipage plein écran -->
   <section id="v-trb" class="card" hidden>
     <div class="e-top"><b style="flex:1;text-align:center">Mise à la traite</b><span class="hint" id="trb-n"></span></div>
@@ -575,6 +583,7 @@ tr.sel td{background:var(--okbg)}
     <button type="button" class="lg-card" data-mvgo="traite"><span>🥛 Traite</span><span class="hint">mise à la traite, tarissement</span></button>
     <button type="button" class="lg-card" data-mvgo="sevrage"><span>🐑 Sevrage</span><span class="hint">passage en renouvellement</span></button>
     <button type="button" class="lg-card" data-mvgo="vente"><span>🚚 Vente</span><span class="hint">agneaux, reproducteurs, réformes</span></button>
+    <button type="button" class="lg-card" data-mvgo="achat"><span>🛒 Achat</span><span class="hint">animaux achetés qui entrent</span></button>
     <button type="button" class="lg-card" data-mvgo="mort"><span>✝ Mortalité</span><span class="hint">agneaux, brebis, béliers</span></button>
     <button type="button" class="lg-card" data-mvgo="groupes"><span>🏷 Groupes</span><span class="hint">créer, ranger, consulter</span></button>
   </section>
@@ -722,7 +731,7 @@ var _lag=null;   // cache des lots d'agnelage, vidé à chaque enregistrement
 let DB=LS.get('cb_data',null);           // {date, animaux:{plaque:{...}}}
 let tab='accueil';
 // chaque thème : un choix « Saisie » ou « Consultation » ; les thèmes de Mouvements reviennent à Mouvements
-const THEMES=['lots','groupes','soins','echo','sevrage','vente','traite','mort','mb','cl'], MOUV=['lots','traite','sevrage','vente','mort','groupes'], REPRO=['echo','mb','ags'], ZFULL=['sevrage','mort'];
+const THEMES=['lots','groupes','soins','echo','sevrage','vente','traite','mort','mb','cl'], MOUV=['lots','traite','sevrage','vente','achat','mort','groupes'], REPRO=['echo','mb','ags'], ZFULL=['sevrage','mort'];
 const CHTXT={cl:['Tank, puis quai par quai : biper la rangée, peser le lait derrière chaque brebis','Lait calculé par jour à chaque contrôle, cumul de campagne, chutes, contrôles manquants'],mb:['Biper la mère : mise bas, agneaux, adoption · numéros des agneaux','Toutes les mises bas, bilan, impression'],lots:['Déplacer des bêtes, créer, regrouper, renommer, couleurs, brebis mélangées','Les lots, leurs bêtes'],groupes:['Créer, ajouter, retirer, vider, couleurs','Les groupes et leurs bêtes'],
   soins:['Biper une brebis à soigner, nouveaux traitements, traitement collectif','À traiter, attentes lait et viande, stock, registre, impression'],echo:['Nouvelle séance d’écho','Séances enregistrées'],
   sevrage:['Biper les jeunes qui passent en renouvellement','Jeunes en renouvellement cette saison'],vente:['Nouvelle vente, ventes en préparation : groupes de pesée, réformes, bipage','Registre des ventes, partenaires, paramètres'],
@@ -868,7 +877,7 @@ function showBase(){
 }
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result); if(!j.animaux) throw new Error('fichier inattendu'); DB=j; _troupLJ=null; _rang=null; _gen=null; _rgL=null; if(typeof eAppliquer==='function') eAppliquer(); if(typeof sevAppliquer==='function') sevAppliquer(); if(typeof venAppliquer==='function') venAppliquer(); if(typeof mbImport==='function') mbImport(); if(typeof mbAppliquer==='function') mbAppliquer(); if(typeof bibAppliquer==='function') bibAppliquer(); if(typeof grpImport==='function') grpImport(); if(typeof panAppliquer==='function') panAppliquer(); if(typeof mamDecAppliquer==='function') mamDecAppliquer(); mortAppliquer(); LS.set('cb_data',DB); Object.keys(LOTS).forEach(k=>{if((DB.animaux[k]||{}).lot===LOTS[k]) delete LOTS[k]}); LS.set('cb_lots',LOTS); showBase(); $('#fst').textContent='Données chargées.'; $('#fst').className='state ok'}catch(err){$('#fst').textContent='Ce fichier ne peut pas être lu : '+err.message;$('#fst').className='state err'}};
+  const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result); if(!j.animaux) throw new Error('fichier inattendu'); DB=j; _troupLJ=null; _rang=null; _gen=null; _rgL=null; if(typeof eAppliquer==='function') eAppliquer(); if(typeof sevAppliquer==='function') sevAppliquer(); if(typeof venAppliquer==='function') venAppliquer(); if(typeof mbImport==='function') mbImport(); if(typeof mbAppliquer==='function') mbAppliquer(); if(typeof achAppliquer==='function') achAppliquer(); if(typeof bibAppliquer==='function') bibAppliquer(); if(typeof grpImport==='function') grpImport(); if(typeof panAppliquer==='function') panAppliquer(); if(typeof mamDecAppliquer==='function') mamDecAppliquer(); mortAppliquer(); LS.set('cb_data',DB); Object.keys(LOTS).forEach(k=>{if((DB.animaux[k]||{}).lot===LOTS[k]) delete LOTS[k]}); LS.set('cb_lots',LOTS); showBase(); $('#fst').textContent='Données chargées.'; $('#fst').className='state ok'}catch(err){$('#fst').textContent='Ce fichier ne peut pas être lu : '+err.message;$('#fst').className='state err'}};
   r.readAsText(f);
 });
 
@@ -876,7 +885,7 @@ $('#file').addEventListener('change',e=>{
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.t)));
 function setTab(t){ if(t==='keenan'){knOpen(); return} tab=t; LAST_LECT=null; document.body.classList.toggle('page',t!=='accueil'); document.body.classList.remove('zfull'); document.querySelectorAll('.zon').forEach(x=>x.classList.remove('zon'));
   if(THEMES.includes(t)){MD[t]=(t==='echo'&&typeof eOuverte==='function'&&eOuverte())?'saisie':'choix'; const sec=document.getElementById('v-'+t); if(sec) sec.dataset.md=MD[t]; renderChoix(t)} const tb=document.querySelector(`.tabs [data-t="${t==='recherche'?(R_ORIG||'lots'):t}"]`); $('#p-titre').textContent=t==='recherche'?'Recherche':(tb?tb.textContent:''); lectMaj(); window.scrollTo(0,0); if(t==='recherche'&&typeof showBase==='function') try{showBase()}catch(e){}document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t||(t==='recherche'&&b.dataset.t===(R_ORIG||'lots'))));
-  if(typeof eVue==='function'){ if(t==='echo'&&eOuverte()) eVue(EV==='consult'?'saisie':EV); else if(t==='echo') eVue('consult'); else eFull(false)} ['fiche','liste','recherche','mouv','repro','lots','groupes','troupeau','soins','echo','sevrage','vente','traite','mort','mb','cl','tests','inv','ags'].forEach(k=>$('#v-'+k).hidden=k!==t); if(t==='fiche') setTimeout(()=>{try{$('#q').focus({preventScroll:true})}catch(e){}},50); LS.set('cb_tab',t); render();}
+  if(typeof eVue==='function'){ if(t==='echo'&&eOuverte()) eVue(EV==='consult'?'saisie':EV); else if(t==='echo') eVue('consult'); else eFull(false)} ['fiche','liste','recherche','mouv','repro','lots','groupes','troupeau','soins','echo','sevrage','vente','achat','traite','mort','mb','cl','tests','inv','ags'].forEach(k=>$('#v-'+k).hidden=k!==t); if(t==='fiche') setTimeout(()=>{try{$('#q').focus({preventScroll:true})}catch(e){}},50); LS.set('cb_tab',t); render();}
 
 // ---- fiche
 function row(k,v){return v===''||v==null?'':`<dt>${k}</dt><dd>${esc(v)}</dd>`}
@@ -1341,7 +1350,7 @@ function knMinut(){ let el=$('#kn-min'); const g=k=>{try{return +JSON.parse(loca
 setInterval(knMinut,1000);
 function knClose(){ const w=$('#kn-wrap'); if(w) w.hidden=true; document.body.style.overflow='' }
 function render(){ try{keenanMaj()}catch(e){} if(typeof vNettoyer==='function') try{vNettoyer()}catch(e){} if(typeof bkCheck==='function') try{bkCheck()}catch(e){} if(typeof campMaj==='function') try{campMaj()}catch(e){}
-  if(tab==='troupeau') renderTroupeau(); if(tab==='soins') renderSoins(); if(tab==='lots') renderLots(); if(tab==='groupes') renderGroupes(); if(tab==='echo') renderEcho(); if(tab==='sevrage') renderSev(); if(tab==='vente') renderVente(); if(tab==='traite') renderTraite(); if(tab==='mort') renderMort(); if(tab==='mb'&&typeof renderMB==='function') renderMB(); if(tab==='cl'&&typeof renderCL==='function') renderCL(); if(tab==='inv'&&typeof renderInv==='function') renderInv(); if(tab==='ags'&&typeof renderAgs==='function') renderAgs();
+  if(tab==='troupeau') renderTroupeau(); if(tab==='soins') renderSoins(); if(tab==='lots') renderLots(); if(tab==='groupes') renderGroupes(); if(tab==='echo') renderEcho(); if(tab==='sevrage') renderSev(); if(tab==='vente') renderVente(); if(tab==='achat'&&typeof renderAchat==='function') renderAchat(); if(tab==='traite') renderTraite(); if(tab==='mort') renderMort(); if(tab==='mb'&&typeof renderMB==='function') renderMB(); if(tab==='cl'&&typeof renderCL==='function') renderCL(); if(tab==='inv'&&typeof renderInv==='function') renderInv(); if(tab==='ags'&&typeof renderAgs==='function') renderAgs();
   if(tab==='liste'&&document.activeElement!==$('#l-dest')&&document.activeElement!==$('#l-nom')) lDest();
   $('#l-n').textContent=liste.items.length; $('#l-dbl').textContent=liste.dbl;
   $('#l-inc').textContent=liste.items.filter(p=>!A()[p]).length;
@@ -1366,6 +1375,7 @@ function lu(raw){ const p=plaqueDe(raw); if(!p) return;
     if(ED.mb&&a&&a.dataset&&a.dataset.mbad!=null){const k=ED.mb.ad[+a.dataset.mbad]; k.n=p; k.ok=0; ED.adq=null; bip(); renderEdit(); return}
     if(ED.mb&&(ED.mb.ad||[]).some(k=>!k.n)){const k=ED.mb.ad.find(k=>!k.n); k.n=p; bip(); renderEdit(); return} const i=$('#ed-adin'); if(i){i.value=p; bip()} return}
   {const ae=document.activeElement; if(ae&&ae.dataset&&ae.dataset.mbincm!=null){ae.value=p; bip(); return}}   // vraie mère d'une mise bas en incohérence
+  if(tab==='achat'&&typeof achBip==='function'){achBip(raw); return}   // achat : n° officiel complet (boucle 250 0 indicatif n°)
   if(typeof SAI!=='undefined'&&SAI){saiAdd(p);return}
   if(document.body.classList.contains('tfull')){triAdd(p);return}
   if(document.body.classList.contains('qfull')){trBip(p);return}
@@ -2078,7 +2088,8 @@ function vAge(k,d){const x=A()[k], n=x&&isoNe(x.ne); return n?Math.round((new Da
 const vTraite=k=>(typeof SO!=='undefined')&&(SO.T.some(t=>t.a===k&&t.doses.length)||(SO.C||[]).some(c=>c.an.includes(k)));
 function vViande(k){let v=''; if(typeof SO==='undefined') return v; SO.T.filter(t=>t.a===k&&t.doses.length).forEach(t=>{const e=etatT(t); if(e.viande>v) v=e.viande});
   if(typeof attCollectif==='function'){const c=attCollectif(k).viande; if(c>v) v=c} return v}
-const vNat=k=>'2500 '+VPAR.ind+' '+k;
+// n° officiel complet : celui du fichier (x.nat = indicatif 6 chiffres + n° 5 chiffres, ex. 506 → 450000 50006), sinon indicatif de l'élevage + n° de travail
+const vNat=k=>{const n=String((A()[k]||{}).nat||'').replace(/\D/g,''); return n.length===11?'2500 '+n.slice(0,6)+' '+n.slice(6):'2500 '+VPAR.ind+' '+String(k).padStart(5,'0')};
 function vLigne(k,V){const x=A()[k], o={k,al:[]};
   if(!x){o.c='inc'; o.why='inconnu dans la base : vérifiez le numéro'; return o}
   o.ne=isoNe(x.ne); o.sx=/Agneau|Bélier|Antenais/.test(x.cat||'')?'M':'F'; o.mere=x.mere||'';
@@ -3293,10 +3304,10 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   rf(M,y,CW,17,0.82); tc(M,CW,y+12.5,'Attestation en vue de l’exportation de petits ruminants vers un autre état membre de l’U.E.',10.5,'F2'); y+=30;
   t(M+4,y,'AGNEAUX DE BOUCHERIE',10.5,'F2'); l(M+4,y+2,M+4+pdfLarg('AGNEAUX DE BOUCHERIE',10.5,1),y+2); y+=14;
   const s1='Indicatif(s) de marquage des animaux et nombre d’animaux par indicatif :'; t(M+60,y,s1,8); l(M+60,y+1.5,M+60+pdfLarg(pdfTxt(s1),8),y+1.5); y+=13;
-  t(M+120,y,VPAR.ind+' ('+nAg+') -',9,'F2'); y+=14;
+  const IND={}; L.filter(o=>o.c==='lr'||o.c==='nl').forEach(o=>{const i=(o.nat||vNat(o.k)).split(' ')[1]; IND[i]=(IND[i]||0)+1}); t(M+120,y,(Object.entries(IND).map(([i,n])=>i+' ('+n+') -').join(' ')||VPAR.ind+' (0) -'),9,'F2'); y+=14;
   // grilles de numéros : 8 par ligne
   const grille=(ks)=>{ const nc=8, cw=CW/nc, rh=12, rows=Math.max(1,Math.ceil(ks.length/nc));
-    for(let i=0;i<rows;i++){ besoin(rh); for(let j=0;j<nc;j++){ r(M+j*cw,y,cw,rh); const k=ks[i*nc+j]; if(k) t(M+j*cw+2,y+8.5,'2500 '+VPAR.ind+' '+k,6.6) } y+=rh } };
+    for(let i=0;i<rows;i++){ besoin(rh); for(let j=0;j<nc;j++){ r(M+j*cw,y,cw,rh); const k=ks[i*nc+j]; if(k) t(M+j*cw+2,y+8.5,(L.find(o=>o.k===k)||{}).nat||vNat(k),6.6) } y+=rh } };
   const nb=(lab,n)=>{ besoin(14); rf(W-M-160,y,105,13,0.88); r(W-M-55,y,55,13); t(W-M-150,y+9.5,lab,8); tc(W-M-55,55,y+9.5,String(n),8.5,'F2'); y+=22 };
   const sect=(cl,titre,igp)=>{ const S=L.filter(o=>o.c===cl), ks=tri(S.map(o=>o.k)), dates=S.filter(o=>o.ne).sort((a,b)=>a.ne.localeCompare(b.ne)||a.k.localeCompare(b.k));
     const ag=dates[0], jn=dates[dates.length-1]; besoin(igp?60:48);
@@ -3353,6 +3364,58 @@ $('#v-vente').addEventListener('click',async e=>{const b=e.target.closest('butto
     if(err){st.textContent=err; st.className='state err'; return}
     b.disabled=true; b.textContent='Préparation du PDF…'; await pdfPartager(()=>docPdf(V),'Document de circulation n° '+V.n); docOf(V).imp=auj(); saveVENTES(); b.disabled=false; vR(); vRR(); return}
 });
+
+// ---- ACHAT (Jack 02/12/2026, rare) : faire entrer dans le troupeau des animaux achetés, avec leur n° officiel complet.
+// Pas de document de circulation : c'est le vendeur qui le fait (départ de chez lui). Le n° officiel sert ensuite tout seul aux ventes.
+let ACH=LS.get('cb_ach',{}); const saveACH=()=>LS.set('cb_ach',ACH);   // {n° de travail:{nat (11 chiffres),cat,ne (iso),d,vend,lot,s}}
+const ACATS=[['Agneau','Jeune mâle'],['Agnelle','Jeune femelle'],['Bélier','Adulte mâle'],['Brebis','Adulte femelle']];
+let AF=LS.get('cb_achf',null)||{d:'',vend:'',cat:'',ne:'',lot:'',L:[]}; const saveAF=()=>LS.set('cb_achf',AF);
+let ACH_ASK=null;
+function achAppliquer(){ if(!DB) return; Object.entries(ACH).forEach(([k,a])=>{ let x=DB.animaux[k];
+    if(!x) x=DB.animaux[k]={cat:a.cat,statut:'Présent',ne:a.ne?frJA(a.ne):'',mere:'',pere:'',lot:'',nat:a.nat,achat:1};
+    if(x.achat){x.cat=a.cat; x.ne=a.ne?frJA(a.ne):''; x.nat=a.nat} }); LS.set('cb_data',DB)}
+achAppliquer();
+// n° lu ou tapé → n° officiel 11 chiffres (indicatif 6 + n° 5) : boucle 250 0 450000 62061, « FR 450000 62061 », « 2500 450000 62061 »…
+function achNat(raw){ let d=String(raw||'').replace(/\D/g,''); if(d.length===15&&/^250/.test(d)) d=d.slice(4); else if(d.length===14&&/^250/.test(d)) d=d.slice(3); return d.length===11?d:'' }
+function achBip(raw){ const st=$('#ac-st'), msg=(t,ok)=>{st.textContent=t; st.className='state '+(ok?'ok':'err')};
+  const nat=achNat(raw); if(!nat){alerte(); sonHors(); return msg('N° officiel complet : indicatif de l’élevage (6 chiffres) + numéro (5 chiffres), ex. 640123 21045.')}
+  const k=nat.slice(6); if(!AF.cat){alerte(); return msg('Choisissez d’abord la catégorie.')}
+  if(/Agne/.test(AF.cat)&&!AF.ne){alerte(); return msg('Pour un jeune, la date de naissance est obligatoire.')}
+  if(AF.L.some(o=>o.k===k)){bip(); sonDeja(); return msg(k+' est déjà dans la liste.')}
+  const x=A()[k]; if(x&&!(ACH[k]&&x.achat)){alerte(); sonHors(); return msg('Le n° '+k+' existe déjà dans ton troupeau ('+catAff(x)+', '+String(x.statut||'').toLowerCase()+') : vérifiez le numéro.')}
+  AF.L.push({k,nat,cat:AF.cat,ne:AF.ne}); saveAF(); bip(); sonTrouve(); renderAchat(1); msg(nat.slice(0,6)+' '+k+' ajouté.',1)}
+function renderAchat(force){ const el=$('#ac-body'); if(!el||(!force&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ac-body')&&document.activeElement.tagName!=='BUTTON')) return;
+  if(!AF.d) AF.d=auj();
+  const lots=[...new Set(Object.keys(A()).filter(p=>pres(A()[p])).map(lotOf).concat(Object.values(LOTS)).filter(Boolean))].sort();
+  const vends=Object.entries(VPART).filter(([k,p])=>(p.actif||k===AF.vend)&&(p.roles||[]).includes('achat')).sort((a,b)=>a[1].nom.localeCompare(b[1].nom));
+  const R=Object.entries(ACH).filter(([k,a])=>campOf(a.d)===CV).sort((a,b)=>b[1].d.localeCompare(a[1].d)||a[0].localeCompare(b[0]));
+  el.innerHTML=`<div class="row"><label class="hint" style="flex:1">Date d’achat <input type="date" id="ac-d" value="${AF.d}" style="width:100%"></label></div>
+   <label class="hint" style="display:block;margin-top:4px">Vendeur <select id="ac-vend" style="width:100%;font:inherit;padding:8px"><option value="">— choisir —</option>${vends.map(([k,p])=>`<option value="${k}"${k===AF.vend?' selected':''}>${esc(p.nom)}${p.ville?' – '+esc(p.ville):''}</option>`).join('')}</select></label>
+   <div class="hint">Vendeur absent de la liste : Vente → Consultation → 🤝 Partenaires, cocher « achat ».</div>
+   <label class="hint" style="display:block;margin-top:4px">Lot (où il va) <select id="ac-lot" style="width:100%;font:inherit;padding:8px"><option value="">— choisir —</option>${lots.map(l=>`<option value="${esc(l)}"${l===AF.lot?' selected':''}>${esc(lotAff(l))}</option>`).join('')}</select></label>
+   <div class="hint" style="margin-top:6px">Catégorie (pour les animaux bipés ensuite) :</div>
+   <div class="row" style="flex-wrap:wrap">${ACATS.map(([c,n])=>`<button type="button" class="btn${AF.cat===c?'':'2'}" data-accat="${c}" style="flex:1 1 45%">${n}<br><small>${c}</small></button>`).join('')}</div>
+   <label class="hint" style="display:block;margin-top:4px">Date de naissance${/Agne/.test(AF.cat)?' (obligatoire pour un jeune)':' (si connue)'} <input type="date" id="ac-ne" value="${AF.ne}" style="width:100%"></label>
+   <form id="ac-f" class="row" style="margin-top:8px"><input id="ac-q" inputmode="numeric" autocomplete="off" placeholder="Biper, ou n° officiel complet" aria-label="Numéro officiel"><button class="btn" type="submit">OK</button></form>
+   <div id="ac-st" class="state"></div>
+   <h3>À faire entrer · ${AF.L.length}</h3>${AF.L.map((o,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0"><span style="flex:1"><b>${o.nat.slice(0,6)} ${o.k}</b> <span class="hint">${esc(o.cat)}${o.ne?' · né'+(/Agnelle|Brebis/.test(o.cat)?'e':'')+' le '+frJA(o.ne):''}</span></span><button type="button" class="btn2" data-acrm="${i}" style="padding:4px 10px" aria-label="Enlever">✕</button></div>`).join('')||'<div class="hint">Bipez ou tapez les animaux achetés.</div>'}
+   <div class="row" style="margin-top:8px"><button type="button" class="btn2 b-retour" data-acann="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-acok="1" style="flex:1">Enregistrer</button></div>
+   <h3 style="margin-top:16px">Achats de la campagne · ${R.length}</h3>${R.map(([k,a])=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:4px 0"><span style="flex:1"><b class="lien" data-fiche="${k}">${k}</b> <span class="hint">${a.nat.slice(0,6)} · ${esc(a.cat)} · acheté le ${frJA(a.d)}${a.vend?' à '+esc(pNomV(a.vend)):''}${a.s?'':' <span class="c-warn">•</span>'}</span></span><button type="button" class="btn2 c-bad" data-acdel="${k}" style="padding:4px 8px">${ACH_ASK===k?'Confirmer':'🗑'}</button></div>`).join('')||'<div class="hint">Aucun.</div>'}
+   <div class="row" style="margin-top:8px"><button type="button" class="btn" id="ac-send">Envoyer à Claude</button><button type="button" class="btn2" id="ac-sent">Marquer comme envoyé</button></div>`;
+  if(force==='q') $('#ac-q').focus() }
+$('#v-achat').addEventListener('submit',e=>{if(e.target.id!=='ac-f') return; e.preventDefault(); const v=$('#ac-q').value; $('#ac-q').value=''; achBip(v); const q=$('#ac-q'); if(q) q.focus()});
+$('#v-achat').addEventListener('change',e=>{const t=e.target; if(t.id==='ac-d') AF.d=t.value; if(t.id==='ac-vend') AF.vend=t.value; if(t.id==='ac-lot') AF.lot=t.value; if(t.id==='ac-ne'){AF.ne=t.value} saveAF()});
+$('#v-achat').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b||e.target.closest('[data-fiche]')) return; const st=(t,ok)=>{const s=$('#ac-st'); s.textContent=t; s.className='state '+(ok?'ok':'err')};
+  if(b.dataset.accat){AF.cat=b.dataset.accat; saveAF(); renderAchat(1); return}
+  if(b.dataset.acrm!=null){AF.L.splice(+b.dataset.acrm,1); saveAF(); renderAchat(1); return}
+  if(b.dataset.acann){AF.L=[]; saveAF(); renderAchat(1); toast('Achat annulé : rien n’a été enregistré'); return}
+  if(b.dataset.acok){ if(!AF.L.length) return st('Bipez ou tapez au moins un animal.'); if(!AF.d) return st('Date d’achat ?'); if(!AF.vend) return st('Choisissez le vendeur.'); if(!AF.lot) return st('Choisissez le lot où ils vont.');
+    const n=AF.L.length; AF.L.forEach(o=>{ACH[o.k]={nat:o.nat,cat:o.cat,ne:o.ne,d:AF.d,vend:AF.vend,lot:AF.lot,s:0}; LOTS[o.k]=AF.lot; mvPush({d:fdate(),p:o.k,de:'Achat',vers:AF.lot})});
+    saveACH(); achAppliquer(); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); _pis=null; AF.L=[]; saveAF(); renderAchat(1); render(); toast(n+' animal(aux) entré(s) dans le troupeau'); return}
+  if(b.dataset.acdel){const k=b.dataset.acdel; if(ACH_ASK!==k){ACH_ASK=k; clearTimeout(window._acT); window._acT=setTimeout(()=>{ACH_ASK=null; renderAchat(1)},5000); renderAchat(1); return} ACH_ASK=null;
+    const x=DB.animaux[k]; if(x&&x.achat) delete DB.animaux[k]; delete ACH[k]; delete LOTS[k]; saveACH(); LS.set('cb_lots',LOTS); LS.set('cb_data',DB); _pis=null; renderAchat(1); render(); toast('Achat de '+k+' effacé'); return}
+  if(b.id==='ac-send'){const L=Object.entries(ACH).filter(([k,a])=>!a.s); envoyer('OviLink – achats\n\n'+(L.map(([k,a])=>frJA(a.d)+' · FR '+a.nat.slice(0,6)+' '+k+' · '+a.cat+(a.ne?' née le '+frJA(a.ne):'')+' · vendeur '+pNomV(a.vend)+' · lot '+a.lot).join('\n')||'aucun'),b); return}
+  if(b.id==='ac-sent'){Object.values(ACH).forEach(a=>a.s=1); saveACH(); renderAchat(1); return}});
 
 </script>
 </body>
