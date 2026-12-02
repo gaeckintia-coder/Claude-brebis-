@@ -2240,12 +2240,12 @@ function edTuiles(p){const x=A()[p]; if(!x) return []; const T=[];
   T.push(['nom','✎ Nom',nomOf(p)||'aucun']);
   T.push(['com','💬 Commentaire',comsOf(p).length?comsOf(p).length+' commentaire(s)':'aucun']);
   if(femelle(x)&&!jeuneCat(x)&&pres(x)) T.push(['mpis','⚠ Mauvais pis',mpis(p)?'marquée':'non']);
-  if(!jeuneCat(x)&&pres(x)) T.push(['ref','🔴 À réformer',reforme(p)?'oui':'non']);   // Jack 01/12 : mettre soi-même une brebis à réformer
   if(pres(x)) T.push(['soins','💉 Soins individuels','']);
   if(pres(x)) T.push(['grp','🏷 Groupes',grpsOf(p).length+' groupe(s)']);
   if(BIBS[p]&&pres(x)) T.push(['bib','🍼 Au biberon','depuis le '+frJA(BIBS[p].d)]);
   else if(pres(x)&&jeuneCat(x)&&!renouv(p)&&!VEN[p]&&!MORT[p]&&ageJ(x)!=null&&ageJ(x)<=60) T.push(['bib','🍼 Biberon','mettre au biberon']);
   if(pres(x)&&jeuneCat(x)&&renouv(p)) T.push(['pan','🧬 Père (analyse)',PAN[p]?PAN[p].p+' · analyse du '+frJA(PAN[p].d):(x.pere||'inconnu')]);
+  if(!jeuneCat(x)&&pres(x)) T.push(['ref','<span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:#c62828;vertical-align:middle;margin:0 8px 3px 4px"></span>À réformer',reforme(p)?'oui':'non']);   // Jack 01/12 ; 02/12 : descendu, petit point rouge
   T.push(['mort','✝ Mort',MORT[p]?'le '+frJA(MORT[p].d):'']);
   return T}
 function renderEdit(){ if(!ED.p) return; const p=ED.p, x=A()[p]||{}, pg=ED.page; let h='';
