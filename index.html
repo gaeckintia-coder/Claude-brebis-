@@ -243,6 +243,9 @@ tr.sel td{background:var(--okbg)}
 .ags-tbl tr.ags-ok td{background:#e3f3e6}.ags-tbl tr.ags-non td{background:#fbe3e1}.ags-tbl tr.ags-off td{opacity:.55}
 .ags-neg{font-weight:800}.ags-pere{font-size:13px}
 .ags-cols{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:1px solid var(--line);border-radius:10px;padding:8px}
+/* Jack 02/12 : tuiles de la saisie (crayon) bien en forme de bouton, toutes pareilles */
+#v-edit .lg-card[data-edpg]{border:2px solid var(--accent);box-shadow:0 2px 0 var(--accent);border-radius:14px}
+#v-edit .lg-card[data-edpg]:active{transform:translateY(2px);box-shadow:none}
 </style>
 </head>
 <body>
@@ -2251,7 +2254,7 @@ function edTuiles(p){const x=A()[p]; if(!x) return []; const T=[];
 function renderEdit(){ if(!ED.p) return; const p=ED.p, x=A()[p]||{}, pg=ED.page; let h='';
   const saisie=(pg==='agn'&&(ED.mb||ED.adc))||pg==='bib'||pg==='pan'; // pendant une saisie : seulement Annuler / Enregistrer en bas
   const top=`<div class="e-top">${saisie?'':`<button type="button" class="btn2 b-retour" data-edback="1">${pg?'← Retour':'← Retour à la fiche'}</button>`}<b style="flex:1;text-align:center">${esc(p)}${nomOf(p)?' · '+esc(nomOf(p)):''}</b></div>`;
-  if(!pg){h=`<h2 style="margin-top:8px">Saisie</h2>`+edTuiles(p).map(([k,t,s])=>`<button type="button" class="lg-card" data-edpg="${k}"${k==='lot'?' style="border:3px solid var(--accent);font-size:1.1em"':k==='mort'?' style="margin-top:22px;opacity:.75"':''}><span>${t}</span><span class="hint">${esc(s)}</span></button>`).join('')}
+  if(!pg){h=`<h2 style="margin-top:8px">Saisie</h2>`+edTuiles(p).map(([k,t,s])=>`<button type="button" class="lg-card" data-edpg="${k}"${k==='mort'?' style="margin-top:22px"':''}><span>${t}</span><span class="hint">${esc(s)}</span></button>`).join('')}
   else if(pg==='com'){const C=comsOf(p); h=`<h2 style="margin-top:8px">Commentaire</h2><textarea id="ed-com" rows="3" placeholder="ex. patte tordue, ne pas garder" style="font:inherit;font-size:19px;padding:10px;width:100%;box-sizing:border-box"></textarea>
     <button type="button" class="btn b-valid" data-edcomok="1" style="width:100%;margin-top:8px;padding:14px">Enregistrer le commentaire</button>
     ${C.length?`<h3 style="margin-top:12px">Déjà écrits</h3>${C.map((c,i)=>`<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:6px 0"><div style="flex:1"><div class="hint">${frJA(c.d)}</div><div>${esc(c.t)}</div></div><button type="button" class="btn2 b-retour" data-edcomdel="${i}">${ED.ask==='c'+i?'Confirmer : effacer':'Effacer'}</button></div>`).join('')}`:''}`}
