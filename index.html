@@ -2556,7 +2556,9 @@ function mbPoser(o,nv){ if(!/^\d{5}$/.test(nv)) return 'Le numéro définitif fa
 function mbImprimer(){const L=mbFiltre(), B=mbBilan(L);
   $('#print-reg').innerHTML=`<h1>Mises bas${MBF.du||MBF.au?' du '+(MBF.du?frJA(MBF.du):'…')+' au '+(MBF.au?frJA(MBF.au):'…'):' – campagne '+CV}</h1><div>GAEC KINTIA – édité le ${fdate()} · ${B.mb} mises bas · ${B.ag} agneaux nés (dont ${B.mn} mort-nés) · présents ${B.pr} · morts ${B.mo} · vendus ${B.ve} · sevrés ${B.se} · ${B.ad} adoptés · portées : ${B.s} simples, ${B.d} doubles, ${B.t} triples ou plus</div><br>
    <table><thead><tr><th>Mère</th><th>Date</th><th>Lot</th><th>Portée</th><th>Agneaux</th><th>Père</th><th>Mode</th></tr></thead><tbody>${L.map(v=>`<tr><td>${v.m}</td><td>${frJA(v.d)}</td><td>${esc(lotOf(v.m)||'')}</td><td>${mbPortee(v)}</td><td>${esc(mbLignes(v))}</td><td>${esc(v.pere?nomPere(v.pere):'')}</td><td>${v.mode||''}</td></tr>`).join('')||'<tr><td colspan="7">Aucune mise bas.</td></tr>'}</tbody></table>`;
-  setTimeout(()=>window.print(),100)}
+  // Jack 02/12 : A4 portrait (en paysage l'imprimante réduisait la page : 28 lignes seulement)
+  let st=$('#pagesz'); if(!st){st=document.createElement('style'); st.id='pagesz'; document.head.appendChild(st)} st.textContent='@page{size:A4 portrait;margin:8mm}';
+  const fin=()=>{st.textContent=''; window.removeEventListener('afterprint',fin)}; window.addEventListener('afterprint',fin); setTimeout(()=>window.print(),100)}
 // mise au biberon : l'agneau sort de sous sa mère et va dans le lot « Biberon »
 let BIBS=LS.get('cb_bib',{}); const saveBIB=()=>LS.set('cb_bib',BIBS);   // {agneau:{d,pl (LOTS avant),pn (NOUR avant),s}}
 const LOT_BIB='Biberon';
