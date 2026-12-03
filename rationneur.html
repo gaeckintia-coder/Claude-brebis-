@@ -1364,9 +1364,16 @@ $("list").addEventListener("click",e=>{
   if(m){
     // Taux de MS modifié directement sur la ligne du fourrage : le poids à charger et l'eau se recalculent
     const A = cfg.aliments[+m.dataset.msi]; if(!A) return;
+    const msAv = A.ms;
     A.ms = Math.min(1, Math.max(0.2, Math.round(A.ms*100 + (+m.dataset.d))/100));
     A.msOk = true;
-    if(cfg.ration && cfg.ration.on){ const id = Object.keys(RMAP).find(k=>RMAP[k]===A.nom); if(id){ BB.ms[id] = A.ms; store("baseCdeo",BB); rationSync(); } }
+    if(cfg.ration && cfg.ration.on){ const id = Object.keys(RMAP).find(k=>RMAP[k]===A.nom); if(id){
+      /* Jack 03/12 : la MS du jour change le poids à charger pour TOUS les fourrages (luzerne, regain, enrubannée).
+         La ration garde les mêmes kg de MS par part : kg brut de l'onglet Ration × MS avant ÷ MS nouvelle.
+         (L'enrubannée en calcul automatique se recalcule déjà toute seule.) */
+      const fourrage = id==="luz"||id==="reg"||(id==="enrb"&&BB.q.enrb!=null);
+      if(fourrage && msAv>0 && A.ms>0 && BB.q[id]!=null) BB.q[id] = Math.round((+BB.q[id]||0)*msAv/A.ms*10000)/10000;
+      BB.ms[id] = A.ms; store("baseCdeo",BB); rationSync(); } }
     store("cfg",cfg); render();
     clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500);
     return;
