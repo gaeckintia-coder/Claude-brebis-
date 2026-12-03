@@ -246,6 +246,7 @@ tr.sel td{background:var(--okbg)}
 /* Jack 02/12 : tuiles de la saisie (crayon) bien en forme de bouton, toutes pareilles */
 #v-edit .lg-card[data-edpg]{border:2px solid var(--accent);box-shadow:0 2px 0 var(--accent);border-radius:14px}
 #v-edit .lg-card[data-edpg]:active{transform:translateY(2px);box-shadow:none}
+.nums .mtr{background:#ffd8a8!important;border:2px solid #ef6c00!important;color:#5a2d00!important}
 </style>
 </head>
 <body>
@@ -1052,7 +1053,7 @@ function addListe(p,force){
     $('#l-last').innerHTML=`<div class="big bad">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${npvHtml(p)}<div class="hint" style="color:inherit">Pas mis dans la liste.</div><button type="button" class="btn2" data-lforce="${p}" style="width:100%;margin-top:6px;padding:12px;font-size:17px;font-weight:700">➕ Le mettre quand même dans la liste</button><button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`; return}
   if(liste.items.includes(p)){liste.dbl++; alerte(); $('#l-last').innerHTML=`<div class="big warn">${p}<small>Déjà dans la liste</small><button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`}
   else{liste.items.push(p); bip(); const x=A()[p];
-    $('#l-last').innerHTML=x?`<div class="big ${nePasVendre(p)?'bad':'ok'}">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${npvHtml(p)}${pastBrebis(p)}${agNourris(p,1)}<button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`:`<div class="big bad">${p}<small>Inconnu dans la base</small></div>`}
+    $('#l-last').innerHTML=x?`<div class="big ${nePasVendre(p)?'bad':'ok'}">${p}<small>${esc(lotAff(lotOf(p))||x.statut)}</small>${npvHtml(p)}${typeof mereLaitHtml==='function'?mereLaitHtml(p):''}${pastBrebis(p)}${agNourris(p,1)}<button type="button" class="lien voir" data-fiche="${p}">Voir la fiche ›</button></div>`:`<div class="big bad">${p}<small>Inconnu dans la base</small></div>`}
   LS.set('cb_liste',liste); render();
 }
 $('#v-liste').addEventListener('click',e=>{const b=e.target.closest('[data-lforce]'); if(b) addListe(b.dataset.lforce,1)});
@@ -1354,7 +1355,7 @@ function render(){ try{keenanMaj()}catch(e){} if(typeof vNettoyer==='function') 
   if(tab==='liste'&&document.activeElement!==$('#l-dest')&&document.activeElement!==$('#l-nom')) lDest();
   $('#l-n').textContent=liste.items.length; $('#l-dbl').textContent=liste.dbl;
   $('#l-inc').textContent=liste.items.filter(p=>!A()[p]).length;
-  $('#l-nums').innerHTML=tri(liste.items).map(p=>{const ag=A()[p]?tri(sousPis(p)):[]; const ch=`<span data-fiche="${p}" class="${A()[p]?'':'warn'}">${p}</span>`; return ag.length?`<div class="lblk">${ch}${agNourris(p)}</div>`:ch}).join('');
+  $('#l-nums').innerHTML=tri(liste.items).map(p=>{const ag=A()[p]?tri(sousPis(p)):[]; const ml=typeof mereLait==='function'?mereLait(p):null; const ch=`<span data-fiche="${p}" class="${A()[p]?'':'warn'}${ml?' mtr':''}"${ml?` title="${esc(mereLaitTxt(ml))}"`:''}>${p}${ml?' 🟠':''}</span>`; return ag.length?`<div class="lblk">${ch}${agNourris(p)}</div>`:ch}).join('');
   $('#r-setup').hidden=!!rech; $('#r-run').hidden=!rech; $('#v-recherche').classList.toggle('solo',!!(rech&&rech.solo));
   if(rech){
     const m=tri(rech.cible.filter(p=>!rech.trouvees.includes(p)));
@@ -2091,6 +2092,14 @@ const vTraite=k=>(typeof SO!=='undefined')&&(SO.T.some(t=>t.a===k&&t.doses.lengt
 function vViande(k){let v=''; if(typeof SO==='undefined') return v; SO.T.filter(t=>t.a===k&&t.doses.length).forEach(t=>{const e=etatT(t); if(e.viande>v) v=e.viande});
   if(typeof attCollectif==='function'){const c=attCollectif(k).viande; if(c>v) v=c} return v}
 // n° officiel complet : celui du fichier (x.nat = indicatif 6 chiffres + n° 5 chiffres, ex. 506 → 450000 50006), sinon indicatif de l'élevage + n° de travail
+// Jack 03/12 : agneau dont la mère (celle qui l'allaite) est en attente lait → en orange, pour info seulement
+// (il peut rester une semaine de plus sous sa mère pour la vider avant la traite). Ne change pas le label.
+function mereLait(k,d){ const x=A()[k]; if(!x||!jeuneCat(x)||typeof SO==='undefined') return null; const m=(typeof nourrice==='function'&&nourrice(k))||x.mere; if(!m) return null;
+  let lait='', pr=[]; SO.T.filter(t=>t.a===m&&t.doses.length).forEach(t=>{const e=etatT(t); if(e.lait&&e.lait>lait){lait=e.lait} if(e.lait>(d||auj())) t.doses.forEach(z=>z.prod.forEach(([p])=>{const n=pNom(p); if(!pr.includes(n)) pr.push(n)}))});
+  if(typeof attCollectif==='function'){const c=attCollectif(m).lait; if(c&&c>lait) lait=c}
+  return lait&&lait>(d||auj())?{m,lait,pr}:null }
+const mereLaitTxt=o=>'mère '+o.m+' en attente lait jusqu’au '+frJA(o.lait)+(o.pr.length?' ('+o.pr.join(', ')+')':'');
+const mereLaitHtml=k=>{const o=mereLait(k); return o?`<div class="big warn" style="font-size:18px;margin-top:6px">🟠 ${esc(mereLaitTxt(o))}<small>pour info : le laisser sous sa mère ?</small></div>`:''};
 const vNat=k=>{const n=String((A()[k]||{}).nat||'').replace(/\D/g,''); return n.length===11?'2500 '+n.slice(0,6)+' '+n.slice(6):'2500 '+VPAR.ind+' '+String(k).padStart(5,'0')};
 function vLigne(k,V){const x=A()[k], o={k,al:[]};
   if(!x){o.c='inc'; o.why='inconnu dans la base : vérifiez le numéro'; return o}
@@ -2102,6 +2111,7 @@ function vLigne(k,V){const x=A()[k], o={k,al:[]};
     else if(o.age<+VPAR.lmin){o.c='nl'; o.why='moins de '+VPAR.lmin+' j'} else if(o.age>+VPAR.lmax){o.c='nl'; o.why='plus de '+VPAR.lmax+' j'} else o.c='lr'}
   if(nePasVendre(k)) o.al.push(['c-bad','🚫 ne pas vendre']);
   const vi=vViande(k); if(vi&&vi>V.d) o.al.push([V.t==='boucherie'?'c-bad':'c-warn','attente viande jusqu’au '+frJA(vi)]);
+  {const ml=mereLait(k,V.d); if(ml) o.al.push(['c-warn','🟠 '+mereLaitTxt(ml)])}
   const autre=VENTES.find(w=>w!==V&&w.st==='prep'&&w.an.includes(k)); if(autre) o.al.push(['c-warn','aussi dans la vente n° '+autre.n]);
   return o}
 const vLignes=V=>V.st==='faite'&&V.lignes?V.lignes:tri(V.an).map(k=>vLigne(k,V));
