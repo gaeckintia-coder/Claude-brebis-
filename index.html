@@ -1796,6 +1796,13 @@ $('#d-auto2').onclick=async()=>{ if(DAUTO) return; if(!('serial' in navigator)){
   DAUTO=false; $('#d-auto2').disabled=false};
 $('#d-claude').onclick=e=>envoyer('OviLink – test de connexion du '+fdate()+'\nNavigateur : '+navigator.userAgent+'\nWeb Serial : '+('serial' in navigator)+' · Web Bluetooth : '+!!navigator.bluetooth+'\n\n'+DLOG.map(l=>l.t+' '+l.sens+' '+(l.u?l.u+'  | ':'')+l.txt).join('\n'),e.target);
 
+// Jack 07/12 : un cadre par lieu (Bergerie, Pâturage 24/24, Vieille bergerie, à choisir) ; dans le cadre, le nom du lot sans le lieu
+const LIEU_COUL={'Bergerie':['#2f7d4a','#eef6f0'],'Pâturage 24/24':['#7cb342','#f3f9ea'],'Vieille bergerie':['#8d6e63','#f6efeb'],'Bâtiment à choisir':['#9e9e9e','#f2f2f2']};
+function lotCourt(l){const a=lotAff(l), b=batOf(l); return b&&a.startsWith(b+' – ')?a.slice(b.length+3):a}
+function lotsCadres(L){ const G=[], idx={}; L.forEach(([l,n])=>{const bt=l==='Sans lot'?'Sans lot':(batOf(l)||'Bâtiment à choisir'); if(!(bt in idx)){idx[bt]=G.length; G.push([bt,[]])} G[idx[bt]][1].push([l,n])});
+  const carte=(l,n,court)=>`<button type="button" class="lg-card" data-lgo="lots|${esc(l)}" style="${coulLot(l)?'border-left:10px solid '+coulLot(l):''}"><span>${esc(court?lotCourt(l):lotAff(l))}<small class="hint" style="display:block;font-weight:400;font-size:14px">${lotDet(l)}</small></span><b>${n}</b></button>`;
+  return G.map(([bt,ls])=>{ if(bt==='Sans lot') return ls.map(([l,n])=>carte(l,n,0)).join(''); const [c,f]=LIEU_COUL[bt]||LIEU_COUL['Bâtiment à choisir'];
+    return `<div class="lieu-cadre" style="border:3px solid ${c};background:${f};border-radius:16px;padding:6px 8px 8px;margin:12px 0"><h3 style="margin:4px 4px 6px;color:${c}">${esc(bt)} · ${ls.reduce((s,[,m])=>s+m,0)}${lotsTot(ls.map(x=>x[0]))}</h3>${ls.map(([l,n])=>carte(l,n,1)).join('')}</div>`}).join('')}
 // ---- onglets Lots et Groupes (même fonctionnement) + saisie plein écran
 const LG={lots:{sel:null,ck:new Set(),ask:null},groupes:{sel:null,ck:new Set(),ask:null}};
 let R_ORIG=null, SAI=null;
@@ -1812,8 +1819,7 @@ function destSel(id,kind,excl){const L=kind==='lots'?lotsNoms().filter(x=>x!==ex
 function lgConsult(kind){const el=$('#lg-'+kind), S=LG[kind], isL=kind==='lots';
   const noms=isL?lotsNoms():[...grpsUser(),...grpsAuto()];
   if(!S.sel||!noms.includes(S.sel)){S.sel=null;
-    if(isL){const L=lotsList(); el.innerHTML=`<h2>Lots · consultation</h2><div class="hint">Troupeau total (présents) : <b>${L.reduce((a,[,n])=>a+n,0)}</b>${lotsTot(L.map(x=>x[0]))}</div>`+L.map(([l,n],i)=>{const bt=l==='Sans lot'?'Sans lot':(batOf(l)||'Bâtiment à choisir'), av=i?(L[i-1][0]==='Sans lot'?'Sans lot':(batOf(L[i-1][0])||'Bâtiment à choisir')):null;
-      return (bt!==av&&l!=='Sans lot'?`<h3 style="margin:12px 0 2px">${esc(bt)} · ${L.filter(([x])=>x!=='Sans lot'&&(batOf(x)||'Bâtiment à choisir')===bt).reduce((s,[,m])=>s+m,0)}${lotsTot(L.filter(([x])=>x!=='Sans lot'&&(batOf(x)||'Bâtiment à choisir')===bt).map(x=>x[0]))}</h3>`:'')+`<button type="button" class="lg-card" data-lgo="lots|${esc(l)}" style="${coulLot(l)?'border-left:10px solid '+coulLot(l):''}"><span>${esc(lotAff(l))}<small class="hint" style="display:block;font-weight:400;font-size:14px">${lotDet(l)}</small></span><b>${n}</b></button>`}).join('')}
+    if(isL){const L=lotsList(); el.innerHTML=`<h2>Lots · consultation</h2><div class="hint">Troupeau total (présents) : <b>${L.reduce((a,[,n])=>a+n,0)}</b>${lotsTot(L.map(x=>x[0]))}</div>`+lotsCadres(L)}
     else el.innerHTML=`<h2>Groupes · consultation</h2>`+grpsUser().map(g=>`<button type="button" class="lg-card" data-lgo="groupes|${esc(g)}" style="${coulGrp(g)?'border-left:10px solid '+coulGrp(g):''}"><span>${esc(g)}</span><b>${membresGrp(g).length}</b></button>`).join('')+`<h3>Groupes automatiques</h3>`+grpsAuto().map(g=>`<button type="button" class="lg-card auto" data-lgo="groupes|${esc(g)}" style="${coulGrp(g)?'border-left:10px solid '+coulGrp(g):''}"><span>${esc(g)}</span><b>${membresGrp(g).length}</b></button>`).join('');
     return}
   const n=S.sel, M=isL?membresLot(n):membresGrp(n), c=isL?coulLot(n):coulGrp(n), X=(!isL&&GRP[n])?tri(Object.keys(GRP[n]).filter(p=>!A()[p]||!pres(A()[p]))):[];
@@ -1824,8 +1830,7 @@ function lgConsult(kind){const el=$('#lg-'+kind), S=LG[kind], isL=kind==='lots';
 function renderLots(){ if(MD.lots==='consult') return lgConsult('lots'); const el=$('#lg-lots'), S=LG.lots;
   if(!S.sel||!lotsNoms().includes(S.sel)){S.sel=null; const L=lotsList(), tot=L.reduce((s,[,n])=>s+n,0);
     el.innerHTML=`<h2>Lots <span class="hint">· l'endroit où sont les bêtes</span></h2><div class="hint">Troupeau total (présents) : <b>${tot}</b>${lotsTot(L.map(x=>x[0]))}</div>`+
-      L.map(([l,n],i)=>{const bt=l==='Sans lot'?'Sans lot':(batOf(l)||'Bâtiment à choisir'), avant=i?(L[i-1][0]==='Sans lot'?'Sans lot':(batOf(L[i-1][0])||'Bâtiment à choisir')):null;
-        return (bt!==avant&&l!=='Sans lot'?`<h3 style="margin:12px 0 2px">${esc(bt)} · ${L.filter(([x])=>x!=='Sans lot'&&(batOf(x)||'Bâtiment à choisir')===bt).reduce((s,[,m])=>s+m,0)}${lotsTot(L.filter(([x])=>x!=='Sans lot'&&(batOf(x)||'Bâtiment à choisir')===bt).map(x=>x[0]))}</h3>`:'')+`<button type="button" class="lg-card" data-lgo="lots|${esc(l)}" style="${coulLot(l)?'border-left:10px solid '+coulLot(l):''}"><span>${esc(lotAff(l))}<small class="hint" style="display:block;font-weight:400;font-size:14px">${lotDet(l)}</small></span><b>${n}</b></button>`}).join('')+
+      lotsCadres(L)+
       `<button type="button" class="btn" data-sai="lot|" style="width:100%;margin-top:8px;padding:12px">＋ Nouveau lot</button>
        <button type="button" class="btn" data-tri="1" style="width:100%;margin-top:6px;padding:12px">🔀 Brebis mélangées : à quel lot ?</button>
        <button type="button" class="btn2" data-rcolle="lots" style="width:100%;margin-top:6px">🔍 Rechercher une liste reçue de Claude</button>`; return}
