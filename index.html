@@ -1187,7 +1187,9 @@ function lotNomLieu(id,brut){const L=LIEUX.find(x=>x[0]===LIEU_SEL[id]); const s
 function lotCree(r){ if(!LREG[r.nom]){LREG[r.nom]={cree:fdate()}; LS.set('cb_lreg',LREG)} if(!LBAT[r.nom]){LBAT[r.nom]=r.bat; LS.set('cb_lbat',LBAT)} }
 function batOf(l){ if(LBAT[l]==='Dehors') LBAT[l]='Pâturage 24/24'; if(LBAT[l]) return LBAT[l]; if(/vieille/i.test(l)) return 'Vieille bergerie'; if(/^bergerie/i.test(l)) return 'Bergerie'; if(/ext[ée]rieur|plein air|cocuix|aguer|pâturage|paturage|dehors|prairie|parc|pré|champ/i.test(l)) return 'Pâturage 24/24'; return ''}
 // nom affiché d'un lot : bâtiment + nom (si le nom ne dit pas déjà où il est)
-function lotAff(l){ if(!l||l==='Sans lot') return l||''; if(/bergerie|plein air|cocuix|aguer|pâturage|paturage|dehors|prairie|parc|pré|champ/i.test(l)) return l; const b=LBAT[l]==='Dehors'?'Pâturage 24/24':LBAT[l]; return b?b+' – '+l:l}
+// Jack 07/12 : en-tête = le lieu choisi (Bergerie, Pâturage 24/24, Vieille bergerie), puis le nom du lot ; un lieu écrit au début du nom est remplacé (affichage seulement)
+const LIEU_DEBUT=/^\s*(vie?i?lle\s+bergerie|bergerie|p[âa]turage(\s*24\s*\/\s*24)?|plein\s+air|ext[ée]rieur|dehors)\s*[-–—:]?\s*/i;
+function lotAff(l){ if(!l||l==='Sans lot') return l||''; const b=batOf(l); if(!b) return l; const r=l.replace(LIEU_DEBUT,'').trim(); return r?b+' – '+r:b}
 // totaux adultes / agneaux pour une liste de lots (en-têtes de bâtiment, troupeau)
 function lotsTot(Ls){lotDet('Sans lot'); let ad=0,ag=0; Ls.forEach(l=>{const d=(_ldet||{})[l]; if(d){ad+=d.ad; ag+=d.ag}}); return `<span class="hint" style="font-weight:400;font-size:15px"> = <b style="font-size:17px;color:var(--ink,inherit)">${ad} adulte${ad>1?'s':''}</b>${ag?' · '+ag+' agneau'+(ag>1?'x':''):''}</span>`}
 // détail d'un lot : adultes (dont agnelées cette campagne) et agneaux
