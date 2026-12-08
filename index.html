@@ -1619,7 +1619,11 @@ $('#v-soins').addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.da
 const E_ST=[120,110,100,90,80,70,60,50,40,30];   // Jack 09/12 : touche 120 ajoutée
 let EC=LS.get('cb_echo',{}); const saveEC=()=>LS.set('cb_echo',EC);
 let ES=LS.get('cb_esess',{}); const saveES=()=>LS.set('cb_esess',ES);   // {date:{etat:'ouverte'|'close',debut,fin,envoye}}
-let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null;
+let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null, E_SAVED=false;
+// Jack 09/12 : plus de ✔ — le stade enregistre tout de suite (1 agneau d'office), 2/3/4 corrige tant qu'on n'a pas bipé la suivante, VIDE enregistre vide
+function eSave(){const p=E_CUR; if(!p||E_SEL.st==null) return; if(E_SEL.st>0&&!E_SEL.nb) E_SEL.nb=1; const n=new Date(), old=eJour()[p];
+  eJour()[p]={st:E_SEL.st,nb:E_SEL.st?E_SEL.nb:0,t:pad2(n.getHours())+':'+pad2(n.getMinutes()),prev:old?old.prev:ePrev(p)}; saveEC(); if(ES[eDate()]){ES[eDate()].envoye=null; saveES()} eFiche(p,eDate(),eJour()[p]);
+  E_SAVED=true; $('#e-msg').textContent=''; bip(); eCarte(); eMaj(); renderEcho()}
 function eSnap(d,neuf){ES[d]=ES[d]||{}; ES[d].snap=JSON.stringify(EC[d]||{}); ES[d].neuf=neuf}
 const eOuverte=()=>Object.keys(ES).find(d=>ES[d].etat==='ouverte')||null;
 const eDate=()=>eOuverte()||E_VOIR||auj();
@@ -1633,8 +1637,10 @@ function eVue(v){EV=v; const on=v!=='consult'; document.body.classList.toggle('e
 function eFull(on){ if(on&&eOuverte()) eVue(EV==='consult'?'saisie':EV); else if(!on){document.body.classList.remove('efull','ev-saisie','ev-liste','ev-clot'); if(!eOuverte()) EV='consult'} }
 function eMaj(){document.querySelectorAll('[data-est]').forEach(b=>b.setAttribute('aria-pressed',String(E_SEL.st)===b.dataset.est));
   document.querySelectorAll('[data-enb]').forEach(b=>{b.setAttribute('aria-pressed',String(E_SEL.nb)===b.dataset.enb);b.disabled=E_SEL.st===0});
-  $('#e-ok').disabled=!E_CUR||E_SEL.st==null||(E_SEL.st>0&&!E_SEL.nb)}
-function eCarte(){const p=E_CUR; if(!p){$('#e-card').innerHTML='<div class="hint" style="margin-top:8px">Bipe une brebis pour saisir son écho.</div>';return}
+  const ok=$('#e-ok'); if(ok){ok.hidden=true; ok.disabled=true}}
+const E_AIDE='Bipez la brebis, puis touchez le stade : elle est enregistrée tout de suite avec 1 agneau. 2 agneaux ou plus : touchez le chiffre avant de biper la suivante. Vide : touchez VIDE.';
+function eCarte(){const p=E_CUR; if(!p){$('#e-card').innerHTML=`<div class="hint" style="margin-top:8px">${E_AIDE}</div>`;return}
+  if(E_SAVED){const v=eJour()[p]; if(v){$('#e-card').innerHTML=`<div class="row" style="align-items:center;margin-top:8px"><span class="tag${A()[p]?lisere(p):''}" style="font-size:34px;padding:6px 16px"><b>${p}</b></span></div><div class="big ${v.st?'ok':'bad'}" style="font-size:26px;margin-top:6px">ENREGISTRÉE · ${v.st?v.st+' j · '+v.nb+' agneau'+(v.nb>1?'x':''):'VIDE'}<small>${v.st?'agnelage prévu '+eAgn(eDate(),v.st)+' · autre nombre : touchez 2, 3 ou 4':'un stade la repasse en pleine'} · bipez la suivante</small></div>`; return}}
   const x=A()[p], deja=eJour()[p];
   $('#e-card').innerHTML=`<div class="row" style="align-items:center;margin-top:8px"><span class="tag${x?lisere(p):''}" style="font-size:34px;padding:6px 16px"><b>${p}</b></span><div><div class="hint">${x?esc((x.lot||x.cat)+(x.echo&&!deja?' · écho précédente : '+x.echo:'')):'<span class="c-bad">Pas dans la base</span>'}</div></div></div>`+
    (deja?`<div class="big warn" style="font-size:24px;margin-top:6px">DÉJÀ FAITE DANS CETTE SÉANCE<small>${deja.st?deja.st+' j · '+deja.nb+' agneau'+(deja.nb>1?'x':'')+' · agnelage prévu '+eAgn(eDate(),deja.st):'Vide'} — choisis à nouveau pour corriger</small></div>`:'')}
@@ -1650,17 +1656,19 @@ function eRestaure(p,pv){const x=DB&&DB.animaux[p]; if(!x||!pv) return; Object.a
 function eAppliquer(){Object.entries(EC).sort().forEach(([d,j])=>Object.entries(j).forEach(([p,v])=>{if(!v.s) eFiche(p,d,v)}))}
 function echoBip(p){ if(!eOuverte()){alerte(); toast('Ouvrez d’abord une séance d’écho'); return}
   if(EV!=='saisie') eVue('saisie');
-  E_CUR=p; const d=eJour()[p]; E_SEL={st:null,nb:null};
+  const avant=E_CUR&&E_CUR!==p&&!E_SAVED&&!eJour()[E_CUR]?E_CUR:null;
+  E_CUR=p; E_SAVED=false; const d=eJour()[p]; E_SEL={st:null,nb:null};
   if(d){alerte();sonDeja()} else if(A()[p]){bip();sonTrouve()} else {alerte();sonHors()}
-  $('#e-msg').textContent=''; eCarte(); eMaj(); renderEcho()}
+  $('#e-msg').textContent=''; eCarte(); eMaj(); renderEcho();
+  if(avant){alerte(); sonHors(); $('#e-card').insertAdjacentHTML('afterbegin',`<div class="big warn" style="font-size:20px;margin-top:6px">⚠ ${avant} bipée mais rien saisi<small>elle n’est pas enregistrée : rebipez-la si besoin</small></div>`)}}
 function eTexte(d){const j=eJour(d), L=tri(Object.keys(j)), s=eStats(j);
   return `OviLink – séance d’échographie du ${frJA(d)}\n${s.n} brebis (${s.pl} pleines, ${s.vi} vides, ${s.ag} agneaux attendus)\n\nplaque;stade_j;agneaux;agnelage_prevu\n`+L.map(k=>k+';'+(j[k].st||'vide')+';'+(j[k].st?j[k].nb:'')+';'+eAgn(d,j[k].st)).join('\n')}
 $('#v-echo').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
   if((b.dataset.est!=null||b.dataset.enb)&&$('#e-q').value.trim()){const v=$('#e-q').value; $('#e-q').value=''; lu(v)}
-  if(b.dataset.est!=null){E_SEL.st=+b.dataset.est; if(E_SEL.st===0) E_SEL.nb=0; else if(E_SEL.nb===0) E_SEL.nb=null; eMaj(); return}
-  if(b.dataset.enb){E_SEL.nb=+b.dataset.enb; eMaj(); return}
+  if(b.dataset.est!=null){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.st=+b.dataset.est; if(E_SEL.st===0) E_SEL.nb=0; else if(!E_SEL.nb) E_SEL.nb=1; eSave(); return}
+  if(b.dataset.enb){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.nb=+b.dataset.enb; if(E_SEL.st>0) eSave(); else eMaj(); return}
   if(b.dataset.eb){echoBip(b.dataset.eb); return}
-  if(b.dataset.edel){const k=b.dataset.edel, j=eJour(); if(j[k]&&j[k].delAsk){eRestaure(k,j[k].prev); delete j[k]; if(ES[eDate()]){ES[eDate()].envoye=null; saveES()}} else if(j[k]){j[k].delAsk=1} saveEC(); renderEcho(); return}
+  if(b.dataset.edel){const k=b.dataset.edel, j=eJour(); if(j[k]&&j[k].delAsk){eRestaure(k,j[k].prev); delete j[k]; if(k===E_CUR){E_SAVED=false; E_SEL={st:null,nb:null}} if(ES[eDate()]){ES[eDate()].envoye=null; saveES()}} else if(j[k]){j[k].delAsk=1} saveEC(); renderEcho(); return}
   if(b.id==='e-ok'){const p=E_CUR, n=new Date(), old=eJour()[p]; eJour()[p]={st:E_SEL.st,nb:E_SEL.nb,t:pad2(n.getHours())+':'+pad2(n.getMinutes()),prev:old?old.prev:ePrev(p)}; saveEC(); if(ES[eDate()]) {ES[eDate()].envoye=null; saveES()} eFiche(p,eDate(),eJour()[p]);
     $('#e-msg').textContent=p+' enregistrée : '+(E_SEL.st?E_SEL.st+' j, '+E_SEL.nb+' agn. · agnelage prévu '+eAgn(eDate(),E_SEL.st):'vide'); $('#e-msg').className='state ok';
     bip(); E_CUR=null; E_SEL={st:null,nb:null}; eCarte(); eMaj(); renderEcho(); return}
@@ -1693,7 +1701,7 @@ function renderEcho(){ if(!$('#v-echo')) return;
     $('#e-list').innerHTML=tri(Object.keys(j)).map(k=>{const v=j[k];return `<span style="display:inline-flex;gap:2px"><button type="button" class="lien${v.st?'':' c-bad'}" data-eb="${k}">${k} · ${v.st?v.st+' j ×'+v.nb:'vide'}</button><button type="button" class="btn2" style="padding:4px 8px" data-edel="${k}" aria-label="Effacer ${k}">${v.delAsk?'Effacer ?':'🗑'}</button></span>`}).join('')||'<span class="hint">Aucune brebis saisie.</span>';
     $('#e-clotsum').innerHTML=`Séance du ${frJA(o)}<small>${s.n} brebis · ${s.pl} pleines · ${s.vi} vides · ${s.ag} agneaux attendus</small>`;
     $('#e-ouvrir').innerHTML=`<div class="big warn" style="font-size:20px">Séance du ${frJA(o)} en cours<small>${s.n} brebis saisies</small></div><button id="e-reprendre" class="btn" type="button" style="width:100%;padding:14px;font-size:18px;margin-top:8px">▶ Reprendre la saisie</button>`;
-  } else $('#e-ouvrir').innerHTML=`<div class="row" style="align-items:center"><label>Date de l'écho <input type="date" id="e-ndate" value="${auj()}"></label></div><button id="e-new" class="btn" type="button" style="width:100%;padding:14px;font-size:18px;margin-top:8px">▶ Nouvelle séance d'écho</button>`;
+  } else $('#e-ouvrir').innerHTML=`<div class="row" style="align-items:center"><label>Date de l'écho <input type="date" id="e-ndate" value="${auj()}"></label></div><div class="hint" style="margin-top:6px">${E_AIDE}</div><button id="e-new" class="btn" type="button" style="width:100%;padding:14px;font-size:18px;margin-top:8px">▶ Nouvelle séance d'écho</button>`;
   const D=Object.keys(ES).filter(d=>(Object.keys(EC[d]||{}).length||ES[d].etat==='ouverte')&&(campOf(d)===CV||ES[d].etat==='ouverte')).sort().reverse();
   $('#e-seances').innerHTML=D.map(d=>{const s=eStats(EC[d]||{}), st=ES[d], et=st.etat==='ouverte'?'<b class="c-warn">en cours</b>':st.envoye?'<span class="c-ok">enregistrée · envoyée à Claude</span>':'<b class="c-bad">enregistrée · pas encore envoyée à Claude</b>';
     return `<button type="button" class="e-seance" data-ese="${d}" aria-pressed="${E_VOIR===d}"><b>${frJA(d)}</b> · ${s.n} brebis · ${s.pl} pleines · ${s.vi} vides<br>${et}</button>`}).join('')||'<span class="hint">Aucune séance pour l’instant.</span>';
