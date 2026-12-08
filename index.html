@@ -1616,7 +1616,7 @@ mamDecAppliquer();
 $('#v-soins').addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.dataset.saddk!=null){const m=t.parentElement.parentElement.querySelector('[data-saddml]'); if(m) m.value=mlDef(t.value)}});
 
 // ---- échographie : séances (saisie) et consultation
-const E_ST=[110,100,90,80,70,60,50,40,30];
+const E_ST=[120,110,100,90,80,70,60,50,40,30];   // Jack 09/12 : touche 120 ajoutée
 let EC=LS.get('cb_echo',{}); const saveEC=()=>LS.set('cb_echo',EC);
 let ES=LS.get('cb_esess',{}); const saveES=()=>LS.set('cb_esess',ES);   // {date:{etat:'ouverte'|'close',debut,fin,envoye}}
 let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null;
@@ -1643,6 +1643,10 @@ function ePrev(p){const x=A()[p]; return x?{echo:x.echo||'',agn:x.agn||'',nb:x.n
 function eFiche(p,d,v){const x=DB&&DB.animaux[p]; if(!x) return; x.echo=v.st?v.st+' j, '+v.nb+' agn. ('+frJA(d).slice(0,5)+')':'Vide ('+frJA(d).slice(0,5)+')';
   x.agn=v.st?frJA(plusJ(d,150-v.st)):''; x.nb=v.st?String(v.nb):''; x.lotagn=''; LS.set('cb_data',DB)}
 function eRestaure(p,pv){const x=DB&&DB.animaux[p]; if(!x||!pv) return; Object.assign(x,pv); LS.set('cb_data',DB)}
+// Jack 09/12 : à l'écho du 08/12, des gestations annoncées à 120 j ont été saisies 110 (pas de touche 120) → toutes les 110 du 08/12 passent à 120, une seule fois
+(function(){ try{ if(LS.get('cb_ecorr0812',0)) return; const j=EC['2026-12-08']; let n=0;
+  if(j) Object.entries(j).forEach(([p,v])=>{ if(v.st===110){ v.st=120; v.corr='110→120 (Jack 09/12)'; eFiche(p,'2026-12-08',v); n++ } });
+  if(n){ saveEC(); if(ES['2026-12-08']){ES['2026-12-08'].envoye=null; saveES()} _lag=null } LS.set('cb_ecorr0812',n||1) }catch(e){} })();
 function eAppliquer(){Object.entries(EC).sort().forEach(([d,j])=>Object.entries(j).forEach(([p,v])=>{if(!v.s) eFiche(p,d,v)}))}
 function echoBip(p){ if(!eOuverte()){alerte(); toast('Ouvrez d’abord une séance d’écho'); return}
   if(EV!=='saisie') eVue('saisie');
