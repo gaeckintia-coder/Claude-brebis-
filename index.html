@@ -2970,11 +2970,14 @@ function chercheNom(v){const q=sansAcc(v), M=tri(Object.keys(A()).filter(k=>nomO
 // ---- flacons numérotés (1, 2, 3… d'une ordonnance à l'autre) : un flacon en cours par produit
 let FL=LS.get('cb_fl',null); const saveFL=()=>LS.set('cb_fl',FL);   // {L:[{n,k,ordo,date,lot,per,vol,ouv,fini,corr}], cur:{produit:n}}
 const suivi=k=>(PH().prod[k]||{}).suivi!==false;
+const FL_AJOUTS=[{k:'cronyxin',ordo:'O241804',date:'08/12/2026',lot:'26001Z-07',per:'02/2029',vol:100}];   // ordonnance O241804 du 08/12/2026 (DV Albin Carole), péremption 02/2029
 function flInit(){ if(!FL){const P=PH(); FL={L:[],cur:{}}; let n=1;
     Object.entries(P.prod).forEach(([k,v])=>{if(suivi(k)&&(P.stock.ml[k]||0)>0){FL.L.push({n,k,ordo:P.ordo.num,date:P.ordo.date,vol:v.flacon,ouv:P.stock.date}); FL.cur[k]=n; n++}});
     SO.T.forEach(t=>t.doses.forEach(d=>{if(!d.fl){d.fl={}; d.prod.forEach(([k])=>{if(FL.cur[k]) d.fl[k]=FL.cur[k]})}})); saveSO()}
   // flacons des nouvelles ordonnances envoyées par Claude (fichier de données)
   ((DB&&DB.pharma&&DB.pharma.flacons)||[]).forEach(f=>{if(!FL.L.some(x=>x.n===f.n)) FL.L.push({...f})});
+  // flacons reçus, entrés par Claude (Jack 08/12 : « c'est toi qui le rentres ») : ajoutés une seule fois (même produit + ordonnance + lot)
+  FL_AJOUTS.forEach(f=>{if(!FL.L.some(x=>x.k===f.k&&x.ordo===f.ordo&&x.lot===f.lot)){const n=Math.max(0,...FL.L.map(x=>x.n))+1; FL.L.push({...f,n})}});
   // produits que Jack ne suit pas en stock : leurs flacons sont retirés (n° annulés)
   FL.L=FL.L.filter(f=>suivi(f.k)); Object.keys(FL.cur).forEach(k=>{if(!suivi(k)) delete FL.cur[k]});
   SO.T.forEach(t=>t.doses.forEach(d=>{if(d.fl) Object.keys(d.fl).forEach(k=>{if(!suivi(k)) delete d.fl[k]})}));
