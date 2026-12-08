@@ -1619,7 +1619,7 @@ $('#v-soins').addEventListener('change',e=>{const t=e.target; if(t.dataset&&t.da
 const E_ST=[120,110,100,90,80,70,60,50,40,30];   // Jack 09/12 : touche 120 ajoutée
 let EC=LS.get('cb_echo',{}); const saveEC=()=>LS.set('cb_echo',EC);
 let ES=LS.get('cb_esess',{}); const saveES=()=>LS.set('cb_esess',ES);   // {date:{etat:'ouverte'|'close',debut,fin,envoye}}
-let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null, E_SAVED=false;
+let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null, E_SAVED=false, ETRI=LS.get('cb_etri','agn');
 // Jack 09/12 : plus de ✔ — le stade enregistre tout de suite (1 agneau d'office), 2/3/4 corrige tant qu'on n'a pas bipé la suivante, VIDE enregistre vide
 function eSave(){const p=E_CUR; if(!p||E_SEL.st==null) return; if(E_SEL.st>0&&!E_SEL.nb) E_SEL.nb=1; const n=new Date(), old=eJour()[p];
   eJour()[p]={st:E_SEL.st,nb:E_SEL.st?E_SEL.nb:0,t:pad2(n.getHours())+':'+pad2(n.getMinutes()),prev:old?old.prev:ePrev(p)}; saveEC(); if(ES[eDate()]){ES[eDate()].envoye=null; saveES()} eFiche(p,eDate(),eJour()[p]);
@@ -1684,6 +1684,7 @@ $('#v-echo').addEventListener('click',e=>{const b=e.target.closest('button'); if
   if(b.id==='e-clotok'){const d=eOuverte(); ES[d].etat='close'; ES[d].fin=new Date().toISOString(); saveES(); E_CUR=null; E_VOIR=d; eVue('consult'); setTimeout(()=>$('#e-detail').scrollIntoView({behavior:'smooth'}),50); return}
   if(b.id==='e-new'){const d=$('#e-ndate').value||auj(); if(ES[d]&&ES[d].etat==='close'){ES[d].etat='ouverte'; eSnap(d,false)} else {ES[d]={etat:'ouverte',debut:new Date().toISOString()}; eSnap(d,true)} saveES(); MD.echo='saisie'; $('#v-echo').dataset.md='saisie'; E_CUR=null; E_SEL={st:null,nb:null}; eCarte(); eMaj(); eVue('saisie'); return}
   if(b.id==='e-reprendre'){eVue('saisie'); return}
+  if(b.dataset.etri){ETRI=b.dataset.etri; LS.set('cb_etri',ETRI); renderEcho(); return}
   if(b.dataset.ese){E_VOIR=b.dataset.ese; renderEcho(); $('#e-detail').scrollIntoView({behavior:'smooth'}); return}
   if(b.dataset.ecorr){const [d,k]=b.dataset.ecorr.split('|'); const o=eOuverte(); if(o&&o!==d){toast('Une autre séance est déjà ouverte');return} ES[d]=ES[d]||{}; if(ES[d].etat!=='ouverte') eSnap(d,false); ES[d].etat='ouverte'; saveES(); MD.echo='saisie'; $('#v-echo').dataset.md='saisie'; echoBip(k); return}
   if(b.dataset.erouvre){const d=b.dataset.erouvre; if(eOuverte()){toast('Une autre séance est déjà ouverte');return} ES[d]=ES[d]||{}; eSnap(d,false); ES[d].etat='ouverte'; saveES(); MD.echo='saisie'; $('#v-echo').dataset.md='saisie'; E_CUR=null; eCarte(); eMaj(); eVue('liste'); return}
@@ -1706,9 +1707,19 @@ function renderEcho(){ if(!$('#v-echo')) return;
   $('#e-seances').innerHTML=D.map(d=>{const s=eStats(EC[d]||{}), st=ES[d], et=st.etat==='ouverte'?'<b class="c-warn">en cours</b>':st.envoye?'<span class="c-ok">enregistrée · envoyée à Claude</span>':'<b class="c-bad">enregistrée · pas encore envoyée à Claude</b>';
     return `<button type="button" class="e-seance" data-ese="${d}" aria-pressed="${E_VOIR===d}"><b>${frJA(d)}</b> · ${s.n} brebis · ${s.pl} pleines · ${s.vi} vides<br>${et}</button>`}).join('')||'<span class="hint">Aucune séance pour l’instant.</span>';
   const v=E_VOIR&&ES[E_VOIR]&&ES[E_VOIR].etat!=='ouverte'?E_VOIR:null;
-  if(v){const j=eJour(v), s=eStats(j);
+  if(v){const j=eJour(v), s=eStats(j), T=ETRI;
+    // Jack 09/12 : tri numéro / stade / agnelage (groupé par stade), en-têtes et colonne N° figés
+    const ks=Object.keys(j), sx=(a,b)=>(j[b].st||-1)-(j[a].st||-1)||cmpAnim(a,b);
+    const L=T==='num'?tri(ks):ks.slice().sort(sx);
+    const ligne=k=>`<tr><td class="en"><b data-fiche="${k}" class="lien">${k}</b></td><td>${j[k].st?j[k].st+' j':'<span class="c-bad">vide</span>'}</td><td>${j[k].st?j[k].nb:''}</td><td>${eAgn(v,j[k].st)}</td><td>${j[k].st&&lotAgn(k)?'gr. '+lotAgn(k):''}</td><td class="hint">${esc(lotAff(lotOf(k))||'')}</td><td><button type="button" class="btn2 b-retour" style="padding:4px 8px" data-ecorr="${v}|${k}">✏ Corriger</button></td></tr>`;
+    let corps='';
+    if(T==='agn'){const G=[]; L.forEach(k=>{const st=j[k].st||0; if(!G.length||G[G.length-1][0]!==st) G.push([st,[]]); G[G.length-1][1].push(k)});
+      corps=G.map(([st,M])=>{M=tri(M); const ag=M.reduce((t,k)=>t+(j[k].nb||0),0); return `<tr class="eg"><td colspan="7"><span style="position:sticky;left:8px">${st?`<b>${st} j</b> · agnelage vers le <b>${eAgn(v,st)}</b> · ${M.length} brebis (${ag} agneau${ag>1?'x':''})`:`<b>Vides</b> · ${M.length} brebis`}</span></td></tr>`+M.map(ligne).join('')}).join('')}
+    else corps=L.map(ligne).join('');
     $('#e-detail').innerHTML=`<h3>Séance du ${frJA(v)}</h3><div class="hint">${s.n} brebis · ${s.pl} pleines · ${s.vi} vides · ${s.ag} agneaux attendus</div>
-      <div class="tbl"><table><thead><tr><th>N°</th><th>Stade</th><th>Agneaux</th><th>Agnelage prévu</th><th></th></tr></thead><tbody>${tri(Object.keys(j)).map(k=>`<tr><td><b data-fiche="${k}" class="lien">${k}</b></td><td>${j[k].st?j[k].st+' j':'<span class="c-bad">vide</span>'}</td><td>${j[k].st?j[k].nb:''}</td><td>${eAgn(v,j[k].st)}</td><td><button type="button" class="btn2 b-retour" style="padding:4px 8px" data-ecorr="${v}|${k}">✏ Corriger</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="row" style="margin:6px 0">${[['num','Numéro'],['st','Stade'],['agn','Agnelage']].map(([c,t])=>`<button type="button" class="${T===c?'btn':'btn2'}" data-etri="${c}" style="flex:1">${t}</button>`).join('')}</div>
+      <style>.etb{overflow:auto;max-height:calc(100dvh - 150px);border:1px solid var(--line);border-radius:12px}.etb table{border-collapse:separate;border-spacing:0;width:100%}.etb th{position:sticky;top:0;background:var(--card,#fff);z-index:2}.etb td.en,.etb th.en{position:sticky;left:0;background:var(--card,#fff);z-index:1}.etb th.en{z-index:3}.etb tr.eg td{background:var(--soft,#eef3ec);font-size:15px}</style>
+      <div class="etb"><table><thead><tr><th class="en">N°</th><th>Stade</th><th>Agneaux</th><th>Agnelage prévu</th><th>Groupe</th><th>Lot</th><th></th></tr></thead><tbody>${corps}</tbody></table></div>
       <div class="row" style="margin-top:8px"><button type="button" class="btn" data-esend="${v}">Envoyer à Claude</button>${ES[v].envoye?'':`<button type="button" class="btn2" data-esent="${v}">Marquer comme envoyée</button>`}</div>
       <div class="row"><button type="button" class="btn2 b-retour" data-erouvre="${v}">Rouvrir pour corriger</button></div>`} else $('#e-detail').innerHTML='';
 }
