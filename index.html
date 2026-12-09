@@ -1442,8 +1442,12 @@ const PH_DEF={ordo:{num:'O240624',date:'10/11/2026',veto:'Clinique vétérinaire
  stock:{date:'2026-11-10',ml:{cronyxin:100,pharmasin:250,intramicine:250,acticoli:100,boostagno:100,kynoselen:100}},
  proto:{mammite:{nom:'Mammite',cible:'brebis',jours:[[['cronyxin',3],['pharmasin',4]],[['cronyxin',3],['pharmasin',4]],[['cronyxin',3],['pharmasin',4]],[['pharmasin',4]]]},
   agnelage:{nom:'Problème d’agnelage',cible:'brebis',jours:[[['intramicine',8]],[['intramicine',8]],[['intramicine',8]],[['intramicine',8]]]},
-  coli:{nom:'Diarrhée agneau (colibacillose)',cible:'agneau',jours:[[['acticoli',1]],[['acticoli',1]]]}}};
-const PH=()=>{const d=DB&&DB.pharma; return d?{...PH_DEF,...d,prod:{...PH_DEF.prod,...(d.prod||{})},proto:{...PH_DEF.proto,...(d.proto||{})}}:PH_DEF};
+  coli:{nom:'Diarrhée agneau (colibacillose)',cible:'agneau',jours:[[['acticoli',1]],[['acticoli',1]]]},
+  libre:{nom:'Traitement du jour',cible:'brebis',jours:[[]],off:1}}};
+// Jack 09/12 : produits et traitements types ajoutés par Jack dans Soins → Réglages (cb_phx) ; jamais effacés (off = retiré des listes, l'historique garde le nom et les délais)
+let PHX=LS.get('cb_phx',{prod:{},proto:{}}); const savePHX=()=>LS.set('cb_phx',PHX);
+const PH=()=>{const d=(DB&&DB.pharma)||{}; return {...PH_DEF,...d,prod:{...PH_DEF.prod,...(d.prod||{}),...PHX.prod},proto:{...PH_DEF.proto,...(d.proto||{}),...PHX.proto}}};
+const cibleT=t=>t.cible||(PH().proto[t.p]||{}).cible||'brebis';
 let SO=LS.get('cb_soins',{T:[]}); const saveSO=()=>LS.set('cb_soins',SO);
 const pad2=n=>String(n).padStart(2,'0');
 const isoJ=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
@@ -1456,7 +1460,7 @@ const fml=v=>String(v).replace('.',',');
 // Jack 30/11 : traitement « costaud » → un jour de plus ou un produit de plus, propre à CE traitement (t.jours = copie modifiée du protocole)
 const joursT=t=>t.jours||PH().proto[t.p].jours;
 function mlDef(k){let v=null; Object.values(PH().proto).forEach(p=>p.jours.forEach(j=>j.forEach(([kk,ml])=>{if(kk===k&&v==null) v=ml}))); return v??1}
-const prodOpts=()=>Object.entries(PH().prod).map(([k,P])=>`<option value="${k}">${esc(P.nom)}</option>`).join('');
+const prodOpts=()=>Object.entries(PH().prod).filter(([k,P])=>!P.off).map(([k,P])=>`<option value="${k}">${esc(P.nom)}</option>`).join('');
 function etatT(t){const pr={...PH().proto[t.p],jours:joursT(t)}; const tot=pr.jours.length, n=t.doses.length, a=auj();
   const faitAuj=n>0&&t.doses[n-1].d.slice(0,10)===a, fini=n>=tot;
   // dates de dernière administration par produit (prévues si le traitement n'est pas fini)
@@ -1465,10 +1469,10 @@ function etatT(t){const pr={...PH().proto[t.p],jours:joursT(t)}; const tot=pr.jo
   let lait='', viande='', interdit=false; Object.entries(last).forEach(([k,d])=>{const P=PH().prod[k]||{};
     if(P.lait==null) interdit=true; else {const f=plusJ(d,Math.ceil(P.lait)); if(f>lait) lait=f}
     const fv=plusJ(d,Math.ceil(P.viande||0)); if(fv>viande) viande=fv});
-  let cat; if(!fini) cat=faitAuj?'fait':'afaire'; else if(pr.cible==='brebis'&&!t.traite) cat=lait>a?'attlait':'traite'; else cat=viande>a?'viande':'clos';
+  let cat; if(!fini) cat=faitAuj?'fait':'afaire'; else if(cibleT(t)==='brebis'&&!t.traite) cat=lait>a?'attlait':'traite'; else cat=viande>a?'viande':'clos';
   return {tot,n,faitAuj,fini,lait,viande,interdit,cat,jour:Math.min(n+(faitAuj?0:1),tot),dosesJ:fini?[]:pr.jours[n]}}
 const actifsT=a=>SO.T.filter(t=>t.a===a&&!t.clos);
-function nomT(t){return PH().proto[t.p].nom+(t.motif?' – '+t.motif:'')}
+function nomT(t){if(t.p==='libre') return t.motif||'Traitement du jour'; return ((PH().proto[t.p]||{}).nom||t.p)+(t.motif?' – '+t.motif:'')}
 function demarrer(a,p,motif){const t={id:a+'-'+p+'-'+Date.now(),a,p,motif:motif||'',debut:auj(),doses:[]}; SO.T.push(t); saveSO(); return t}
 function mamSoin(k){const t=SO.T.find(t=>t.a===k&&t.p==='mammite'&&!t.clos); if(!t) return null; const e=etatT(t);
   return {d:t.debut,delai:Math.round((new Date(e.viande+'T12:00:00')-new Date(t.debut+'T12:00:00'))/86400000)}}
@@ -1498,7 +1502,9 @@ function carteSoin(a){const x=A()[a]; const L=actifsT(a); const pr=PH().proto;
     if(t.doses.length) h+=`<div class="hint">${t.doses.map((d,i)=>`J${i+1} le ${frJ(d.d.slice(0,10))} : ${d.prod.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')}`).join('<br>')}</div>`;
     h+=`<div class="row" style="margin-top:6px"><button type="button" class="btn2" data-sstop="${t.id}">${t.stopAsk?'Confirmer l’arrêt du traitement':'Arrêter ce traitement'}</button>${t.doses.length&&e.faitAuj?`<button type="button" class="btn2" data-sannule="${t.id}">Annuler la dose d’aujourd’hui</button>`:''}<button type="button" class="btn2 c-bad" data-sdel="${t.id}">${t.delAsk?'Confirmer : tout effacer'+(t.doses.length?' ('+t.doses.length+' dose'+(t.doses.length>1?'s':'')+')':''):'🗑 Effacer tout le traitement'+(t.doses.length?' ('+t.doses.map((d,i)=>'J'+(i+1)+' du '+frJ(d.d.slice(0,10))).join(', ')+' compris)':'')}</button></div></div>`});
   const st=[['mammite','','Mammite'],['agnelage','Non-délivrance','Non-délivrance'],['agnelage','Césarienne','Césarienne'],['agnelage','Agnelage difficile','Agnelage difficile'],['agnelage','Agneau mort dedans','Agneau mort dedans'],['coli','','Diarrhée agneau']];
-  h+=`<div class="hint" style="margin-top:10px">Démarrer un traitement :</div><div class="row" style="flex-wrap:wrap">${st.map(([p,m,l])=>`<button type="button" class="btn2" data-sstart="${p}|${m}">${l}</button>`).join('')}</div>`;
+  Object.entries(PHX.proto).forEach(([k,p])=>{if(!p.off) st.push([k,'',p.nom])});
+  h+=`<div class="hint" style="margin-top:10px">Démarrer un traitement :</div><div class="row" style="flex-wrap:wrap">${st.map(([p,m,l])=>`<button type="button" class="btn2" data-sstart="${p}|${m}">${esc(l)}</button>`).join('')}</div>`;
+  if(typeof libHtml==='function') h+=libHtml(a);
   return h}
 document.addEventListener('click',e=>{if(e.target.closest('[data-stour]')){setMode('soins','saisie'); $('#s-mode').value=''; S_CUR=null; renderSoins()}});
 function soinsBip(p){S_CUR=p; const md=$('#s-mode').value;
@@ -1511,12 +1517,12 @@ function soinsSortis(){ let ch=0; const iso=s=>{const m=String(s||'').match(/(\d
   (SO.T||[]).forEach(t=>{ if(t.clos) return; const x=A()[t.a]; if(!x||pres(x)) return;
     t.clos=1; t.arret=(MORT[t.a]&&MORT[t.a].d)||(typeof VEN!=='undefined'&&VEN[t.a]&&VEN[t.a].d)||iso(x.statut)||auj(); t.auto=/Mort/.test(x.statut)?'mort':'sorti'; delete t.stopAsk; ch=1});
   if(ch) saveSO(); return ch}
-function renderSoins(){ if(!$('#v-soins')) return; const a=auj(); soinsSortis();
+function renderSoins(){ if(!$('#v-soins')) return; const a=auj(); soinsSortis(); if(typeof phxMaj==='function') phxMaj();
   SO.T.forEach(t=>{if(!t.clos){const e=etatT(t); if(e.cat==='clos'){t.clos=1}}});
   const G={afaire:[],fait:[],attlait:[],traite:[],viande:[]};
   SO.T.filter(t=>!t.clos).forEach(t=>{const e=etatT(t); if(G[e.cat]) G[e.cat].push([t,e])});
   const chip=([t,e],txt)=>`<button type="button" class="lien" data-sb="${t.a}">${t.a} · ${txt} ›</button>`;
-  const ab=t=>({mammite:'Mam.',agnelage:'Agn.',coli:'Coli'})[t.p]||t.p;
+  const ab=t=>({mammite:'Mam.',agnelage:'Agn.',coli:'Coli'})[t.p]||(t.p==='libre'?(t.motif||'Soin').slice(0,10):((PH().proto[t.p]||{}).nom||t.p).slice(0,10));
   $('#s-n1').textContent=G.afaire.length; $('#s-l1').innerHTML=G.afaire.map(x=>chip(x,ab(x[0])+' J'+x[1].jour+'/'+x[1].tot)).join('')||'<span class="hint">Rien à faire</span>';
   if($('#s-l1b')){$('#s-n1b').textContent=G.afaire.length; $('#s-l1b').innerHTML=$('#s-l1').innerHTML; $('#s-tour').hidden=!!$('#s-mode').value}
   $('#s-n2').textContent=G.fait.length; $('#s-l2').innerHTML=G.fait.map(x=>chip(x,ab(x[0])+' J'+x[1].n+'/'+x[1].tot)).join('');
@@ -1527,8 +1533,8 @@ function renderSoins(){ if(!$('#v-soins')) return; const a=auj(); soinsSortis();
   const P=PH(); flInit(); renderStock();
   $('#s-coll-l').innerHTML=(SO.C||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)).map(c=>`<div class="lg-act"><b>${frJA(c.d)} · ${esc(pNom(c.k))}</b> ${fml(c.ml)} ml × ${c.an.length} animaux${c.motif?' · '+esc(c.motif):''}<div class="hint">flacons ${c.fl.map(([n,q])=>'n°'+n+' ('+fml(q)+' ml)').join(', ')||'—'}${c.s?'':' <span class="c-warn">•</span>'}</div><button type="button" class="btn2 b-retour" data-cdel="${c.id}">${FL_ASK==='c'+c.id?'Confirmer : effacer (erreur)':'🗑 Effacer (erreur)'}</button></div>`).join('')||'<span class="hint">Aucun.</span>';
   $('#s-ordo').innerHTML=`<p class="hint">Ordonnance ${esc(P.ordo.num)} du ${esc(P.ordo.date)} – ${esc(P.ordo.veto)}. Stock de départ au ${frJ(P.stock.date)} : 1 flacon de chaque.</p>`+
-    Object.values(P.prod).map(v=>`<div><b>${esc(v.nom)}</b> – ${esc(v.subst)}<br><span class="hint">${esc(v.poso)} · attente lait ${v.lait==null?'interdit':fml(v.lait)+' j'}, viande ${fml(v.viande)} j</span></div>`).join('')+
-    `<h3>Protocoles (brebis de 75 kg)</h3>`+Object.values(P.proto).map(p=>`<div><b>${esc(p.nom)}</b> : ${p.jours.map((j,i)=>'J'+(i+1)+' '+j.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')).join(' · ')}</div>`).join('');
+    Object.values(P.prod).filter(v=>!v.off).map(v=>`<div><b>${esc(v.nom)}</b> – ${esc(v.subst||'')}<br><span class="hint">${esc(v.poso)} · attente lait ${v.lait==null?'interdit':fml(v.lait)+' j'}, viande ${fml(v.viande)} j</span></div>`).join('')+
+    `<h3>Protocoles (brebis de 75 kg)</h3>`+Object.values(P.proto).filter(p=>!p.off).map(p=>`<div><b>${esc(p.nom)}</b> : ${p.jours.map((j,i)=>'J'+(i+1)+' '+j.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')).join(' · ')}</div>`).join('');
   const R=[]; SO.T.forEach(t=>t.doses.forEach((d,i)=>{if(campOf(d.d.slice(0,10))===CV) R.push([d.d,t,i,d])})); R.sort((x,y)=>y[0].localeCompare(x[0]));
   $('#s-reg').innerHTML=R.slice(0,80).map(([dd,t,i,d])=>`<div>${frJ(dd.slice(0,10))} ${dd.slice(11,16)} · <b>${t.a}</b> · ${esc(nomT(t))} J${i+1} : ${d.prod.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')}${d.s?'':' <span class="c-warn">•</span>'}</div>`).join('')||'<span class="hint">Aucun soin enregistré.</span>';
   const np=R.filter(r=>!r[3].s).length; $('#s-pend').textContent=np?np+' administration(s) pas encore envoyée(s) à Claude (•).':'Tout est envoyé.';
@@ -1574,7 +1580,7 @@ $('#v-soins').addEventListener('click',e=>{const b=e.target.closest('button'); i
     const enc=SO.T.filter(t=>!t.clos).map(t=>{const e=etatT(t);return t.a+' · '+nomT(t)+' · '+({afaire:'à faire J'+e.jour,fait:'fait J'+e.n,attlait:'attente lait → '+frJ(e.lait),traite:'peut passer à la traite',viande:'attente viande → '+frJ(e.viande)})[e.cat]+(t.traite?' (remise à la traite le '+frJ(t.traite)+')':'')});
     const arr=SO.T.filter(t=>t.arret&&!t.arretS).map(t=>t.a+' · '+nomT(t)+' arrêté le '+frJ(t.arret));
     const s=stockMl(), CC=(SO.C||[]).filter(c=>!c.s);
-    envoyer('OviLink – soins du '+fdate()+'\n\nAdministrations ('+R.length+') :\n'+(R.join('\n')||'aucune')+(CC.length?'\n\nTraitements collectifs :\n'+CC.map(c=>frJ(c.d)+' · '+pNom(c.k)+' '+fml(c.ml)+' ml × '+c.an.length+(c.motif?' · '+c.motif:'')+' · flacons '+c.fl.map(([n,q])=>'n°'+n+' '+fml(q)+' ml').join(', ')+'\n'+tri(c.an).join(' ')).join('\n'):'')+'\n\nTraitements en cours ('+enc.length+') :\n'+(enc.join('\n')||'aucun')+(arr.length?'\n\nArrêtés :\n'+arr.join('\n'):'')+'\n\nStock : '+Object.entries(PH().prod).map(([k,v])=>v.nom+' '+fml(Math.round((s[k]??0)*10)/10)+' ml'+(FL&&FL.cur[k]?' (en cours n°'+FL.cur[k]+')':'')).join(' · '),b); return}
+    envoyer('OviLink – soins du '+fdate()+'\n\nAdministrations ('+R.length+') :\n'+(R.join('\n')||'aucune')+(CC.length?'\n\nTraitements collectifs :\n'+CC.map(c=>frJ(c.d)+' · '+pNom(c.k)+' '+fml(c.ml)+' ml × '+c.an.length+(c.motif?' · '+c.motif:'')+' · flacons '+c.fl.map(([n,q])=>'n°'+n+' '+fml(q)+' ml').join(', ')+'\n'+tri(c.an).join(' ')).join('\n'):'')+'\n\nTraitements en cours ('+enc.length+') :\n'+(enc.join('\n')||'aucun')+(arr.length?'\n\nArrêtés :\n'+arr.join('\n'):'')+'\n\nStock : '+Object.entries(PH().prod).map(([k,v])=>v.nom+' '+fml(Math.round((s[k]??0)*10)/10)+' ml'+(FL&&FL.cur[k]?' (en cours n°'+FL.cur[k]+')':'')).join(' · ')+(typeof phxTexte==='function'?phxTexte():''),b); return}
   if(b.id==='s-sent'){SO.T.forEach(t=>{t.doses.forEach(d=>d.s=1); if(t.arret) t.arretS=1}); (SO.C||[]).forEach(c=>c.s=1); saveSO(); renderSoins(); return}
 });
 $('#s-par').value=LS.get('cb_spar',''); $('#s-par').addEventListener('change',()=>LS.set('cb_spar',$('#s-par').value.trim()));
@@ -2370,7 +2376,7 @@ $('#v-ttb').addEventListener('click',e=>{const b=e.target.closest('button'); if(
   if(b.dataset.ttann){TTP=[]; saveTTP(); ttFermer(); toast('Tarissement annulé : rien n’a été enregistré'); return}
   if(b.dataset.ttenr){const n=TTP.length; TTP.forEach(p=>tarMettre(p)); TTP=[]; saveTTP(); ttFermer(); toast(n+' brebis mises dans '+grpTar()); return}});
 function aTraire(){const P=pisMap(); return tri(Object.keys(P.AG).filter(m=>{const x=A()[m]; return x&&pres(x)&&!jeuneCat(x)&&!(P.M[m]||[]).length&&!traiteFaite(m)&&!tarie(m)}))}
-function attLait(p){let f=''; if(typeof attCollectif==='function'){const c=attCollectif(p).lait; if(c&&c>auj()) f=c} SO.T.filter(t=>t.a===p&&!t.clos&&PH().proto[t.p].cible==='brebis'&&!t.traite).forEach(t=>{const e=etatT(t); if(e.lait&&e.lait>auj()&&e.lait>f) f=e.lait}); return f}
+function attLait(p){let f=''; if(typeof attCollectif==='function'){const c=attCollectif(p).lait; if(c&&c>auj()) f=c} SO.T.filter(t=>t.a===p&&!t.clos&&cibleT(t)==='brebis'&&!t.traite).forEach(t=>{const e=etatT(t); if(e.lait&&e.lait>auj()&&e.lait>f) f=e.lait}); return f}
 let TRBI=LS.get('cb_trbi',[]);   // bipées dans la séance plein écran : [plaque]
 function trEtat(p){const x=A()[p]; if(!x) return {c:'inc'}; const sp=sousPis(p);
   if(tarie(p)) return {c:'autre',t:'Tarie'}; if(traiteFaite(p)) return {c:'autre',t:'Déjà mise à la traite le '+frJA(TRA[p].d)};
@@ -3054,7 +3060,7 @@ function renderColl(){const B=coBase(), S=coSel(), P=PH(), mo=milOrdre(B), cnt=(
    <div class="big ok" style="font-size:30px;margin-top:8px">${S.length}<small>animaux sélectionnés</small></div>
    <details><summary class="hint">Voir la liste (décocher un animal)</summary><div>${tri(B.filter(p=>!CO.mil[coMil(p)]&&!CO.sx[coSx(p)]&&!CO.lot[coLot(p)])).map(p=>`<label style="display:inline-flex;align-items:center;gap:3px;margin:2px 8px 2px 0"><input type="checkbox" data-coan="${p}"${CO.an[p]?'':' checked'}>${p}</label>`).join('')}</div></details>
    <h3>Traitement</h3>
-   <select id="co-k"><option value="">— Produit —</option>${Object.entries(P.prod).map(([k,v])=>`<option value="${k}"${CO.k===k?' selected':''}>${esc(v.nom)}</option>`).join('')}</select>
+   <select id="co-k"><option value="">— Produit —</option>${Object.entries(P.prod).filter(([k,v])=>!v.off||CO.k===k).map(([k,v])=>`<option value="${k}"${CO.k===k?' selected':''}>${esc(v.nom)}</option>`).join('')}</select>
    <div class="row" style="margin-top:6px"><label>Dose par animal <input id="co-ml" inputmode="decimal" value="${esc(CO.ml)}" style="width:5em;font:inherit;padding:6px"> ml</label><label>Date <input type="date" id="co-d" value="${CO.d}"></label></div>
    <input id="co-motif" value="${esc(CO.motif)}" placeholder="Motif (ex. vermifuge, vaccin…)" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-top:6px">
    ${pr&&ml?`<div class="lg-act">Total : <b>${fml(tot)} ml</b> pour ${S.length} animaux · voie ${esc(pr.voie||'')}<br>${suivi(CO.k)?'Flacons : '+(plan.parts.map(([n,q,f])=>'n°'+n+' : '+fml(q)+' ml'+(f?' (fini)':'')).join(' · ')||'aucun'):'Produit sans suivi de stock'}${plan.manque?`<br><b class="c-bad">Stock insuffisant : il manque ${fml(plan.manque)} ml</b>`:''}
@@ -3510,6 +3516,126 @@ $('#v-achat').addEventListener('click',e=>{const b=e.target.closest('button'); i
   if(b.id==='ac-send'){const L=Object.entries(ACH).filter(([k,a])=>!a.s); envoyer('OviLink – achats\n\n'+(L.map(([k,a])=>frJA(a.d)+' · FR '+a.nat.slice(0,6)+' '+k+' · '+a.cat+(a.ne?' née le '+frJA(a.ne):'')+' · vendeur '+pNomV(a.vend)+' · lot '+a.lot).join('\n')||'aucun'),b); return}
   if(b.id==='ac-sent'){Object.values(ACH).forEach(a=>a.s=1); saveACH(); renderAchat(1); return}});
 
+// ---- Soins → réglages (Jack 09/12/2026) : traitements types et produits ajoutés par Jack, + « traitement du jour » sur la carte de l'animal
+// Les flacons reçus restent entrés par Claude (Jack : « je te photographie l'ordonnance »). Rien n'est effacé : « retirer » cache seulement des listes.
+const PX_VOIES=['IM','SC','IM / SC','IV','orale','intramammaire','cutanée','intra-utérine'];
+const PX_CIBLE={brebis:'Brebis',agneau:'Agneau',belier:'Bélier'};
+let PXS={vue:'liste',ed:null,ask:null}, LIB=null;
+const pxId=()=>'x'+Date.now().toString(36);
+const pxNum=v=>{const n=parseFloat(String(v??'').replace(',','.')); return isNaN(n)?null:n};
+function pxJours(lignes){const n=Math.max(0,...lignes.map(l=>+l[2]||0)); const J=[]; for(let i=0;i<n;i++) J.push(lignes.filter(l=>l[0]&&(+l[2]||0)>i&&pxNum(l[1])>0).map(l=>[l[0],pxNum(l[1])])); return J}
+function pxOuvrir(){PXS={vue:'liste',ed:null,ask:null}; document.body.classList.add('cfull'); $('#v-coll').hidden=false; $('#v-coll').dataset.px='1'; renderPx(); window.scrollTo(0,0)}
+// coFermer (bouton Retour du téléphone compris) ferme aussi cet écran
+const _coFermer=coFermer; coFermer=function(){delete $('#v-coll').dataset.px; PXS={vue:'liste',ed:null,ask:null}; _coFermer()};
+function pxProdOpts(sel){return `<option value="">— Produit —</option>`+Object.entries(PH().prod).filter(([k,v])=>!v.off||k===sel).map(([k,v])=>`<option value="${k}"${k===sel?' selected':''}>${esc(v.nom)}</option>`).join('')}
+const pxDelais=v=>`lait ${v.lait==null?'<b class="c-bad">interdit</b>':fml(v.lait)+' j'} · viande ${fml(v.viande||0)} j`;
+function renderPx(){const P=PH(), E=PXS.ed, top=t=>`<div class="e-top"><button type="button" class="btn2 b-retour" data-pxx="1">← Retour</button><b style="flex:1;text-align:center">${t}</b></div>`;
+  if(PXS.vue==='liste'){
+    const base=Object.entries(P.proto).filter(([k,p])=>!p.off&&!PHX.proto[k]), mes=Object.entries(PHX.proto).filter(([k,p])=>!p.off);
+    const pb=Object.entries(P.prod).filter(([k,v])=>!v.off&&!PHX.prod[k]), pm=Object.entries(PHX.prod).filter(([k,v])=>!v.off);
+    const jr=p=>p.jours.map((j,i)=>'J'+(i+1)+' '+j.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')).join(' · ');
+    $('#v-coll').innerHTML=top('Traitements types et produits')+`
+     <h3>Traitements types</h3><div class="hint">Ils apparaissent dans « Démarrer un traitement » (carte de l’animal) et dans le mode de bipage.</div>
+     ${mes.map(([k,p])=>`<div class="lg-act"><div class="row" style="align-items:center"><span style="flex:1"><b>${esc(p.nom)}</b> <span class="hint">· ${PX_CIBLE[p.cible]||''} · ${p.jours.length} j</span><br><span class="hint">${esc(jr(p))}</span></span><button type="button" class="btn2" data-pxedt="${k}">✏ Modifier</button></div></div>`).join('')}
+     <button type="button" class="btn" data-pxnew="proto" style="width:100%;margin:6px 0">＋ Nouveau traitement type</button>
+     <details><summary class="hint">Traitements de base (${base.length})</summary>${base.map(([k,p])=>`<div class="hint"><b>${esc(p.nom)}</b> : ${esc(jr(p))}</div>`).join('')}</details>
+     <h3>Produits</h3>
+     ${pm.map(([k,v])=>`<div class="lg-act"><div class="row" style="align-items:center"><span style="flex:1"><b>${esc(v.nom)}</b>${v.subst?' <span class="hint">– '+esc(v.subst)+'</span>':''}<br><span class="hint">${esc(v.voie||'')} · ${pxDelais(v)}${v.flacon?' · flacon '+fml(v.flacon)+' ml':''}</span></span><button type="button" class="btn2" data-pxedp="${k}">✏ Modifier</button></div></div>`).join('')}
+     <button type="button" class="btn" data-pxnew="prod" style="width:100%;margin:6px 0">＋ Nouveau produit</button>
+     <details><summary class="hint">Produits de base (${pb.length})</summary>${pb.map(([k,v])=>`<div class="hint"><b>${esc(v.nom)}</b> · ${esc(v.voie||'')} · ${pxDelais(v)}</div>`).join('')}</details>
+     <div class="hint" style="margin-top:10px">Flacons reçus : envoie la photo de l’ordonnance à Claude, il les entre.</div>`; return}
+  if(PXS.vue==='proto'){const J=pxJours(E.lignes);
+    $('#v-coll').innerHTML=top(E.k?'Modifier le traitement type':'Nouveau traitement type')+`
+     <label class="hint" for="px-nom">Maladie / nom du traitement</label><input id="px-nom" data-pxf="nom" value="${esc(E.nom)}" placeholder="ex. Boiterie, Pneumonie…" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
+     <div class="hint" style="margin-top:8px">Pour</div><div class="row">${Object.entries(PX_CIBLE).map(([c,t])=>`<button type="button" class="${E.cible===c?'btn':'btn2'}" data-pxcib="${c}" style="flex:1">${t}</button>`).join('')}</div>
+     <h3>Produits</h3><div class="hint">Dose par animal et nombre de jours pour chaque produit (un produit peut durer moins longtemps que l’autre).</div>
+     ${E.lignes.map((l,i)=>`<div class="lg-act"><select data-pxl="${i}|0" style="width:100%">${pxProdOpts(l[0])}</select><div class="row" style="align-items:center;margin-top:4px"><input data-pxl="${i}|1" inputmode="decimal" value="${esc(l[1])}" style="width:4.5em;font:inherit;padding:6px"> ml <span style="flex:1"></span><input data-pxl="${i}|2" inputmode="numeric" value="${esc(l[2])}" style="width:3.5em;font:inherit;padding:6px"> jour(s)<button type="button" class="btn2" data-pxlrm="${i}" aria-label="Enlever ce produit" style="padding:4px 10px">✕</button></div></div>`).join('')}
+     <button type="button" class="btn2" data-pxladd="1" style="width:100%">＋ Ajouter un produit</button>
+     <div class="hint" id="px-res" style="margin-top:6px">${J.length?J.map((j,i)=>'J'+(i+1)+' : '+(j.map(([k,ml])=>pNom(k)+' '+fml(ml)+' ml').join(' + ')||'rien')).join('<br>'):'Choisis au moins un produit, une dose et un nombre de jours.'}</div>
+     <div class="row" style="margin-top:10px"><button type="button" class="btn2 b-retour" data-pxann="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-pxokt="1" style="flex:1">Enregistrer</button></div>
+     ${E.k?`<button type="button" class="btn2" data-pxoff="proto" style="width:100%;margin-top:14px">${PXS.ask==='off'?'Confirmer : retirer de la liste':'Retirer de la liste'}</button><div class="hint">Les traitements déjà faits gardent leur nom dans le registre.</div>`:''}
+     <div id="px-st" class="state"></div>`; return}
+  if(PXS.vue==='prod'){
+    $('#v-coll').innerHTML=top(E.k?'Modifier le produit':'Nouveau produit')+`
+     <label class="hint" for="px-pn">Nom du produit</label><input id="px-pn" data-pxf="nom" value="${esc(E.nom)}" placeholder="ex. Centraureo" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
+     <label class="hint" for="px-ps">Substance / rôle</label><input id="px-ps" data-pxf="subst" value="${esc(E.subst)}" placeholder="ex. antibiotique, anti-inflammatoire…" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
+     <div class="hint" style="margin-top:8px">Voie</div><div class="row" style="flex-wrap:wrap">${PX_VOIES.map(v=>`<button type="button" class="${E.voie===v?'btn':'btn2'}" data-pxvoie="${esc(v)}">${esc(v)}</button>`).join('')}</div>
+     <div class="row" style="align-items:center;margin-top:8px"><span style="flex:1">Attente lait</span>${E.interdit?'<b class="c-bad">interdit en lactation</b>':`<input data-pxf="lait" inputmode="decimal" value="${esc(E.lait)}" style="width:4.5em;font:inherit;padding:6px"> jours`}</div>
+     <label style="display:flex;align-items:center;gap:6px;margin-top:4px"><input type="checkbox" data-pxint="1"${E.interdit?' checked':''} style="width:22px;height:22px"> Interdit chez les brebis en lactation</label>
+     <div class="row" style="align-items:center;margin-top:8px"><span style="flex:1">Attente viande</span><input data-pxf="viande" inputmode="decimal" value="${esc(E.viande)}" style="width:4.5em;font:inherit;padding:6px"> jours</div>
+     <div class="row" style="align-items:center;margin-top:8px"><span style="flex:1">Taille du flacon</span><input data-pxf="flacon" inputmode="decimal" value="${esc(E.flacon)}" style="width:4.5em;font:inherit;padding:6px"> ml</div>
+     <label class="hint" for="px-pp" style="margin-top:8px">Posologie (comme sur l’ordonnance)</label><input id="px-pp" data-pxf="poso" value="${esc(E.poso)}" placeholder="ex. IM 1 ml / 10 kg, 3 jours" style="font:inherit;padding:8px;width:100%;box-sizing:border-box">
+     <div class="hint" style="margin-top:6px">Les délais d’attente sont ceux de l’ordonnance du vétérinaire. Vérifie-les bien : OviLink calcule les dates de traite et de vente avec.</div>
+     <div class="row" style="margin-top:10px"><button type="button" class="btn2 b-retour" data-pxann="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-pxokp="1" style="flex:1">Enregistrer</button></div>
+     ${E.k?`<button type="button" class="btn2" data-pxoff="prod" style="width:100%;margin-top:14px">${PXS.ask==='off'?'Confirmer : retirer de la liste':'Retirer de la liste'}</button><div class="hint">Les soins déjà faits avec ce produit gardent leurs délais.</div>`:''}
+     <div id="px-st" class="state"></div>`}}
+function pxErr(t){const s=$('#px-st'); if(s){s.textContent=t; s.className='state err'}}
+$('#v-coll').addEventListener('input',e=>{const t=e.target; if(!$('#v-coll').dataset.px||!PXS.ed) return;
+  if(t.dataset.pxf){PXS.ed[t.dataset.pxf]=t.value; return}
+  if(t.dataset.pxl){const [i,c]=t.dataset.pxl.split('|'); PXS.ed.lignes[+i][+c]=t.value;
+    if(t.tagName==='SELECT'){ if(!pxNum(PXS.ed.lignes[+i][1])) PXS.ed.lignes[+i][1]=String(mlDef(t.value)).replace('.',','); renderPx(); return}
+    const r=$('#px-res'), J=pxJours(PXS.ed.lignes); if(r) r.innerHTML=J.length?J.map((j,k)=>'J'+(k+1)+' : '+(j.map(([p,ml])=>pNom(p)+' '+fml(ml)+' ml').join(' + ')||'rien')).join('<br>'):'Choisis au moins un produit, une dose et un nombre de jours.'}});
+$('#v-coll').addEventListener('change',e=>{const t=e.target; if(!$('#v-coll').dataset.px||!PXS.ed) return;
+  if(t.dataset.pxint){PXS.ed.interdit=t.checked; renderPx()}});
+$('#v-coll').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b||!$('#v-coll').dataset.px) return; const E=PXS.ed;
+  if(b.dataset.pxx){ if(PXS.vue==='liste') coFermer(); else {PXS={vue:'liste',ed:null,ask:null}; renderPx()} return}
+  if(b.dataset.pxann){PXS={vue:'liste',ed:null,ask:null}; renderPx(); return}
+  if(b.dataset.pxnew==='proto'){PXS={vue:'proto',ask:null,ed:{k:'',nom:'',cible:'brebis',lignes:[['','','']]}}; renderPx(); return}
+  if(b.dataset.pxnew==='prod'){PXS={vue:'prod',ask:null,ed:{k:'',nom:'',subst:'',voie:'IM',lait:'',interdit:false,viande:'',flacon:'',poso:''}}; renderPx(); return}
+  if(b.dataset.pxedt){const k=b.dataset.pxedt, p=PHX.proto[k]; PXS={vue:'proto',ask:null,ed:{k,nom:p.nom,cible:p.cible,lignes:(p.lignes||[]).map(l=>[l[0],String(l[1]).replace('.',','),String(l[2])])}}; renderPx(); return}
+  if(b.dataset.pxedp){const k=b.dataset.pxedp, v=PHX.prod[k]; PXS={vue:'prod',ask:null,ed:{k,nom:v.nom,subst:v.subst||'',voie:v.voie||'',lait:v.lait==null?'':fml(v.lait),interdit:v.lait==null,viande:fml(v.viande||0),flacon:v.flacon?fml(v.flacon):'',poso:v.poso||''}}; renderPx(); return}
+  if(b.dataset.pxcib){E.cible=b.dataset.pxcib; renderPx(); return}
+  if(b.dataset.pxvoie){E.voie=b.dataset.pxvoie; renderPx(); return}
+  if(b.dataset.pxladd){E.lignes.push(['','',E.lignes.length?E.lignes[E.lignes.length-1][2]:'']); renderPx(); return}
+  if(b.dataset.pxlrm){E.lignes.splice(+b.dataset.pxlrm,1); if(!E.lignes.length) E.lignes.push(['','','']); renderPx(); return}
+  if(b.dataset.pxoff){ if(PXS.ask!=='off'){PXS.ask='off'; clearTimeout(window._pxT); window._pxT=setTimeout(()=>{if(PXS.ask==='off'){PXS.ask=null; renderPx()}},5000); renderPx(); return}
+    clearTimeout(window._pxT); const L=b.dataset.pxoff==='proto'?PHX.proto:PHX.prod; L[E.k]={...L[E.k],off:1,s:0}; savePHX(); toast('« '+L[E.k].nom+' » retiré de la liste'); PXS={vue:'liste',ed:null,ask:null}; renderPx(); return}
+  if(b.dataset.pxokt){const nom=String(E.nom||'').trim(), lignes=E.lignes.filter(l=>l[0]&&pxNum(l[1])>0&&(+l[2]||0)>0).map(l=>[l[0],pxNum(l[1]),Math.round(+l[2])]);
+    if(!nom){pxErr('Donne un nom (la maladie).'); return} if(!lignes.length){pxErr('Il faut au moins un produit avec une dose et un nombre de jours.'); return}
+    if(E.lignes.some(l=>(l[0]||pxNum(l[1]))&&!(l[0]&&pxNum(l[1])>0&&(+l[2]||0)>0))){pxErr('Une ligne de produit est incomplète (produit, dose ou jours).'); return}
+    const k=E.k||pxId(); PHX.proto[k]={nom,cible:E.cible,lignes,jours:pxJours(lignes),cree:(PHX.proto[k]||{}).cree||auj(),s:0}; savePHX(); toast('Traitement type « '+nom+' » enregistré'); PXS={vue:'liste',ed:null,ask:null}; renderPx(); return}
+  if(b.dataset.pxokp){const nom=String(E.nom||'').trim(), lait=E.interdit?null:pxNum(E.lait), viande=pxNum(E.viande), fl=pxNum(E.flacon);
+    if(!nom){pxErr('Donne le nom du produit.'); return}
+    if(Object.entries(PH().prod).some(([k,v])=>k!==E.k&&!v.off&&v.nom.toLowerCase()===nom.toLowerCase())){pxErr('« '+nom+' » existe déjà dans les produits.'); return}
+    if(!E.interdit&&lait==null){pxErr('Indique l’attente lait en jours (0 si aucune), ou coche « interdit ».'); return}
+    if(viande==null){pxErr('Indique l’attente viande en jours (0 si aucune).'); return}
+    const k=E.k||pxId(); PHX.prod[k]={nom,subst:String(E.subst||'').trim(),voie:E.voie||'',lait,viande,flacon:fl||0,poso:String(E.poso||'').trim(),cree:(PHX.prod[k]||{}).cree||auj(),s:0}; savePHX(); toast('Produit « '+nom+' » enregistré'); PXS={vue:'liste',ed:null,ask:null}; renderPx(); return}});
+// ---- traitement du jour (sur la carte de l'animal bipé) : motif libre, produits, enregistré fait aujourd'hui
+function libHtml(a){ if(!LIB||LIB.a!==a) return `<button type="button" class="btn2" data-libgo="${a}" style="width:100%;margin-top:6px">＋ Traitement du jour (autre maladie)</button>`;
+  return `<div style="border:2px solid var(--warn);border-radius:12px;padding:8px;margin-top:8px"><b>Traitement du jour · ${a}</b><div class="hint">Fait aujourd’hui. Les délais d’attente sont calculés comme pour les autres traitements.</div>
+   <input data-libm="1" value="${esc(LIB.motif)}" placeholder="Motif (ex. boiterie, toux…)" style="font:inherit;padding:8px;width:100%;box-sizing:border-box;margin-top:6px">
+   ${LIB.l.map((l,i)=>`<div class="row" style="align-items:center;margin-top:4px"><select data-libk="${i}" style="flex:1">${pxProdOpts(l[0])}</select><input data-libml="${i}" inputmode="decimal" value="${esc(l[1])}" style="width:4.5em;font:inherit;padding:6px"> ml${LIB.l.length>1?`<button type="button" class="btn2" data-librm="${i}" aria-label="Enlever" style="padding:4px 10px">✕</button>`:''}</div>`).join('')}
+   <button type="button" class="btn2" data-libadd="1" style="width:100%;margin-top:4px">＋ Un autre produit</button>
+   <div class="row" style="margin-top:8px"><button type="button" class="btn2 b-retour" data-libx="1" style="flex:1">Annuler</button><button type="button" class="btn b-valid" data-libok="${a}" style="flex:1">✔ Fait aujourd’hui</button></div><div id="lib-st" class="state"></div></div>`}
+function libCible(a){const x=A()[a]; if(!x) return 'agneau'; if(jeuneCat(x)) return 'agneau'; return femelle(x)?'brebis':'belier'}
+$('#v-soins').addEventListener('input',e=>{const t=e.target; if(!LIB) return;
+  if(t.dataset.libm!=null){LIB.motif=t.value; return}
+  if(t.dataset.libml!=null){LIB.l[+t.dataset.libml][1]=t.value; return}
+  if(t.dataset.libk!=null){const i=+t.dataset.libk; LIB.l[i][0]=t.value; if(!pxNum(LIB.l[i][1])) LIB.l[i][1]=String(mlDef(t.value)).replace('.',','); renderSoins()}});
+$('#v-soins').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+  if(b.id==='s-phx'){pxOuvrir(); return}
+  if(b.id==='s-sent'){let ch=0; ['prod','proto'].forEach(g=>Object.values(PHX[g]).forEach(v=>{if(!v.s){v.s=1; ch=1}})); if(ch) savePHX(); return}
+  if(b.dataset.libgo){LIB={a:b.dataset.libgo,motif:'',l:[['','']]}; renderSoins(); return}
+  if(b.dataset.libx){LIB=null; renderSoins(); return}
+  if(b.dataset.libadd){LIB.l.push(['','']); renderSoins(); return}
+  if(b.dataset.librm){LIB.l.splice(+b.dataset.librm,1); renderSoins(); return}
+  if(b.dataset.libok){const a=b.dataset.libok, motif=String(LIB.motif||'').trim(), prod=LIB.l.filter(l=>l[0]&&pxNum(l[1])>0).map(l=>[l[0],pxNum(l[1])]);
+    const err=t=>{const s=$('#lib-st'); if(s){s.textContent=t; s.className='state err'}};
+    if(!motif){err('Écris le motif (la maladie).'); return} if(!prod.length){err('Choisis au moins un produit et sa dose.'); return}
+    if(LIB.l.some(l=>(l[0]||pxNum(l[1]))&&!(l[0]&&pxNum(l[1])>0))){err('Une ligne est incomplète (produit ou dose).'); return}
+    const t={id:a+'-libre-'+Date.now(),a,p:'libre',motif,cible:libCible(a),debut:auj(),doses:[],jours:[prod.map(x=>[...x])]};
+    flInit(); const fl={}; prod.forEach(([k])=>{if(FL.cur[k]) fl[k]=FL.cur[k]}); const n=new Date();
+    t.doses.push({d:isoJ(n)+'T'+pad2(n.getHours())+':'+pad2(n.getMinutes()),prod,par:LS.get('cb_spar',''),fl}); SO.T.push(t); saveSO(); flApresDose(prod);
+    LIB=null; bip(); renderSoins(); render(); toast(motif+' : enregistré pour aujourd’hui'); return}});
+// liste du mode de bipage + bouton des réglages (appelé par renderSoins)
+let _sModeBase=null;
+function phxMaj(){const s=$('#s-mode'); if(s){ if(_sModeBase==null) _sModeBase=s.innerHTML; const v=s.value;
+    const add=Object.entries(PHX.proto).filter(([k,p])=>!p.off).map(([k,p])=>`<option value="${k}|">Nouveaux traitements : ${esc(p.nom)}</option>`).join('');
+    if(s.dataset.px!==add){s.innerHTML=_sModeBase+add; s.dataset.px=add; s.value=v; if(s.value!==v) s.value=''}}
+  if(!$('#s-phx')&&$('#s-ordo')){const d=$('#s-ordo').closest('details'); d.insertAdjacentHTML('beforebegin','<button id="s-phx" class="btn2" type="button" style="width:100%;margin:8px 0">⚙ Traitements types et produits</button>')}}
+function phxTexte(){const L=[]; Object.values(PHX.prod).filter(v=>!v.s).forEach(v=>L.push('Produit'+(v.off?' retiré':'')+' : '+v.nom+(v.subst?' ('+v.subst+')':'')+' · '+(v.voie||'')+' · lait '+(v.lait==null?'interdit':v.lait+' j')+' · viande '+(v.viande||0)+' j'+(v.flacon?' · flacon '+v.flacon+' ml':'')+(v.poso?' · '+v.poso:'')));
+  Object.values(PHX.proto).filter(p=>!p.s).forEach(p=>L.push('Traitement type'+(p.off?' retiré':'')+' : '+p.nom+' ('+(PX_CIBLE[p.cible]||'')+') · '+p.jours.map((j,i)=>'J'+(i+1)+' '+j.map(([k,ml])=>pNom(k)+' '+ml+' ml').join(' + ')).join(' · ')));
+  return L.length?'\n\nRéglages ajoutés par Jack :\n'+L.join('\n'):''}
 </script>
 </body>
 </html>
