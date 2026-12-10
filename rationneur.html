@@ -2223,11 +2223,13 @@ function stkEtat(c){
 }
 function stockResume(){ return STK.c.map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
 function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
-  const L = STK.c.map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart && e.niv!=="ok");
+  // Jack 10/12 09 h 50 : une ligne permanente sur l'écran de chargement (stock et date de commande), en rouge/orange quand il faut commander
+  const L = STK.c.map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart);
   el.hidden = !L.length; if(!L.length) return;
-  const rouge = L.some(([c,e])=>e.niv==="rouge");
-  el.style.borderColor = rouge ? "var(--red)" : "var(--straw)"; el.style.background = rouge ? "var(--crit-bg)" : "var(--warn-bg)";
-  $("stockAlertTxt").innerHTML = L.map(([c,e])=>`<b style="color:${e.niv==="rouge"?"var(--red)":"var(--warn)"}">${e.niv==="rouge"?"⚠ Commander":"Bientôt commander"} l’${esc(c.nom.toLowerCase())}</b><br><span class="note">reste ≈ ${stkT(e.stock)} · ${e.cmd<=dayKey()?"date limite dépassée ("+stkJ(e.cmd)+")":"au plus tard le "+stkJ(e.cmd)} · vide vers le ${stkJ(e.vide)}</span>`).join("<br>");
+  const rouge = L.some(([c,e])=>e.niv==="rouge"), orange = L.some(([c,e])=>e.niv==="orange");
+  el.style.borderColor = rouge ? "var(--red)" : orange ? "var(--straw)" : "var(--line)"; el.style.background = rouge ? "var(--crit-bg)" : orange ? "var(--warn-bg)" : "var(--surface)";
+  const col = n => n==="rouge" ? "var(--red)" : n==="orange" ? "var(--warn)" : "var(--ink)";
+  $("stockAlertTxt").innerHTML = `<span class="eyebrow">Stock d’aliments</span>` + L.map(([c,e])=>`<br><span style="color:${col(e.niv)}"><b>${esc(c.nom.replace(/^Aliment\s*/,""))}</b> : ≈ ${stkT(e.stock)}${e.cmd?` · ${e.niv==="rouge"?"⚠ ":""}commander ${e.cmd<dayKey()?"(date dépassée) ":""}le ${stkJ(e.cmd)}`:""}</span>`).join("");
 }
 function renderStock(){
   const today = dayKey();
