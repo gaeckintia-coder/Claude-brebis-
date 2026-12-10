@@ -1323,13 +1323,13 @@ $('#t-ref').onclick=()=>{const st=$('#t-mst'); if(!sel.size){st.textContent='Coc
    elles mangent 90 % d'une adulte au 1er octobre, +1 % par mois, jusqu'à 100 %. */
 function un_an(x){ const b=bascule(), y=+b.slice(0,4), ne=isoNe(x.ne); return ne ? (ne>=(y-1)+'-10-01' && ne<b) : /Antenaise/i.test(x.cat||'') }
 function facteurJeune(){ const b=new Date(bascule()+'T12:00:00'), n=new Date(auj()+'T12:00:00'); const mois=(n.getFullYear()-b.getFullYear())*12+(n.getMonth()-b.getMonth()); return Math.min(1, 0.9+0.01*Math.max(0,mois)) }
-function keenanMaj(){ if(!DB) return; const o={beliers:0,pleines:0,antenaises:0,agnelees:0,traite:0,jours:[],agn:[],trf:[],jeuneF:facteurJeune(),sansBat:{}}, a=auj();
+function keenanMaj(){ if(!DB) return; const o={beliers:0,pleines:0,antenaises:0,agnelees:0,agnSalle:0,traite:0,jours:[],agn:[],trf:[],jeuneF:facteurJeune(),sansBat:{}}, a=auj();
   // Jack 01/12 : un lot sans bâtiment est compté comme en bergerie (sansBat : pour information dans KEENAN)
   Object.entries(A()).forEach(([k,x])=>{ if(!pres(x)||jeuneCat(x)) return; const bt=batOf(lotOf(k)||''); if(bt&&bt!=='Bergerie') return; if(!bt){const l=lotOf(k)||'Sans lot'; o.sansBat[l]=(o.sansBat[l]||0)+1}   // Jack 01/12 : compté selon l'état ; seuls les lots dehors ou en vieille bergerie sont exclus
     if(!femelle(x)){o.beliers++; return}
     const f=un_an(x)?o.jeuneF:1;
     if(traiteFaite(k)&&!tarie(k)){o.traite++; o.trf.push(f); return}
-    const m=typeof mbDe==='function'?mbDe(k):null; if(m&&!tarie(k)){const j=Math.max(0,Math.round((new Date(a+'T12:00:00')-new Date(m.d+'T12:00:00'))/864e5)); o.agnelees++; o.jours.push(j); o.agn.push([j,f]); return}
+    const m=typeof mbDe==='function'?mbDe(k):null; if(m&&!tarie(k)){const j=Math.max(0,Math.round((new Date(a+'T12:00:00')-new Date(m.d+'T12:00:00'))/864e5)); o.agnelees++; if(!/plein/i.test(lotOf(k)||'')) o.agnSalle++; o.jours.push(j); o.agn.push([j,f]); return}
     if(un_an(x)) o.antenaises++; else o.pleines++});
   o.jours.sort((x,y)=>x-y); o.agn.sort((x,y)=>x[0]-y[0]||x[1]-y[1]); o.trf.sort(); const nv=JSON.stringify(o); if(nv===keenanMaj.der) return; keenanMaj.der=nv; o.t=Date.now(); LS.set('cb_keenan',o)}
 function knOpen(){ keenanMaj(); let w=$('#kn-wrap');

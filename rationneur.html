@@ -1544,7 +1544,9 @@ document.getElementById("v-base").addEventListener("click",e=>{ if(e.target.clos
    Salle : aliment par passage (agnelées 1, traite 2), réduit tout seul pour ne pas dépasser 1 kg d'aliment par brebis. */
 const RMAP={enrb:"Enrubannée foin",luz:"Luzerne",reg:"Enrubannée regain",a17:"Aliment 17",a26:"Aliment 26"};
 function salleKg(c,l){ const R=c.ration||{}, pas=(+l.traite||0)*2, q=+R.salleQ||0; if(!(pas>0)||!(q>0)) return 0;
-  return Math.max(0, Math.min(pas*q, 1 - cf(l)*(+R.aliPart||0))); }
+  // Jack 10/12 : les agnelées encore avec les pleines (lot « …pleines… » dans OviLink) ne passent pas en salle → moyenne du lot × part de celles qui y passent
+  const f = (l.salleF!=null && l.salleF>=0 && l.salleF<=1) ? +l.salleF : 1;
+  return f * Math.max(0, Math.min(pas*q, 1 - cf(l)*(+R.aliPart||0))); }
 function rationSync(){ if(!(cfg.ration&&cfg.ration.on)) return false; const C=bCalcul(); cfg.base=1;
   C.L.forEach(l=>{ const nom=RMAP[l.id], T=BT[l.id]; let a=cfg.aliments.find(x=>x.nom===nom);
     if(!a){ a={nom,bassine:0,lieu:"melange",actif:true,condiment:false,unite:"kg"}; const i=cfg.aliments.findIndex(x=>x.lieu==="traite"||x.condiment); if(i<0) cfg.aliments.push(a); else cfg.aliments.splice(i,0,a); }
@@ -2110,6 +2112,7 @@ function oviSync(noStore){
     const n = Math.max(0, +o[k]||0); if(l.effectif!==n){ l.effectif = n; ch = true; }
     const R = cfg.ration && cfg.ration.on;
     if(k==="agnelees"){
+      const sf = (o.agnSalle!=null && n>0) ? Math.round(Math.min(n, +o.agnSalle||0)/n*1000)/1000 : null; if(l.salleF!==sf){ l.salleF = sf; ch = true; }
       const ca = +l.coef||0; let v = null;
       if(R && Array.isArray(o.agn)){ // mode Ration : montée de la pleine (1) à la traite en MONTEE_J jours (14 depuis le 27/11, avant 20), brebis de 1 an à leur %
         v = o.agn.length ? Math.round(o.agn.reduce((s,[d,f])=>s + (cp + (ca-cp)*Math.min(1, Math.max(0,+d||0)/MONTEE_J))*(+f||1), 0)/o.agn.length*1000)/1000 : null;
