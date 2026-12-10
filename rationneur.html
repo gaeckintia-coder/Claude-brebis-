@@ -2170,7 +2170,7 @@ render(); oviNote();
 /* ---------- Stock d'aliments (Jack 10/12/2026) ----------
    Indicatif : cellule 1 = aliment 26 (mélange + salle de traite), cellule 2 = aliment 17, 5 t chacune.
    Stock = ce qu'il restait (à l'œil) + livraisons − ce que KEENAN a chargé depuis (journal).
-   Consommation par jour = la plus forte entre la ration du jour (KEENAN) et la moyenne des 7 derniers jours chargés.
+   Consommation par jour = la ration prévue du jour (Jack 10/12 : le prévu, pas le chargé), avec la montée des agnelées ; stock = départ + livraisons − prévu des chargements enregistrés.
    Commande : 4 jours ouvrés avant que la cellule soit vide, sans week-ends, fériés français ni fériés de l'usine (Diva Pentsuak, Tolosa, Gipuzkoa). */
 const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2,nom:"Aliment 17",re:"(^|\\D)17(\\D|$)",cap:5000}],
   // point de départ : facture Diva Pentsuak du 18/11/2026 (Jack 10/12 : ligne 1 = 17). 17 : 5 t = cellule vide avant. 26 : ce qui restait n'est pas connu → compté 0 (prudent), à recaler à la prochaine livraison.
@@ -2199,7 +2199,7 @@ const stkT = kg => kg>=1000 ? nf(kg/1000,1)+" t" : nf(kg)+" kg";
 const stkJ = s => sDate(s).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"numeric"});
 // kg pris dans la cellule par un chargement du journal (mélange + salle de traite)
 function stkCharge(c, e){ const re = stkRe(c); let kg = 0;
-  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +a.kg||0; });
+  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +(a.prevu ?? a.kg)||0; });   // Jack 10/12 12 h 36 : le prévu (la pesée au chargeur n'est pas forcément juste)
   (e.traite||[]).forEach(a=>{ if(re.test(a.nom)) kg += +a.kg||0; });
   return kg; }
 // Jack 10/12 12 h 31 : la date tient compte de la montée des brebis déjà agnelées vers la ration traite (pas des agnelages à venir : l'écho n'est pas assez juste)
@@ -2220,17 +2220,17 @@ function stkEtat(c){
   const prevu = stkKg(r, re);
   const today = dayKey(); let kg7 = 0, j7 = 0;
   Object.keys(journal).filter(k=>k<=today && k>sPlus(today,-8)).forEach(k=>{ const L = journal[k]||[]; if(!L.length) return; kg7 += L.reduce((s,e)=>s+stkCharge(c,e),0); j7 += Math.max(...L.map(e=>+e.jours||1)); });
-  const moy = j7>=3 ? kg7/j7 : 0, parJour = Math.max(prevu, moy);
+  const moy = j7>=3 ? kg7/j7 : 0, parJour = prevu;
   if(ai<0) return {M, depart:false, prevu, moy, parJour};
   const A = M[ai]; let stock = (+A.avant||0) + (+A.kg||0), conso = 0;
   M.slice(ai+1).forEach(m=>{ stock += +m.kg||0; });
   Object.keys(journal).filter(k=>k>=A.d).forEach(k=>(journal[k]||[]).forEach(e=>{ if(k===A.d && (e.heure||"")<=A.h) return; conso += stkCharge(c,e); }));
   // jours sans chargement enregistré (entre le départ et hier) : comptés à la consommation moyenne, pour ne pas surestimer le stock
   let trous = 0; for(let k = A.d; k < today; k = sPlus(k,1)){ if(!(journal[k]||[]).length && !(k===A.d)) trous++; }
-  conso += trous*(moy||prevu);
+  conso += trous*prevu;
   stock = Math.max(0, stock - conso);
   // jour par jour : ration du jour qui monte avec les agnelées (14 jours), × l'écart réel des 7 derniers jours s'il charge plus que prévu
-  const P = stkProj(re) || [prevu], k = prevu>0 && moy>prevu ? moy/prevu : 1, parJ = t => P[Math.min(t,P.length-1)]*k;
+  const P = stkProj(re) || [prevu], k = 1, parJ = t => P[Math.min(t,P.length-1)]*k;
   let jours = Infinity; if(parJour>0){ let s = stock, t = 0; while(t<1000){ const q = parJ(t)||parJour; if(s<=q){ jours = t + s/q; break; } s -= q; t++; } }
   const dans14 = parJ(P.length-1);
   let vide = null, cmd = null, niv = "ok";
