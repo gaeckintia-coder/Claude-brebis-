@@ -2202,12 +2202,22 @@ function stkCharge(c, e){ const re = stkRe(c); let kg = 0;
   (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +a.kg||0; });
   (e.traite||[]).forEach(a=>{ if(re.test(a.nom)) kg += +a.kg||0; });
   return kg; }
+// Jack 10/12 12 h 31 : la date tient compte de la montée des brebis déjà agnelées vers la ration traite (pas des agnelages à venir : l'écho n'est pas assez juste)
+const stkKg = (r, re) => r.mix.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0)/Math.max(1,r.jours) + r.tra.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0);
+function stkProj(re){ let o = null; try{ o = JSON.parse(localStorage.getItem("cb_keenan")||"null"); }catch(e){}
+  const l = cfg.lots.find(x=>KN_CAT(x)==="agnelees"); if(!o || !l || l.auto===false || !(+l.effectif>0)) return null;
+  const R = cfg.ration && cfg.ration.on, M = R ? MONTEE_J : 10, cp = +((cfg.lots.find(x=>KN_CAT(x)==="pleines")||{}).coef ?? 0.75), ca = +l.coef||0;
+  const L = R && Array.isArray(o.agn) ? o.agn : (Array.isArray(o.jours) ? o.jours.map(d=>[d,1]) : []); if(!L.length) return null;
+  const garde = l.coefAuto, out = [];
+  try{ for(let t=0; t<=M; t++){ l.coefAuto = Math.round(L.reduce((s,[d,f])=>s + (cp + (ca-cp)*Math.min(1, Math.max(0,(+d||0)+t)/M))*(R?(+f||1):1), 0)/L.length*1000)/1000; out.push(stkKg(compute(cfg), re)); } }
+  finally{ l.coefAuto = garde; }
+  return out; }
 function stkEtat(c){
   const M = STK.mv.filter(m=>m.c===c.id).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
   const ai = M.map(m=>m.avant!=null).lastIndexOf(true);
   // consommation par jour : ration du jour et moyenne des 7 derniers jours chargés
   const r = compute(cfg), re = stkRe(c);
-  const prevu = r.mix.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0)/Math.max(1,r.jours) + r.tra.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0);
+  const prevu = stkKg(r, re);
   const today = dayKey(); let kg7 = 0, j7 = 0;
   Object.keys(journal).filter(k=>k<=today && k>sPlus(today,-8)).forEach(k=>{ const L = journal[k]||[]; if(!L.length) return; kg7 += L.reduce((s,e)=>s+stkCharge(c,e),0); j7 += Math.max(...L.map(e=>+e.jours||1)); });
   const moy = j7>=3 ? kg7/j7 : 0, parJour = Math.max(prevu, moy);
@@ -2219,11 +2229,14 @@ function stkEtat(c){
   let trous = 0; for(let k = A.d; k < today; k = sPlus(k,1)){ if(!(journal[k]||[]).length && !(k===A.d)) trous++; }
   conso += trous*(moy||prevu);
   stock = Math.max(0, stock - conso);
-  const jours = parJour>0 ? stock/parJour : Infinity;
+  // jour par jour : ration du jour qui monte avec les agnelées (14 jours), × l'écart réel des 7 derniers jours s'il charge plus que prévu
+  const P = stkProj(re) || [prevu], k = prevu>0 && moy>prevu ? moy/prevu : 1, parJ = t => P[Math.min(t,P.length-1)]*k;
+  let jours = Infinity; if(parJour>0){ let s = stock, t = 0; while(t<1000){ const q = parJ(t)||parJour; if(s<=q){ jours = t + s/q; break; } s -= q; t++; } }
+  const dans14 = parJ(P.length-1);
   let vide = null, cmd = null, niv = "ok";
   if(isFinite(jours)){ vide = sPlus(today, Math.floor(jours)); let d = vide, n = 0; while(n<STK_DELAI){ d = sPlus(d,-1); if(ouvre(d)) n++; } cmd = d;
     if(cmd<=today) niv = "rouge"; else { let x = today, o = 0; while(x<cmd){ x = sPlus(x,1); if(ouvre(x)) o++; } if(o<=2) niv = "orange"; } }
-  return {M, depart:true, A, stock, conso, trous, prevu, moy, parJour, jours, vide, cmd, niv};
+  return {M, depart:true, A, stock, conso, trous, dans14, prevu, moy, parJour, jours, vide, cmd, niv};
 }
 function stockResume(){ return stkOrdre().map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
 function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
@@ -2241,7 +2254,7 @@ function renderStock(){
     let h = `<section class="panel"><h2>${esc(c.nom)}</h2>`;
     if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
     else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
-      <p class="note">${isFinite(e.jours)?`≈ ${nf(e.parJour)} kg par jour · vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
+      <p class="note">${isFinite(e.jours)?`≈ ${nf(e.parJour)} kg par jour${e.dans14>e.parJour*1.03?` (≈ ${nf(e.dans14)} dans 2 semaines, montée des agnelées)`:""} · vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
     if(F) h += `<div class="panel" style="border-color:var(--straw)"><label class="f">Date <input type="date" id="stkD" value="${today}" max="${today}"></label>
       <label class="f">Livré (kg) <input id="stkKg" inputmode="decimal" placeholder="ex. 5000"></label>
       <label class="f">Il restait avant la livraison (kg, à l’œil)${e.depart?" — facultatif : sert à recaler le stock":""} <input id="stkAv" inputmode="decimal" placeholder="${e.depart?"laisser vide si tu ne sais pas":"ex. 500"}"></label>
