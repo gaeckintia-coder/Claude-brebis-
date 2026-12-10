@@ -289,6 +289,7 @@ select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:
   </section>
   <div class="alert" id="capAlert" hidden></div>
   <div class="alert" id="aliAlert" hidden></div>
+  <button class="repbtn" data-go="stock" id="stockAlert" hidden style="border-color:var(--red);background:var(--crit-bg)"><span id="stockAlertTxt">–</span><b aria-hidden="true">›</b></button>
   <button class="repbtn" data-go="jour" id="jourResume" hidden><span><span class="eyebrow">Pâture aujourd'hui</span><br><span id="jourTxt">–</span></span><b aria-hidden="true">›</b></button>
 
   <section class="panel" aria-label="Réglages du jour">
@@ -416,10 +417,16 @@ select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:
     <button class="mcard" data-go="eau"><b>Mélangeuse, eau et journée</b><span id="m-eau">Capacité, débit du robinet, heure de début de journée</span></button>
     <button class="mcard" data-go="reperes"><b>Bilan nutritionnel</b><span>Énergie (UFL), PDI, ingestion et protéines par lot, avec conseil de concentré</span></button>
     <button class="mcard" data-go="bilan"><b>Bilan de saison</b><span id="m-bilan">Quantités chargées par aliment sur la saison</span></button>
+    <button class="mcard" data-go="stock"><b>Stock d’aliments</b><span id="m-stock">Cellules 26 et 17, date de commande</span></button>
   </div>
 </div>
 
 <!-- BILAN DE SAISON -->
+<div class="wrap view" id="v-stock" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Stock d’aliments</h1></div>
+  <div class="list" id="stockBody"></div>
+</div>
+
 <div class="wrap view" id="v-bilan" hidden>
   <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Bilan de saison</h1></div>
   <section class="panel">
@@ -1005,6 +1012,7 @@ function chgMaj(r,L){ const N=snapNow(r,L), R=SNAP_REF, el=$("chgLine"); store("
     + (Math.abs(L.totalAdj)>=1? `<br><span class="note">Prévu ${nf(N.total)} kg${L.totalAdj>0?" + ":" − "}${nf(Math.abs(Math.round(L.totalAdj)))} kg de corrections de pesée aujourd’hui = ${nf(Math.round(L.totalAct))} kg</span>` : ""); }
 function render(){
   const r = compute(cfg);
+  try{ stockAlerte(r); }catch(e){}
   $("today").textContent = "Chargement du " + workDate().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
   renderJourResume(r);
   $("lotline").textContent = nf(r.brebis)+" brebis · "+nf(r.parts,1)+" parts"+(r.pat.parts>0?" (pâture −"+nf(r.pat.parts,1)+")":"")+(baseOf(cfg)===1?"":" · ration base 86 % MS")+" — modifier les lots";
@@ -1620,7 +1628,7 @@ document.getElementById("rationHist").addEventListener("click",e=>{ const b=e.ta
     BB = Object.assign(clone(BB0), clone(x.snap)); BRAW={}; baseMaj(); window.scrollTo(0,0); $("status").textContent="Ration reprise : ajuste-la aux fourrages de l'année"; } });
 
 /* ---------- Navigation : une seule fenêtre ouverte ---------- */
-const parent = {base:"main", jour:"main", menu:"main", lots:"menu", alims:"menu", alim:"alims", eau:"menu", bilan:"menu", reperes:"main", pesee:"main", refus:"main"};
+const parent = {base:"main", jour:"main", menu:"main", lots:"menu", alims:"menu", alim:"alims", eau:"menu", bilan:"menu", reperes:"main", pesee:"main", refus:"main", stock:"menu"};
 let current = "main", mainScroll = 0;
 /* Bouton retour du téléphone : chaque fenêtre ouverte ajoute une étape à l'historique,
    pour que le geste « retour » ferme la fenêtre au lieu de quitter l'appli. */
@@ -1656,6 +1664,7 @@ function open(v){
   if(v==="reperes"){ parent.reperes = current==="menu" ? "menu" : "main"; render(); renderNutri(); }
   if(v==="bilan"){ parent.bilan = current==="main" ? "main" : "menu"; seasonOffset = 0; renderBilan(); }
   if(v==="menu") renderMenu();
+  if(v==="stock"){ parent.stock = current==="main" ? "main" : "menu"; STK_F=null; renderStock(); }
   if(v==="base") renderMelBase();
   if(v==="refus"){ parent.refus = current==="reperes" ? "reperes" : "main"; show(v); renderRefus(); return; }
   show(v);
@@ -1668,6 +1677,7 @@ function renderMenu(){
   $("m-lots").textContent = `${nf(r.brebis)} brebis · ${nf(r.parts,1)} parts`;
   const n = cfg.aliments.filter(a=>a.actif && a.sec>0).length;
   $("m-alims").textContent = `${n} aliment${n>1?"s":""} utilisé${n>1?"s":""} · protéines ${nf(r.mat,1)} %`;
+  try{ $("m-stock").textContent = stockResume(); }catch(e){}
   $("m-eau").textContent = `${+cfg.capacite>0 ? "Capacité "+nf(cfg.capacite)+" kg" : "Capacité non réglée"} · ${nf(cfg.debit,1)} L/min · journée à ${cfg.bascule} h`;
 }
 
@@ -2153,6 +2163,98 @@ render(); oviNote();
     },()=>{});
   }catch(e){}
 })();
+
+/* ---------- Stock d'aliments (Jack 10/12/2026) ----------
+   Indicatif : cellule 1 = aliment 26 (mélange + salle de traite), cellule 2 = aliment 17, 5 t chacune.
+   Stock = ce qu'il restait (à l'œil) + livraisons − ce que KEENAN a chargé depuis (journal).
+   Consommation par jour = la plus forte entre la ration du jour (KEENAN) et la moyenne des 7 derniers jours chargés.
+   Commande : 4 jours ouvrés avant que la cellule soit vide, sans week-ends, fériés français ni fériés de l'usine (Diva Pentsuak, Tolosa, Gipuzkoa). */
+const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2,nom:"Aliment 17",re:"(^|\\D)17(\\D|$)",cap:5000}],
+  // point de départ : facture Diva Pentsuak du 18/11/2026 (Jack 10/12 : ligne 1 = 17). 17 : 5 t = cellule vide avant. 26 : ce qui restait n'est pas connu → compté 0 (prudent), à recaler à la prochaine livraison.
+  mv:[{id:"L20261118a",c:2,d:"2026-11-18",h:"00:00",kg:5000,avant:0,prix:386,fact:"18/11/2026"},{id:"L20261118b",c:1,d:"2026-11-18",h:"00:00",kg:2980,avant:0,prix:398,fact:"18/11/2026",estime:1}]};
+let STK = load("stock") || clone(STK_DEF), STK_F = null, STK_DEL = null;
+const stkSave = () => store("stock", STK);
+const STK_DELAI = 4;   // jours ouvrés (Jack : 3 minimum, 4 pour ne pas se louper)
+// Fériés de l'usine (Tolosa, Gipuzkoa) : Décret 90/2026 (BOPV 16/07/2026) + fêtes locales de Tolosa 2027 (BOG 01/10/2026). À compléter chaque année.
+const STK_FERIES_ES = ["2026-12-08","2026-12-25","2027-01-01","2027-01-06","2027-03-25","2027-03-26","2027-03-29","2027-05-01","2027-06-24","2027-07-31","2027-10-07","2027-10-12","2027-11-01","2027-12-06","2027-12-08","2027-12-25"];
+const STK_ES_FIN = "2027-12-31";
+const sIso = d => d.toLocaleDateString("fr-CA");
+const sDate = s => new Date(s+"T12:00:00");
+const sPlus = (s,n) => { const d = sDate(s); d.setDate(d.getDate()+n); return sIso(d); };
+function paques(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=((h+l-7*m+114)%31)+1; return `${y}-${String(mo).padStart(2,"0")}-${String(j).padStart(2,"0")}`; }
+function ferieFR(s){ const y=+s.slice(0,4), md=s.slice(5), P=paques(y);
+  return ["01-01","05-01","05-08","07-14","08-15","11-01","11-11","12-25"].includes(md) || [sPlus(P,1),sPlus(P,39),sPlus(P,50)].includes(s); }
+const ouvre = s => { const w = sDate(s).getDay(); return w!==0 && w!==6 && !ferieFR(s) && !STK_FERIES_ES.includes(s); };
+const stkRe = c => new RegExp(c.re);
+const stkT = kg => kg>=1000 ? nf(kg/1000,1)+" t" : nf(kg)+" kg";
+const stkJ = s => sDate(s).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"numeric"});
+// kg pris dans la cellule par un chargement du journal (mélange + salle de traite)
+function stkCharge(c, e){ const re = stkRe(c); let kg = 0;
+  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +a.kg||0; });
+  (e.traite||[]).forEach(a=>{ if(re.test(a.nom)) kg += +a.kg||0; });
+  return kg; }
+function stkEtat(c){
+  const M = STK.mv.filter(m=>m.c===c.id).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  const ai = M.map(m=>m.avant!=null).lastIndexOf(true);
+  // consommation par jour : ration du jour et moyenne des 7 derniers jours chargés
+  const r = compute(cfg), re = stkRe(c);
+  const prevu = r.mix.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0)/Math.max(1,r.jours) + r.tra.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0);
+  const today = dayKey(); let kg7 = 0, j7 = 0;
+  Object.keys(journal).filter(k=>k<=today && k>sPlus(today,-8)).forEach(k=>{ const L = journal[k]||[]; if(!L.length) return; kg7 += L.reduce((s,e)=>s+stkCharge(c,e),0); j7 += Math.max(...L.map(e=>+e.jours||1)); });
+  const moy = j7>=3 ? kg7/j7 : 0, parJour = Math.max(prevu, moy);
+  if(ai<0) return {M, depart:false, prevu, moy, parJour};
+  const A = M[ai]; let stock = (+A.avant||0) + (+A.kg||0), conso = 0;
+  M.slice(ai+1).forEach(m=>{ stock += +m.kg||0; });
+  Object.keys(journal).filter(k=>k>=A.d).forEach(k=>(journal[k]||[]).forEach(e=>{ if(k===A.d && (e.heure||"")<=A.h) return; conso += stkCharge(c,e); }));
+  // jours sans chargement enregistré (entre le départ et hier) : comptés à la consommation moyenne, pour ne pas surestimer le stock
+  let trous = 0; for(let k = A.d; k < today; k = sPlus(k,1)){ if(!(journal[k]||[]).length && !(k===A.d)) trous++; }
+  conso += trous*(moy||prevu);
+  stock = Math.max(0, stock - conso);
+  const jours = parJour>0 ? stock/parJour : Infinity;
+  let vide = null, cmd = null, niv = "ok";
+  if(isFinite(jours)){ vide = sPlus(today, Math.floor(jours)); let d = vide, n = 0; while(n<STK_DELAI){ d = sPlus(d,-1); if(ouvre(d)) n++; } cmd = d;
+    if(cmd<=today) niv = "rouge"; else { let x = today, o = 0; while(x<cmd){ x = sPlus(x,1); if(ouvre(x)) o++; } if(o<=2) niv = "orange"; } }
+  return {M, depart:true, A, stock, conso, trous, prevu, moy, parJour, jours, vide, cmd, niv};
+}
+function stockResume(){ return STK.c.map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
+function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
+  const L = STK.c.map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart && e.niv!=="ok");
+  el.hidden = !L.length; if(!L.length) return;
+  const rouge = L.some(([c,e])=>e.niv==="rouge");
+  el.style.borderColor = rouge ? "var(--red)" : "var(--straw)"; el.style.background = rouge ? "var(--crit-bg)" : "var(--warn-bg)";
+  $("stockAlertTxt").innerHTML = L.map(([c,e])=>`<b style="color:${e.niv==="rouge"?"var(--red)":"var(--warn)"}">${e.niv==="rouge"?"⚠ Commander":"Bientôt commander"} l’${esc(c.nom.toLowerCase())}</b><br><span class="note">reste ≈ ${stkT(e.stock)} · ${e.cmd<=dayKey()?"date limite dépassée ("+stkJ(e.cmd)+")":"au plus tard le "+stkJ(e.cmd)} · vide vers le ${stkJ(e.vide)}</span>`).join("<br>");
+}
+function renderStock(){
+  const today = dayKey();
+  $("stockBody").innerHTML = STK.c.map(c=>{ const e = stkEtat(c), F = STK_F===c.id, col = {rouge:"var(--red)",orange:"var(--warn)",ok:"var(--green)"}[e.niv||"ok"];
+    let h = `<section class="panel"><h2>Cellule ${c.id} · ${esc(c.nom)}</h2>`;
+    if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
+    else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
+      <p class="note">${isFinite(e.jours)?`Environ <b>${nf(e.jours,1)} jours</b> · vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
+    h += `<p class="note">Consommation : ${nf(e.parJour)} kg/jour (ration du jour ${nf(e.prevu)} kg${e.moy?", moyenne des 7 derniers jours "+nf(e.moy)+" kg":""})${e.depart?` · sorti depuis le point de départ : ${stkT(e.conso)}${e.trous?` (dont ${e.trous} jour${e.trous>1?"s":""} sans chargement enregistré, compté${e.trous>1?"s":""} à la moyenne)`:""}`:""}</p>`;
+    if(F) h += `<div class="panel" style="border-color:var(--straw)"><label class="f">Date <input type="date" id="stkD" value="${today}" max="${today}"></label>
+      <label class="f">Livré (kg) <input id="stkKg" inputmode="decimal" placeholder="ex. 5000"></label>
+      <label class="f">Il restait avant la livraison (kg, à l’œil)${e.depart?" — facultatif : sert à recaler le stock":""} <input id="stkAv" inputmode="decimal" placeholder="${e.depart?"laisser vide si tu ne sais pas":"ex. 500"}"></label>
+      <div class="note" id="stkErr" style="color:var(--red)"></div>
+      <div class="actions"><button class="btn btn-rust" data-stkx>Annuler</button><button class="btn btn-red" data-stkok="${c.id}">Enregistrer</button></div></div>`;
+    else h += `<button class="btn btn-green" data-stkadd="${c.id}">＋ Livraison</button>`;
+    const D = e.M.slice().reverse();
+    if(D.length) h += `<details><summary class="note">Livraisons (${D.length})</summary>${D.map((m,i)=>`<div class="row note" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${stkJ(m.d)} · ${stkT(+m.kg||0)}${m.estime?" · restait inconnu (compté 0)":m.avant!=null?" · restait "+stkT(+m.avant):""}${m.prix?" · "+nf(m.prix)+" €/t":""}</span>${i===0?`<button class="lotline" data-stkdel="${m.id}">${STK_DEL===m.id?"Confirmer : effacer":"Effacer (erreur)"}</button>`:""}</div>`).join("")}</details>`;
+    return h+`</section>`; }).join("") + `<p class="note">Indicatif. Jours non ouvrés : week-ends, fériés français, fériés de l’usine (Tolosa) connus jusqu’au ${STK_ES_FIN.split("-").reverse().join("/")}.${dayKey()>sPlus(STK_ES_FIN,-60)?" <b>Demander à Claude les fériés de l’année suivante.</b>":""}</p>`;
+}
+$("stockBody").addEventListener("click",e=>{ const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.stkadd){ STK_F = +b.dataset.stkadd; renderStock(); return; }
+  if(b.hasAttribute("data-stkx")){ STK_F = null; renderStock(); return; }
+  if(b.dataset.stkdel){ const id = b.dataset.stkdel; if(STK_DEL!==id){ STK_DEL = id; setTimeout(()=>{ if(STK_DEL===id){ STK_DEL = null; renderStock(); } },5000); renderStock(); return; }
+    STK.mv = STK.mv.filter(m=>m.id!==id); STK_DEL = null; stkSave(); renderStock(); render(); return; }
+  if(b.dataset.stkok){ const c = STK.c.find(x=>x.id===+b.dataset.stkok), e0 = stkEtat(c), num = v => { const n = parseFloat(String(v||"").replace(/\s/g,"").replace(",",".")); return isNaN(n)?null:n; };
+    const d = $("stkD").value || dayKey(), kg = num($("stkKg").value), av = num($("stkAv").value);
+    if(!(kg>0)){ $("stkErr").textContent = "Indique la quantité livrée en kg."; return; }
+    if(av==null && !e0.depart){ $("stkErr").textContent = "Première livraison : indique ce qu’il restait, même à peu près (0 si vide)."; return; }
+    const now = new Date(), h = d===dayKey() ? now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "00:00";
+    STK.mv.push({id:"L"+now.getTime(), c:c.id, d, h, kg, avant:av}); STK_F = null; stkSave(); renderStock(); render(); return; }
+});
+try{ stockAlerte(); }catch(e){}
 </script>
 
 
