@@ -2177,6 +2177,7 @@ const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2
   mv:[{id:"L20261118a",c:2,d:"2026-11-18",h:"00:00",kg:5000,avant:0,prix:386,fact:"18/11/2026"},{id:"L20261118b",c:1,d:"2026-11-18",h:"00:00",kg:2980,avant:0,prix:398,fact:"18/11/2026",estime:1}]};
 let STK = load("stock") || clone(STK_DEF), STK_F = null, STK_DEL = null;
 const stkSave = () => store("stock", STK);
+const stkOrdre = () => STK.c.slice().sort((x,y)=>(/17/.test(y.nom)?1:0)-(/17/.test(x.nom)?1:0));   // Jack 10/12 : le 17 en premier (on en passe le plus)
 // Jack 10/12 09 h 33-35 : pas de 26 dans la mélangeuse (seulement en salle de traite) ; la cellule 26 contenait les 2,98 t livrés le 18/11, « à peine commencée »
 // → niveau au 10/12 = 2 980 kg − l'aliment de salle (26) enregistré dans le journal depuis le 18/11 ; ajouté une seule fois (remplace l'estimation « 5 t » du premier essai)
 if(!STK.mv.some(m=>m.id==="N20261210b")){ STK.mv = STK.mv.filter(m=>m.id!=="N20261210");
@@ -2224,10 +2225,10 @@ function stkEtat(c){
     if(cmd<=today) niv = "rouge"; else { let x = today, o = 0; while(x<cmd){ x = sPlus(x,1); if(ouvre(x)) o++; } if(o<=2) niv = "orange"; } }
   return {M, depart:true, A, stock, conso, trous, prevu, moy, parJour, jours, vide, cmd, niv};
 }
-function stockResume(){ return STK.c.map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
+function stockResume(){ return stkOrdre().map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
 function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
   // Jack 10/12 09 h 50 : une ligne permanente sur l'écran de chargement (stock et date de commande), en rouge/orange quand il faut commander
-  const L = STK.c.map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart);
+  const L = stkOrdre().map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart);
   el.hidden = !L.length; if(!L.length) return;
   const rouge = L.some(([c,e])=>e.niv==="rouge"), orange = L.some(([c,e])=>e.niv==="orange");
   el.style.borderColor = rouge ? "var(--red)" : orange ? "var(--straw)" : "var(--line)"; el.style.background = rouge ? "var(--crit-bg)" : orange ? "var(--warn-bg)" : "var(--surface)";
@@ -2236,7 +2237,7 @@ function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
 }
 function renderStock(){
   const today = dayKey();
-  $("stockBody").innerHTML = STK.c.map(c=>{ const e = stkEtat(c), F = STK_F===c.id, col = {rouge:"var(--red)",orange:"var(--warn)",ok:"var(--green)"}[e.niv||"ok"];
+  $("stockBody").innerHTML = stkOrdre().map(c=>{ const e = stkEtat(c), F = STK_F===c.id, col = {rouge:"var(--red)",orange:"var(--warn)",ok:"var(--green)"}[e.niv||"ok"];
     let h = `<section class="panel"><h2>${esc(c.nom)}</h2>`;
     if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
     else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
