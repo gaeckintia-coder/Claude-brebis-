@@ -2170,7 +2170,7 @@ render(); oviNote();
 /* ---------- Stock d'aliments (Jack 10/12/2026) ----------
    Indicatif : cellule 1 = aliment 26 (mélange + salle de traite), cellule 2 = aliment 17, 5 t chacune.
    Stock = ce qu'il restait (à l'œil) + livraisons − ce que KEENAN a chargé depuis (journal).
-   Consommation par jour = la ration prévue du jour (Jack 10/12 : le prévu, pas le chargé), avec la montée des agnelées ; stock = départ + livraisons − prévu des chargements enregistrés.
+   Jack 10/12 : stock = départ + livraisons − RÉEL des chargements enregistrés (ce qui manque à la cellule) ; la suite (prévision, date de commande) = le PRÉVU de la ration du jour, avec la montée des agnelées.
    Commande : 4 jours ouvrés avant que la cellule soit vide, sans week-ends, fériés français ni fériés de l'usine (Diva Pentsuak, Tolosa, Gipuzkoa). */
 const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2,nom:"Aliment 17",re:"(^|\\D)17(\\D|$)",cap:5000}],
   // point de départ : facture Diva Pentsuak du 18/11/2026 (Jack 10/12 : ligne 1 = 17). 17 : 5 t = cellule vide avant. 26 : ce qui restait n'est pas connu → compté 0 (prudent), à recaler à la prochaine livraison.
@@ -2199,7 +2199,7 @@ const stkT = kg => kg>=1000 ? nf(kg/1000,1)+" t" : nf(kg)+" kg";
 const stkJ = s => sDate(s).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"numeric"});
 // kg pris dans la cellule par un chargement du journal (mélange + salle de traite)
 function stkCharge(c, e){ const re = stkRe(c); let kg = 0;
-  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +(a.prevu ?? a.kg)||0; });   // Jack 10/12 12 h 36 : le prévu (la pesée au chargeur n'est pas forcément juste)
+  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +a.kg||0; });   // Jack 10/12 12 h 37 : ce qui est chargé = le réel (c'est ce qui manque à la cellule)
   (e.traite||[]).forEach(a=>{ if(re.test(a.nom)) kg += +a.kg||0; });
   return kg; }
 // Jack 10/12 12 h 31 : la date tient compte de la montée des brebis déjà agnelées vers la ration traite (pas des agnelages à venir : l'écho n'est pas assez juste)
