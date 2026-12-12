@@ -1628,9 +1628,11 @@ let EC=LS.get('cb_echo',{}); const saveEC=()=>LS.set('cb_echo',EC);
 let ES=LS.get('cb_esess',{}); const saveES=()=>LS.set('cb_esess',ES);   // {date:{etat:'ouverte'|'close',debut,fin,envoye}}
 let E_CUR=null, E_SEL={st:null,nb:null}, EV='consult', E_VOIR=null, E_SAVED=false, ETRI=LS.get('cb_etri','agn');
 // Jack 09/12 : plus de ✔ — le stade enregistre tout de suite (1 agneau d'office), 2/3/4 corrige tant qu'on n'a pas bipé la suivante, VIDE enregistre vide
-function eSave(){const p=E_CUR; if(!p||E_SEL.st==null) return; if(E_SEL.st>0&&!E_SEL.nb) E_SEL.nb=1; const n=new Date(), old=eJour()[p];
+// Jack 12/12 : biper → stade (ou VIDE) → nombre d'agneaux, même 1 ; VIDE ou le nombre enregistre et vide la fenêtre pour la suivante ; corriger = rebiper
+function eSave(){const p=E_CUR; if(!p||E_SEL.st==null||(E_SEL.st>0&&!E_SEL.nb)) return; const n=new Date(), old=eJour()[p];
   eJour()[p]={st:E_SEL.st,nb:E_SEL.st?E_SEL.nb:0,t:pad2(n.getHours())+':'+pad2(n.getMinutes()),prev:old?old.prev:ePrev(p)}; saveEC(); if(ES[eDate()]){ES[eDate()].envoye=null; saveES()} eFiche(p,eDate(),eJour()[p]);
-  E_SAVED=true; $('#e-msg').textContent=''; bip(); eCarte(); eMaj(); renderEcho()}
+  const v=eJour()[p]; E_CUR=null; E_SAVED=false; E_SEL={st:null,nb:null}; bip(); eCarte(); eMaj(); renderEcho();
+  $('#e-msg').innerHTML=`✔ <b>${p}</b> enregistrée : ${v.st?v.st+' j · '+v.nb+' agneau'+(v.nb>1?'x':'')+' · agnelage prévu '+eAgn(eDate(),v.st):'VIDE'}<br><span class="hint">Bipez la suivante · pour corriger : rebipez-la</span>`; $('#e-msg').className='state ok'}
 function eSnap(d,neuf){ES[d]=ES[d]||{}; ES[d].snap=JSON.stringify(EC[d]||{}); ES[d].neuf=neuf}
 const eOuverte=()=>Object.keys(ES).find(d=>ES[d].etat==='ouverte')||null;
 const eDate=()=>eOuverte()||E_VOIR||auj();
@@ -1645,7 +1647,7 @@ function eFull(on){ if(on&&eOuverte()) eVue(EV==='consult'?'saisie':EV); else if
 function eMaj(){document.querySelectorAll('[data-est]').forEach(b=>b.setAttribute('aria-pressed',String(E_SEL.st)===b.dataset.est));
   document.querySelectorAll('[data-enb]').forEach(b=>{b.setAttribute('aria-pressed',String(E_SEL.nb)===b.dataset.enb);b.disabled=E_SEL.st===0});
   const ok=$('#e-ok'); if(ok){ok.hidden=true; ok.disabled=true}}
-const E_AIDE='Bipez la brebis, puis touchez le stade : elle est enregistrée tout de suite avec 1 agneau. 2 agneaux ou plus : touchez le chiffre avant de biper la suivante. Vide : touchez VIDE.';
+const E_AIDE='Bipez la brebis, touchez le stade puis le nombre d’agneaux (même 1) : c’est enregistré et la fenêtre se vide pour la suivante. Vide : touchez VIDE. Pour corriger : rebipez la brebis.';
 function eCarte(){const p=E_CUR; if(!p){$('#e-card').innerHTML=`<div class="hint" style="margin-top:8px">${E_AIDE}</div>`;return}
   if(E_SAVED){const v=eJour()[p]; if(v){$('#e-card').innerHTML=`<div class="row" style="align-items:center;margin-top:8px"><span class="tag${A()[p]?lisere(p):''}" style="font-size:34px;padding:6px 16px"><b>${p}</b></span></div><div class="big ${v.st?'ok':'bad'}" style="font-size:26px;margin-top:6px">ENREGISTRÉE · ${v.st?v.st+' j · '+v.nb+' agneau'+(v.nb>1?'x':''):'VIDE'}<small>${v.st?'agnelage prévu '+eAgn(eDate(),v.st)+' · autre nombre : touchez 2, 3 ou 4':'un stade la repasse en pleine'} · bipez la suivante</small></div>`; return}}
   const x=A()[p], deja=eJour()[p];
@@ -1663,17 +1665,17 @@ function eRestaure(p,pv){const x=DB&&DB.animaux[p]; if(!x||!pv) return; Object.a
 function eAppliquer(){Object.entries(EC).sort().forEach(([d,j])=>Object.entries(j).forEach(([p,v])=>{if(!v.s) eFiche(p,d,v)}))}
 function echoBip(p){ if(!eOuverte()){alerte(); toast('Ouvrez d’abord une séance d’écho'); return}
   if(EV!=='saisie') eVue('saisie');
-  const avant=E_CUR&&E_CUR!==p&&!E_SAVED&&!eJour()[E_CUR]?E_CUR:null;
+  const avant=E_CUR&&E_CUR!==p&&!eJour()[E_CUR]?E_CUR:null, avSt=avant?E_SEL.st:null;
   E_CUR=p; E_SAVED=false; const d=eJour()[p]; E_SEL={st:null,nb:null};
   if(d){alerte();sonDeja()} else if(A()[p]){bip();sonTrouve()} else {alerte();sonHors()}
   $('#e-msg').textContent=''; eCarte(); eMaj(); renderEcho();
-  if(avant){alerte(); sonHors(); $('#e-card').insertAdjacentHTML('afterbegin',`<div class="big warn" style="font-size:20px;margin-top:6px">⚠ ${avant} bipée mais rien saisi<small>elle n’est pas enregistrée : rebipez-la si besoin</small></div>`)}}
+  if(avant){alerte(); sonHors(); $('#e-card').insertAdjacentHTML('afterbegin',`<div class="big warn" style="font-size:20px;margin-top:6px">⚠ ${avant} ${avSt>0?'stade '+avSt+' j choisi mais pas le nombre d’agneaux':'bipée mais rien saisi'}<small>elle n’est pas enregistrée : rebipez-la</small></div>`)}}
 function eTexte(d){const j=eJour(d), L=tri(Object.keys(j)), s=eStats(j);
   return `OviLink – séance d’échographie du ${frJA(d)}\n${s.n} brebis (${s.pl} pleines, ${s.vi} vides, ${s.ag} agneaux attendus)\n\nplaque;stade_j;agneaux;agnelage_prevu\n`+L.map(k=>k+';'+(j[k].st||'vide')+';'+(j[k].st?j[k].nb:'')+';'+eAgn(d,j[k].st)).join('\n')}
 $('#v-echo').addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
   if((b.dataset.est!=null||b.dataset.enb)&&$('#e-q').value.trim()){const v=$('#e-q').value; $('#e-q').value=''; lu(v)}
-  if(b.dataset.est!=null){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.st=+b.dataset.est; if(E_SEL.st===0) E_SEL.nb=0; else if(!E_SEL.nb) E_SEL.nb=1; eSave(); return}
-  if(b.dataset.enb){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.nb=+b.dataset.enb; if(E_SEL.st>0) eSave(); else eMaj(); return}
+  if(b.dataset.est!=null){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.st=+b.dataset.est; if(E_SEL.st===0){E_SEL.nb=0; eSave(); return} if(E_SEL.nb){eSave(); return} eMaj(); $('#e-msg').innerHTML=`${E_SEL.st} j : touchez le <b>nombre d’agneaux</b> (même 1)`; $('#e-msg').className='state err'; return}
+  if(b.dataset.enb){ if(!E_CUR){toast('Bipez d’abord une brebis'); return} E_SEL.nb=+b.dataset.enb; if(E_SEL.st>0){eSave(); return} eMaj(); $('#e-msg').innerHTML='Touchez aussi le <b>stade</b>'; $('#e-msg').className='state err'; return}
   if(b.dataset.eb){echoBip(b.dataset.eb); return}
   if(b.dataset.edel){const k=b.dataset.edel, j=eJour(); if(j[k]&&j[k].delAsk){eRestaure(k,j[k].prev); delete j[k]; if(k===E_CUR){E_SAVED=false; E_SEL={st:null,nb:null}} if(ES[eDate()]){ES[eDate()].envoye=null; saveES()}} else if(j[k]){j[k].delAsk=1} saveEC(); renderEcho(); return}
   if(b.id==='e-ok'){const p=E_CUR, n=new Date(), old=eJour()[p]; eJour()[p]={st:E_SEL.st,nb:E_SEL.nb,t:pad2(n.getHours())+':'+pad2(n.getMinutes()),prev:old?old.prev:ePrev(p)}; saveEC(); if(ES[eDate()]) {ES[eDate()].envoye=null; saveES()} eFiche(p,eDate(),eJour()[p]);
