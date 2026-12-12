@@ -2888,7 +2888,7 @@ const clAlerte=(ch,k)=>ch.D[k]!=null&&ch.D[k]>0&&ch.D[k]>ch.moy;
 function clManq(){const D=clVal().map(([,c])=>c.d), M=[]; const tous=new Set(); clVal().forEach(([,c])=>Object.keys(clCalc(c).L).forEach(k=>tous.add(k)));
   tri([...tous]).forEach(k=>{const P=clPts(k); if(P.length<2) return; D.forEach(d=>{if(d>P[0].d&&d<P[P.length-1].d&&!P.some(p=>p.d===d)&&!clSansLait(k,d)){const av=P.filter(p=>p.d<d).pop(), ap=P.find(p=>p.d>d); M.push({k,d,v:(av.v+ap.v)/2})}})}); return M}
 // lecteur : place suivante du quai
-function clBip(p){const c=clCur(); if(!c) return; if(CLV.st!=='quai'){toast('Lecture ignorée : on est à la saisie du lait'); return}
+function clBip(p){ if(typeof echActif==='function'&&echActif()&&!clCur()){echBip(p); return} const c=clCur(); if(!c) return; if(CLV.st!=='quai'){toast('Lecture ignorée : on est à la saisie du lait'); return}
   const q=c.q[c.q.length-1]; if(!A()[p]){clMsg(p+' : inconnue dans la base.'); return}
   for(let i=0;i<c.q.length;i++){const j=c.q[i].indexOf(p); if(j>=0){clMsg(p+' est déjà passée (quai '+(i+1)+', place '+(j+1)+').'); return}}
   if(q.length>=clQn(c)){clMsg('Quai complet ('+clQn(c)+' places) : passe au lait.'); return} q.push(p); saveCL(); bip(); renderCL()}
@@ -2902,7 +2902,8 @@ function clFlacons(c){const L=Object.entries(c.l).filter(([k,r])=>r&&r.fl); if(!
    <div class="hint">Pour l'envoyer : 🖨 en haut (imprimer ou PDF), dans l'ordre choisi.</div></div>`}
 function clMed(p){return `<span class="tag${lisere(p)}" style="display:inline-block;padding:14px 30px 8px"><small>FR 450000</small><b>${esc(p)}</b>${nomOf(p)?`<i class="tag-nom">${esc(nomOf(p))}</i>`:''}</span>`}
 function renderCLsai(){const el=$('#cl-sai'), c=clCur(); if(!el) return;
-  if(!c){el.innerHTML=`<h3>Nouveau contrôle</h3>
+  if(typeof echSai==='function'&&echSai(el)) return;   // Jack 12/12 : échantillons sanitaires (34b)
+  if(!c){el.innerHTML=(typeof echChoix==='function'?echChoix():'')+`<h3>Nouveau contrôle</h3>
     <label class="hint">Date du contrôle</label><input type="date" id="cl-d" value="${auj()}" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box">
     <label class="hint" style="display:block;margin-top:8px">Lait du tank (litres)</label><input id="cl-tank" type="number" inputmode="decimal" step="any" min="0" placeholder="ex. 900" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box">
     <label class="hint" style="display:block;margin-top:8px">Nombre de traites dans ce tank</label><input id="cl-ntk" type="number" inputmode="numeric" min="1" step="1" placeholder="ex. 3" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box">
@@ -2956,7 +2957,7 @@ function renderCLcon(){const el=$('#cl-con'); if(!el) return; const V=clVal(), c
   if(E.length) h+=`<div class="hint" style="margin-top:8px">Estimés : ${E.map(([k,d,v])=>`${k} le ${frJA(d)} : ${clNb(+v)} L/j <button type="button" class="btn2 b-retour" data-clestx="${k}|${d}" style="padding:2px 8px">retirer</button>`).join(' · ')}</div>`;
   h+=`<button type="button" class="btn" data-clsend="1" style="margin-top:12px">Envoyer à Claude</button>`;
   el.innerHTML=h}
-function renderCL(){ if(!$('#v-cl')) return; renderCLsai(); renderCLcon()}
+function renderCL(){ if(!$('#v-cl')) return; renderCLsai(); renderCLcon(); if(typeof echConsult==='function') echConsult()}
 // bloc de la fiche
 function ficheCL(p){const u=clCumul(p); if(!u) return ''; const L=u.last, id=L.id, ch=id?clChutes(id):null, al=ch&&clAlerte(ch,p);
   return `<div class="lg-act${al?' cl-al':''}" style="margin:4px 0"><b>🥛 Contrôle laitier</b><div>Dernier contrôle ${frJA(L.d)} : <b>${clNb(L.v)} L/jour</b>${L.t1?' (1 tétine, estimé 2 tétines)':''}${L.est?' (estimé)':''}${al?` · <b>chute de ${clNb(ch.D[p])} L/j</b> (moyenne ${clNb(ch.moy)})`:''}</div><div>Cumul campagne : <b>${Math.round(u.tot)} L</b> en ${u.j} jours (${u.n} contrôle${u.n>1?'s':''})</div></div>`}
@@ -3004,6 +3005,108 @@ const sansAcc=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCa
 function chercheNom(v){const q=sansAcc(v), M=tri(Object.keys(A()).filter(k=>nomOf(k)&&sansAcc(nomOf(k)).includes(q)));
   if(M.length===1){setTab('fiche'); fiche(M[0]); return}
   setTab('fiche'); $('#fiche').innerHTML=M.length?`<h2>Noms trouvés · ${M.length}</h2><div class="nums">${M.map(k=>`<button type="button" class="lien" data-nomgo="${k}">${k} · ${esc(nomOf(k))}${pres(A()[k])?'':' †'} ›</button>`).join('')}</div>`:`<div class="big warn" style="font-size:22px">${esc(v)}<small>Aucune brebis avec ce nom</small></div>`}
+// ---- Échantillons sanitaires (Jack 12/12/2026) : dans l'onglet Contrôle laitier, même saisie des boucles quai par quai, données à part (jamais dans le contrôle laitier)
+// On bipe à la tête dans l'ordre ; chaque brebis reçoit son n° de flacon (ordre de passage). Derrière, rien à saisir : on remplit les flacons dans l'ordre.
+// Brebis sans lait (vue derrière) : flacon vide gardé avec son numéro (rien ne se décale). Liste et PDF par flacon, par groupes d'analyse (taille réglable).
+let ECH=LS.get('cb_ech',{s:{},cur:null,pl:16,grp:12}); if(!ECH.s) ECH.s={}; const saveECH=()=>LS.set('cb_ech',ECH);
+let ECHV={type:'cl',st:'quai',ask:null,open:null,col:4};
+const ECH_ENT=['GAEC Kintia','360 Arrozpidea','64130 Chéraute','06 78 61 89 56','gaeckintia@gmail.com','64188013 / 450000'];
+const echCur=()=>ECH.cur&&ECH.s[ECH.cur]?ECH.s[ECH.cur]:null;
+const echActif=()=>!!echCur();
+// liste des flacons : [{n, p, quai, place, vide}] dans l'ordre de passage (places vides sautées : pas de brebis, pas de flacon)
+function echListe(e){const L=[]; let n=+e.dep||1; e.q.forEach((q,qi)=>q.forEach((p,pi)=>{ if(!p) return; L.push({n,p,quai:qi+1,place:pi+1,vide:!!(e.vide&&e.vide[p])}); n++ })); return L}
+const echGrp=(e,n)=>Math.floor((n-(+e.dep||1))/Math.max(1,+e.grp||12))+1;
+function echChoix(){ if(clCur()) return '';
+  return `<div class="row" style="gap:6px;margin-bottom:8px"><button type="button" class="${ECHV.type==='cl'?'btn':'btn2'}" data-echtype="cl" style="flex:1">🥛 Contrôle laitier</button><button type="button" class="${ECHV.type==='ech'?'btn':'btn2'}" data-echtype="ech" style="flex:1">🧪 Échantillons sanitaires</button></div>`}
+function echMsg(t,ok){const s=$('#ech-st'); if(s){s.textContent=t; s.className='state '+(ok?'ok':'err')} else toast(t)}
+// lecteur : place suivante du quai
+function echBip(p){const e=echCur(); if(!e) return; if(ECHV.st!=='quai'){toast('Lecture ignorée : quai terminé'); return}
+  const q=e.q[e.q.length-1]; if(!A()[p]){echMsg(p+' : inconnue dans la base.'); return}
+  const L=echListe(e), d=L.find(x=>x.p===p); if(d){echMsg(p+' est déjà passée (quai '+d.quai+', place '+d.place+', flacon '+d.n+').'); return}
+  if(q.length>=(+e.pl||16)){echMsg('Quai complet ('+e.pl+' places) : touche « Quai terminé ».'); return} q.push(p); saveECH(); bip(); renderCL()}
+// écran de saisie (renvoie true s'il a pris la place du contrôle laitier)
+function echSai(el){ const e=echCur(); if(clCur()) return false;
+  if(!e){ if(ECHV.type!=='ech') return false;
+    el.innerHTML=echChoix()+`<h3>Nouvelle série d'échantillons</h3><div class="hint">En cas de problème sanitaire. On bipe à la tête dans l'ordre ; chaque brebis reçoit son n° de flacon. Rien ne va dans le contrôle laitier.</div>
+     <label class="hint" style="display:block;margin-top:8px">Date</label><input type="date" id="ech-d" value="${auj()}" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box">
+     <label class="hint" style="display:block;margin-top:8px">Motif</label><input id="ech-m" placeholder="ex. mammites, cellules, contrôle labo…" style="font:inherit;font-size:18px;padding:8px;width:100%;box-sizing:border-box">
+     <div class="row" style="margin-top:8px;gap:8px"><label class="hint" style="flex:1">Brebis par quai<input id="ech-pl" type="number" inputmode="numeric" min="1" max="60" value="${ECH.pl||16}" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box"></label>
+      <label class="hint" style="flex:1">Flacons par groupe<input id="ech-g" type="number" inputmode="numeric" min="1" max="300" value="${ECH.grp||12}" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box"></label>
+      <label class="hint" style="flex:1">1er flacon<input id="ech-dep" type="number" inputmode="numeric" min="1" value="1" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box"></label></div>
+     <button type="button" class="btn b-valid" data-echgo="1" style="width:100%;margin-top:10px">Commencer : biper le 1er quai</button><span id="ech-st" class="state"></span>`; return true}
+  const q=e.q[e.q.length-1]||[], nq=e.q.length, L=echListe(e), num={}; L.forEach(x=>num[x.p]=x);
+  let h=`<div class="hint">🧪 Échantillons du <b>${frJA(e.d)}</b>${e.motif?' · '+esc(e.motif):''} · ${L.length} flacon${L.length>1?'s':''} · groupes de ${e.grp}</div>`;
+  if(ECHV.st==='quai'){
+    h+=`<h3>Quai n° ${nq} · biper les brebis dans l'ordre</h3><div class="cl-quai">${Array.from({length:+e.pl||16},(_,i)=>`<div class="${i===q.length?'cl-next':''}"><small>${i+1}</small>${q[i]?`<b class="lien${lisere(q[i])}" data-fiche="${q[i]}">${q[i]}</b><small>flacon <b>${num[q[i]].n}</b></small>`:(i<q.length?'<span class="hint">vide</span>':'—')}</div>`).join('')}</div>
+     <div class="row" style="margin-top:6px"><input id="ech-man" inputmode="numeric" placeholder="N° tapé (boucle qui ne passe pas)" style="font:inherit;padding:10px;flex:1;min-width:8em"><button type="button" class="btn2" data-echman="1">Ajouter</button><button type="button" class="btn2" data-echvide="1">⬜ Place vide</button></div>
+     ${q.length?`<button type="button" class="btn2 b-retour" data-echrm="1" style="margin-top:6px">Retirer la dernière (${q[q.length-1]||'place vide'})</button>`:''}
+     <button type="button" class="btn b-valid" data-echfq="1" style="width:100%;margin-top:10px"${q.some(Boolean)?'':' disabled'}>Quai terminé (${q.filter(Boolean).length}) →</button>`}
+  else if(ECHV.st==='finq'){
+    h+=`<h3>Quai n° ${nq} terminé</h3><div class="hint">Une brebis n'avait pas de lait ? Touche-la : son flacon reste vide, avec son numéro.</div>
+     <div class="cl-quai">${q.map((p,i)=>!p?`<div><small>${i+1}</small><span class="hint">vide</span></div>`:`<div data-echsl="${p}" style="cursor:pointer;${num[p].vide?'background:#fde2e2':''}"><small>${i+1}</small><b>${p}</b><small>flacon <b>${num[p].n}</b>${num[p].vide?' · vide':''}</small></div>`).join('')}</div>
+     <div class="row" style="margin-top:8px"><button type="button" class="btn" data-echnext="1" style="flex:1">Quai suivant →</button><button type="button" class="btn b-valid" data-echfin="1" style="flex:1">Terminer la série</button></div>
+     <button type="button" class="btn2 b-retour" data-echbackq="1" style="margin-top:6px">← Corriger ce quai</button>`}
+  h+=`<button type="button" class="btn2 b-retour" data-echdel="1" style="width:100%;margin-top:14px">${ECHV.ask==='del'?'Confirmer : effacer cette série':'Annuler : effacer cette série sans l’enregistrer'}</button><span id="ech-st" class="state"></span>`;
+  el.innerHTML=h; return true}
+// liste des flacons (écran) : par groupes, en-têtes figés
+function echTable(e){const L=echListe(e); if(!L.length) return '<div class="hint">Aucun flacon.</div>';
+  let rows='', g0=0; L.forEach(x=>{const g=echGrp(e,x.n); if(g!==g0){g0=g; const a=(+e.dep||1)+(g-1)*e.grp, b=Math.min(a+e.grp-1,L[L.length-1].n); rows+=`<tr class="eg"><td colspan="2"><b>Groupe ${g}</b> · flacons ${a} à ${b}</td></tr>`}
+    rows+=`<tr><td><b>${x.n}</b></td><td><b class="lien${lisere(x.p)}" data-fiche="${x.p}">${x.p}</b>${x.vide?' <span class="c-bad">vide (sans lait)</span>':''}</td></tr>`});
+  return `<div class="etb" style="overflow:auto;max-height:60vh;border:1px solid var(--line);border-radius:12px"><table style="border-collapse:separate;border-spacing:0;width:100%"><thead><tr><th style="position:sticky;top:0;background:var(--card,#fff)">Flacon</th><th style="position:sticky;top:0;background:var(--card,#fff)">Brebis</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+// consultation : séries d'échantillons, à part des contrôles
+function echConsult(){const el=$('#cl-con'); if(!el) return; const S=Object.entries(ECH.s).filter(([,e])=>e.fin).sort((a,b)=>b[1].d.localeCompare(a[1].d)); if(!S.length) return;
+  let h=`<div class="lg-act" style="margin-top:14px"><b>🧪 Séries d'échantillons sanitaires · ${S.length}</b><div class="hint">À part du contrôle laitier (rien dans les calculs).</div>`;
+  if(ECHV.open&&ECH.s[ECHV.open]){const id=ECHV.open, e=ECH.s[id], L=echListe(e);
+    h+=`<button type="button" class="btn2 b-retour" data-echopen="" style="margin:6px 0">← Toutes les séries</button><h3>${frJA(e.d)}${e.motif?' · '+esc(e.motif):''}</h3><div class="hint">${L.length} flacons · ${L.filter(x=>x.vide).length} vide(s) · groupes de <input id="ech-gg" type="number" inputmode="numeric" min="1" max="300" value="${e.grp}" style="font:inherit;width:4em;padding:4px"> flacons</div>
+     ${echTable(e)}
+     <div class="row" style="margin-top:8px;gap:6px"><span class="hint">PDF :</span><button type="button" class="${ECHV.col===3?'btn':'btn2'}" data-echcol="3">3 colonnes</button><button type="button" class="${ECHV.col===4?'btn':'btn2'}" data-echcol="4">4 colonnes</button></div>
+     <button type="button" class="btn" data-echpdf="${id}" style="width:100%;margin-top:8px">📄 PDF de la liste des flacons</button>
+     <button type="button" class="btn2 b-retour" data-echsup="${id}" style="width:100%;margin-top:10px">${ECHV.ask==='sup'+id?'Confirmer : supprimer cette série':'🗑 Supprimer cette série'}</button>`}
+  else h+=S.map(([id,e])=>{const L=echListe(e); return `<button type="button" class="e-seance" data-echopen="${id}" style="display:block;width:100%;text-align:left;margin-top:6px"><b>${frJA(e.d)}</b>${e.motif?' · '+esc(e.motif):''} · ${L.length} flacons · groupes de ${e.grp}</button>`}).join('');
+  el.insertAdjacentHTML('beforeend',h+'</div>')}
+// PDF : en-tête de l'élevage, puis les flacons en 3 ou 4 colonnes, par groupes
+function echPdf(e,nc){ const W=595.28, H=841.89, M=28, pages=[]; let ops=[];
+  const ecr=(x,y,t,s,g)=>ops.push(`BT /${g?'F2':'F1'} ${s} Tf ${x.toFixed(1)} ${(H-y).toFixed(1)} Td (${pdfEsc(pdfTxt(t))}) Tj ET`);
+  const L=echListe(e), ng=L.length?echGrp(e,L[L.length-1].n):0, nv=L.filter(x=>x.vide).length;
+  const tete=()=>{ ops.push('0.5 w'); ECH_ENT.forEach((t,i)=>ecr(M,M+10+i*11,t,i?9:11,!i));
+    ecr(W/2,M+10,'Échantillons de lait'+(e.motif?' – '+e.motif:''),11,true); ecr(W/2,M+21,'Date : '+frJA(e.d),9);
+    ecr(W/2,M+32,L.length+' flacons'+(nv?' (dont '+nv+' vide'+(nv>1?'s':'')+', sans lait)':'')+' · '+ng+' groupe'+(ng>1?'s':'')+' de '+e.grp,9);
+    ops.push(`${M} ${(H-M-78).toFixed(1)} m ${(W-M).toFixed(1)} ${(H-M-78).toFixed(1)} l S`); return M+92 };
+  const cw=(W-2*M)/nc, lh=11.5; let y0=tete(), col=0, y=y0;
+  const suiv=()=>{ col++; y=y0; if(col>=nc){ pages.push(ops); ops=[]; y0=tete(); col=0; y=y0 } };
+  let g0=0;
+  L.forEach(x=>{ const g=echGrp(e,x.n), x0=M+col*cw;
+    if(g!==g0){ g0=g; if(y>y0) y+=6; const nb=L.filter(z=>echGrp(e,z.n)===g).length; if(y>y0&&y+(nb+1)*lh+1>H-M) suiv(); else if(y+lh*3>H-M) suiv(); /* groupe entier dans la même colonne quand il tient */ const a=(+e.dep||1)+(g-1)*e.grp, b=Math.min(a+e.grp-1,L[L.length-1].n);
+      ecr(M+col*cw,y+9,'Groupe '+g+' · flacons '+a+' à '+b,8.5,true); y+=lh+1 }
+    else if(y+lh>H-M){ suiv(); ecr(M+col*cw,y+9,'Groupe '+g+' (suite)',8.5,true); y+=lh+1 }
+    const xc=M+col*cw; ecr(xc+4,y+9,String(x.n),9,true); ecr(xc+34,y+9,x.p+(x.vide?'  vide (sans lait)':''),9,false); y+=lh });
+  pages.push(ops);
+  return pdfAssemble(pages,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-40).toFixed(1)} ${(M/2).toFixed(1)} Td (${i+1} / ${n}) Tj ET`)}
+function echPrint(e){ const L=echListe(e); $('#print-reg').innerHTML=`<h1>Échantillons de lait ${frJA(e.d)}${e.motif?' – '+esc(e.motif):''}</h1><div>${ECH_ENT.map(esc).join(' · ')}</div><table><thead><tr><th>Flacon</th><th>Brebis</th><th>Groupe</th></tr></thead><tbody>${L.map(x=>`<tr><td>${x.n}</td><td>${x.p}${x.vide?' (vide, sans lait)':''}</td><td>${echGrp(e,x.n)}</td></tr>`).join('')}</tbody></table>`;
+  let st=$('#pagesz'); if(!st){st=document.createElement('style'); st.id='pagesz'; document.head.appendChild(st)} st.textContent='@page{size:A4 portrait;margin:10mm}';
+  sortie(()=>echPdf(e,ECHV.col),'Échantillons '+frJA(e.d))}
+$('#v-cl').addEventListener('change',ev=>{const t=ev.target; if(t.id==='ech-gg'){const e=ECH.s[ECHV.open], v=parseInt(t.value,10); if(e&&v>=1&&v<=300){e.grp=v; saveECH(); renderCL()}}});
+$('#v-cl').addEventListener('click',ev=>{const b=ev.target.closest('[data-echtype],[data-echgo],[data-echman],[data-echvide],[data-echrm],[data-echfq],[data-echsl],[data-echnext],[data-echfin],[data-echbackq],[data-echdel],[data-echopen],[data-echcol],[data-echpdf],[data-echsup]'); if(!b) return; const D=b.dataset, e=echCur();
+  if(D.echtype){ECHV.type=D.echtype; renderCL(); return}
+  if(D.echgo){const d=$('#ech-d').value, pl=parseInt($('#ech-pl').value,10), g=parseInt($('#ech-g').value,10), dep=parseInt($('#ech-dep').value,10);
+    if(!d) return echMsg('Choisis la date.'); if(!(pl>=1&&pl<=60)) return echMsg('Indique le nombre de brebis par quai.'); if(!(g>=1&&g<=300)) return echMsg('Indique le nombre de flacons par groupe.'); if(!(dep>=1)) return echMsg('Indique le n° du 1er flacon.');
+    ECH.pl=pl; ECH.grp=g; const id='ech'+Date.now(); ECH.s[id]={d,motif:($('#ech-m').value||'').trim(),pl,grp:g,dep,q:[[]],vide:{},fin:0}; ECH.cur=id; ECHV.st='quai'; saveECH(); renderCL(); return}
+  if(!e&&(D.echman||D.echvide||D.echrm||D.echfq||D.echsl||D.echnext||D.echfin||D.echbackq||D.echdel)) return;
+  const q=e?e.q[e.q.length-1]:null;
+  if(D.echvide||(D.echman&&String($('#ech-man').value).trim()==='0')){ if(q.length>=e.pl) return echMsg('Quai complet : touche « Quai terminé ».'); if($('#ech-man')) $('#ech-man').value=''; q.push(''); saveECH(); renderCL(); echMsg('Place '+q.length+' laissée vide (pas de flacon)',1); return}
+  if(D.echman){const p=plaqueDe($('#ech-man').value); if(!p) return echMsg('Tape un numéro.'); $('#ech-man').value=''; echBip(p); return}
+  if(D.echrm){const p=q.pop(); if(p&&e.vide) delete e.vide[p]; saveECH(); renderCL(); return}
+  if(D.echfq){if(!q.some(Boolean)) return; ECHV.st='finq'; renderCL(); window.scrollTo(0,0); return}
+  if(D.echsl){const p=D.echsl; e.vide=e.vide||{}; if(e.vide[p]) delete e.vide[p]; else e.vide[p]=1; saveECH(); renderCL(); return}
+  if(D.echbackq){ECHV.st='quai'; renderCL(); return}
+  if(D.echnext){e.q.push([]); ECHV.st='quai'; saveECH(); renderCL(); window.scrollTo(0,0); return}
+  if(D.echfin){if(!e.q[e.q.length-1].length) e.q.pop(); e.fin=1; ECH.cur=null; ECHV.st='quai'; ECHV.open=Object.keys(ECH.s).find(k=>ECH.s[k]===e); saveECH(); setMode('cl','consult'); renderCL(); toast('Série d’échantillons enregistrée'); return}
+  if(D.echdel){if(ECHV.ask!=='del'){ECHV.ask='del'; renderCL(); setTimeout(()=>{if(ECHV.ask==='del'){ECHV.ask=null; renderCL()}},5000); return} ECHV.ask=null; delete ECH.s[ECH.cur]; ECH.cur=null; ECHV.st='quai'; saveECH(); renderCL(); return}
+  if(D.echopen!=null){ECHV.open=D.echopen||null; renderCL(); return}
+  if(D.echcol){ECHV.col=+D.echcol; renderCL(); return}
+  if(D.echpdf){const x=ECH.s[D.echpdf]; if(x) echPrint(x); return}
+  if(D.echsup){const k='sup'+D.echsup; if(ECHV.ask!==k){ECHV.ask=k; renderCL(); setTimeout(()=>{if(ECHV.ask===k){ECHV.ask=null; renderCL()}},5000); return} ECHV.ask=null; delete ECH.s[D.echsup]; ECHV.open=null; saveECH(); renderCL(); return}
+});
 // ---- flacons numérotés (1, 2, 3… d'une ordonnance à l'autre) : un flacon en cours par produit
 let FL=LS.get('cb_fl',null); const saveFL=()=>LS.set('cb_fl',FL);   // {L:[{n,k,ordo,date,lot,per,vol,ouv,fini,corr}], cur:{produit:n}}
 const suivi=k=>(PH().prod[k]||{}).suivi!==false;
