@@ -2857,6 +2857,9 @@ new MutationObserver(()=>{if(!_griseT) _griseT=requestAnimationFrame(griser)}).o
 // CL.c[id]={d,tank,ntk,tpj,q:[[n° place 1..16],...],l:{n°:{ml,t1}},val,s} ; CL.cur = contrôle en cours ; CL.est[n°][date]=L/j estimé (contrôle manquant)
 let CL=LS.get('cb_cl',{c:{},cur:null,est:{}}); if(!CL.est) CL.est={}; const saveCL=()=>LS.set('cb_cl',CL);
 const CLQ=16; const clQn=c=>+((c&&c.places)||CL.places||CLQ); // places au quai, réglable (16 par défaut)
+// Jack 12/12 : brebis présente sans lait. Tarie ou mammite → hors calcul et pas de « contrôle manquant » ; lait perdu (éprouvette oubliée…) → contrôle manquant, estimé comme avant
+const CL_SL=[['tarie','Tarie'],['mammite','Mammite'],['perdu','Lait perdu']];
+const clSansLait=(k,d)=>{const e=Object.values(CL.c).find(c=>c.val&&c.d===d&&c.l[k]); const sl=e&&e.l[k].sl; return sl==='tarie'||sl==='mammite'};
 const clNext=(q,i)=>{for(let j=i;j<q.length;j++) if(q[j]) return j; return -1}; // place suivante non vide
 let CLV={st:'quai',i:0,ask:null,open:null,camp:null};
 const clCur=()=>CL.cur&&CL.c[CL.cur]?CL.c[CL.cur]:null;
@@ -2883,7 +2886,7 @@ function clChutes(id){const c=CL.c[id], R=clCalc(c).L, D={}; Object.keys(R).forE
 const clAlerte=(ch,k)=>ch.D[k]!=null&&ch.D[k]>0&&ch.D[k]>ch.moy;
 // contrôles manquants : date de contrôle du troupeau entre le 1er et le dernier contrôle de la brebis, sans valeur
 function clManq(){const D=clVal().map(([,c])=>c.d), M=[]; const tous=new Set(); clVal().forEach(([,c])=>Object.keys(clCalc(c).L).forEach(k=>tous.add(k)));
-  tri([...tous]).forEach(k=>{const P=clPts(k); if(P.length<2) return; D.forEach(d=>{if(d>P[0].d&&d<P[P.length-1].d&&!P.some(p=>p.d===d)){const av=P.filter(p=>p.d<d).pop(), ap=P.find(p=>p.d>d); M.push({k,d,v:(av.v+ap.v)/2})}})}); return M}
+  tri([...tous]).forEach(k=>{const P=clPts(k); if(P.length<2) return; D.forEach(d=>{if(d>P[0].d&&d<P[P.length-1].d&&!P.some(p=>p.d===d)&&!clSansLait(k,d)){const av=P.filter(p=>p.d<d).pop(), ap=P.find(p=>p.d>d); M.push({k,d,v:(av.v+ap.v)/2})}})}); return M}
 // lecteur : place suivante du quai
 function clBip(p){const c=clCur(); if(!c) return; if(CLV.st!=='quai'){toast('Lecture ignorée : on est à la saisie du lait'); return}
   const q=c.q[c.q.length-1]; if(!A()[p]){clMsg(p+' : inconnue dans la base.'); return}
@@ -2907,8 +2910,8 @@ function renderCLsai(){const el=$('#cl-sai'), c=clCur(); if(!el) return;
     <label class="hint" style="display:block;margin-top:8px">Places au quai de traite</label><input id="cl-pl" type="number" inputmode="numeric" min="1" max="60" step="1" value="${CL.places||CLQ}" style="font:inherit;font-size:20px;padding:8px;width:100%;box-sizing:border-box">
     <div class="hint" style="margin-top:6px">Lait du jour du troupeau = tank ÷ traites dans le tank × traites par jour. Chaque brebis reçoit sa part selon sa pesée.</div>
     <div class="hint" style="margin-top:6px">Les 4 renseignements sont obligatoires avant de commencer.</div><button type="button" class="btn b-valid" data-clgo="1" style="width:100%;margin-top:10px">Commencer : biper le 1er quai</button><span id="cl-st" class="state"></span>`; return}
-  const q=c.q[c.q.length-1]||[], nq=c.q.length, tot=c.q.reduce((s,x)=>s+x.filter(Boolean).length,0), fait=Object.keys(c.l).length;
-  let h=`<div class="hint">Contrôle du <b>${frJA(c.d)}</b> · tank ${String(c.tank).replace('.',',')} L sur ${c.ntk} traite${c.ntk>1?'s':''} · ${c.tpj} traite${c.tpj>1?'s':''}/jour · ${tot} brebis bipée${tot>1?'s':''}, ${fait} pesée${fait>1?'s':''}</div>`;
+  const q=c.q[c.q.length-1]||[], nq=c.q.length, tot=c.q.reduce((s,x)=>s+x.filter(Boolean).length,0), fait=Object.values(c.l).filter(r=>r.ml!=null).length, nsl=Object.values(c.l).filter(r=>r.sl).length;
+  let h=`<div class="hint">Contrôle du <b>${frJA(c.d)}</b> · tank ${String(c.tank).replace('.',',')} L sur ${c.ntk} traite${c.ntk>1?'s':''} · ${c.tpj} traite${c.tpj>1?'s':''}/jour · ${tot} brebis bipée${tot>1?'s':''}, ${fait} pesée${fait>1?'s':''}${nsl?` · ${nsl} sans lait`:''}</div>`;
   if(CLV.st==='quai'){
     h+=`<h3>Quai n° ${nq} · biper les brebis dans l'ordre</h3><div class="cl-quai">${Array.from({length:clQn(c)},(_,i)=>`<div class="${i===q.length?'cl-next':''}"><small>${i+1}</small>${q[i]?`<b class="lien${lisere(q[i])}" data-fiche="${q[i]}">${q[i]}</b>`:(i<q.length?'<span class="hint">vide</span>':'—')}</div>`).join('')}</div>
      <div class="row" style="margin-top:6px"><input id="cl-man" inputmode="numeric" placeholder="N° tapé (boucle qui ne passe pas)" style="font:inherit;padding:10px;flex:1;min-width:8em"><button type="button" class="btn2" data-clman="1">Ajouter</button><button type="button" class="btn2" data-clvide="1" title="Aucune brebis à cette place (ou taper 0)">⬜ Place vide</button></div>
@@ -2919,13 +2922,14 @@ function renderCLsai(){const el=$('#cl-sai'), c=clCur(); if(!el) return;
      <div class="cl-saisie"><button type="button" class="btn b-valid" data-clok="1">✔ ${clNext(q,i+1)>=0?'Suivante':'Fin du quai'}</button>
       <div><label class="hint" for="cl-ml">Lait (ml)</label><input id="cl-ml" type="number" inputmode="numeric" enterkeyhint="next" min="0" step="1" value="${r.ml!=null?r.ml:''}"></div></div>
      <div class="cl-flac"><label class="hint" for="cl-fl">Flacon (si analyse)</label><input id="cl-fl" type="text" inputmode="numeric" enterkeyhint="next" value="${esc(r.fl||'')}" placeholder="—"></div>
+     <div class="row" style="align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap"><span class="hint">⬜ Sans lait :</span>${CL_SL.map(([k,t])=>`<button type="button" class="${r.sl===k?'btn':'btn2'}" data-clsl="${k}" style="padding:6px 10px">${t}</button>`).join('')}</div>
      <div class="cl-cases"><label><input type="checkbox" id="cl-t1"${r.t1?' checked':''}> 1 tétine</label><label><input type="checkbox" id="cl-mp"${mpis(p)?' checked':''}> Mauvais pis</label><label><input type="checkbox" id="cl-mt"${mam(p)?' checked':''}> Mammite</label></div>
-     <div class="cl-quai" style="margin-top:10px">${q.map((x,j)=>!x?`<div><small>${j+1}</small><span class="hint">vide</span></div>`:`<div class="${j===i?'cl-next':''}" data-clgoto="${j}"><small>${j+1}</small><b>${x}</b><small>${c.l[x]&&c.l[x].ml!=null?c.l[x].ml+' ml':''}</small></div>`).join('')}</div>
+     <div class="cl-quai" style="margin-top:10px">${q.map((x,j)=>!x?`<div><small>${j+1}</small><span class="hint">vide</span></div>`:`<div class="${j===i?'cl-next':''}" data-clgoto="${j}"><small>${j+1}</small><b>${x}</b><small>${c.l[x]&&c.l[x].ml!=null?c.l[x].ml+' ml':c.l[x]&&c.l[x].sl?'sans lait':''}</small></div>`).join('')}</div>
      <button type="button" class="btn2 b-retour" data-clbackq="1" style="margin-top:6px">← Revenir au bipage du quai</button>`}
   else if(CLV.st==='finq'){h+=`<h3>Quai n° ${nq} terminé</h3><div class="row"><button type="button" class="btn" data-clnext="1" style="flex:1">Quai suivant →</button><button type="button" class="btn b-valid" data-clfin="1" style="flex:1">Terminer le contrôle</button></div>
      <button type="button" class="btn2 b-retour" data-clgoto="0" style="margin-top:6px">← Corriger ce quai</button>`}
   else if(CLV.st==='fin'){const R=clCalc(c), sans=c.q.flat().filter(p=>p&&!(c.l[p]&&c.l[p].ml>0));
-    h+=`<h3>Fin du contrôle</h3><div class="lg-act"><div>Brebis pesées : <b>${R.n}</b></div><div>Total des pesées : <b>${(R.S/1000).toFixed(1).replace('.',',')} L</b></div><div>Lait du jour du troupeau (tank) : <b>${clNb(R.tj)} L</b></div><div>Moyenne : <b>${R.n?clNb(R.tj/R.n):'0'} L/jour</b> par brebis</div>${sans.length?`<div class="c-warn">Sans lait saisi (non comptées) : ${sans.join(' ')}</div>`:''}</div>
+    h+=`<h3>Fin du contrôle</h3><div class="lg-act"><div>Brebis pesées : <b>${R.n}</b></div><div>Total des pesées : <b>${(R.S/1000).toFixed(1).replace('.',',')} L</b></div><div>Lait du jour du troupeau (tank) : <b>${clNb(R.tj)} L</b></div><div>Moyenne : <b>${R.n?clNb(R.tj/R.n):'0'} L/jour</b> par brebis</div>${(()=>{const T=sans.filter(p=>c.l[p]&&(c.l[p].sl==='tarie'||c.l[p].sl==='mammite')), Rr=sans.filter(p=>!T.includes(p)); return (T.length?`<div class="hint">Sans lait, tarie ou mammite (hors calcul, pas de contrôle manquant) : ${T.join(' ')}</div>`:'')+(Rr.length?`<div class="c-warn">Lait perdu ou pas saisi (non comptées, contrôle manquant à estimer) : ${Rr.join(' ')}</div>`:'')})()}</div>
      ${clFlacons(c)}<button type="button" class="btn b-valid" data-clval="1" style="width:100%;margin-top:8px"${R.n&&R.tj?'':' disabled'}>Valider le contrôle</button>${R.tj?'':'<div class="hint c-bad">Il manque le lait du tank.</div>'}
      <button type="button" class="btn2 b-retour" data-clgoto="0" style="margin-top:6px">← Reprendre la saisie</button>`}
   h+=`<button type="button" class="btn2 b-retour" data-cldel="1" style="width:100%;margin-top:14px">${CLV.ask==='del'?'Confirmer : effacer tout ce contrôle':'Annuler : effacer ce contrôle sans l’enregistrer'}</button><span id="cl-st" class="state"></span>`;
@@ -2958,12 +2962,12 @@ function ficheCL(p){const u=clCumul(p); if(!u) return ''; const L=u.last, id=L.i
   return `<div class="lg-act${al?' cl-al':''}" style="margin:4px 0"><b>🥛 Contrôle laitier</b><div>Dernier contrôle ${frJA(L.d)} : <b>${clNb(L.v)} L/jour</b>${L.t1?' (1 tétine, estimé 2 tétines)':''}${L.est?' (estimé)':''}${al?` · <b>chute de ${clNb(ch.D[p])} L/j</b> (moyenne ${clNb(ch.moy)})`:''}</div><div>Cumul campagne : <b>${Math.round(u.tot)} L</b> en ${u.j} jours (${u.n} contrôle${u.n>1?'s':''})</div></div>`}
 $('#v-cl').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='cl-ml'||e.target.id==='cl-fl')){e.preventDefault(); const b=$('#v-cl [data-clok]'); if(b) b.click()}});
 $('#v-cl').addEventListener('change',e=>{if(e.target.id==='cl-camp'){CLV.camp=e.target.value; CLV.open=null; renderCL()}});
-$('#v-cl').addEventListener('click',e=>{const b=e.target.closest('[data-clvide],[data-clflt],[data-cltpj],[data-clgo],[data-clman],[data-clrm],[data-cllait],[data-clok],[data-clgoto],[data-clbackq],[data-clnext],[data-clfin],[data-clval],[data-cldel],[data-clopen],[data-cldelv],[data-clest],[data-clestx],[data-clsend],[data-cled],[data-cledx],[data-cledok],[data-cledrm],[data-cladd]'); if(!b) return; const c=clCur(), D=b.dataset;
+$('#v-cl').addEventListener('click',e=>{const b=e.target.closest('[data-clvide],[data-clflt],[data-cltpj],[data-clgo],[data-clman],[data-clrm],[data-cllait],[data-clok],[data-clsl],[data-clgoto],[data-clbackq],[data-clnext],[data-clfin],[data-clval],[data-cldel],[data-clopen],[data-cldelv],[data-clest],[data-clestx],[data-clsend],[data-cled],[data-cledx],[data-cledok],[data-cledrm],[data-cladd]'); if(!b) return; const c=clCur(), D=b.dataset;
   if(D.cltpj){b.parentElement.querySelectorAll('button').forEach(x=>x.className=x===b?'btn':'btn2'); return}
   if(D.clgo){const d=$('#cl-d').value, tank=parseFloat(String($('#cl-tank').value).replace(',','.')), ntk=parseInt($('#cl-ntk').value,10), tpj=+((($('#cl-tpj .btn')||{}).dataset||{}).cltpj||0);
     if(!d) return clMsg('Choisis la date du contrôle.'); if(!(tank>0)) return clMsg('Indique le lait du tank (litres).'); if(!(ntk>0)) return clMsg('Indique le nombre de traites dans le tank.'); if(!tpj) return clMsg('Choisis 1 ou 2 traites par jour.');
     const pl=parseInt(($('#cl-pl')||{}).value,10); if(!(pl>=1&&pl<=60)) return clMsg('Indique le nombre de places au quai.'); CL.places=pl; const id='cl'+Date.now(); CL.c[id]={d,tank,ntk,tpj,places:pl,q:[[]],l:{},val:0,s:0}; CL.cur=id; CLV.st='quai'; CLV.i=0; saveCL(); renderCL(); return}
-  if(!c&&(D.clvide||D.clman||D.clrm||D.cllait||D.clok||D.clgoto||D.clbackq||D.clnext||D.clfin||D.clval||D.cldel)) return;
+  if(!c&&(D.clvide||D.clman||D.clrm||D.cllait||D.clok||D.clsl||D.clgoto||D.clbackq||D.clnext||D.clfin||D.clval||D.cldel)) return;
   const q=c?c.q[c.q.length-1]:null;
   if(D.clvide||(D.clman&&String($('#cl-man').value).trim()==='0')){ if(CLV.st!=='quai') return; if(q.length>=clQn(c)) return clMsg('Quai complet ('+clQn(c)+' places) : passe au lait.'); if($('#cl-man')) $('#cl-man').value=''; q.push(''); saveCL(); renderCL(); clMsg('Place '+q.length+' laissée vide',1); return}
   if(D.clman){const p=plaqueDe($('#cl-man').value); if(!p) return clMsg('Tape un numéro.'); $('#cl-man').value=''; clBip(p); return}
@@ -2972,6 +2976,7 @@ $('#v-cl').addEventListener('click',e=>{const b=e.target.closest('[data-clvide],
   if(D.clgoto!=null){CLV.st='lait'; CLV.i=clNext(q,+D.clgoto); if(CLV.i<0) CLV.i=0; renderCL(); return}
   if(D.clbackq){CLV.st='quai'; renderCL(); return}
   if(D.clflt){CLV.fltri=D.clflt; renderCL(); return}
+  if(D.clsl){const p=q[CLV.i]; c.l[p]={ml:null,sl:D.clsl}; saveCL(); bip(); {const j=clNext(q,CLV.i+1); if(j>=0) CLV.i=j; else CLV.st='finq'} renderCL(); return}
   if(D.clok){const p=q[CLV.i], v=$('#cl-ml').value; if(v===''||!(+v>=0)) return clMsg('Tape le lait pesé en ml.');
     const fl=($('#cl-fl').value||'').trim(); c.l[p]={ml:Math.round(+v),t1:$('#cl-t1').checked}; if(fl) c.l[p].fl=fl; if($('#cl-mp').checked!==mpis(p)) setMP(p,$('#cl-mp').checked);
     if($('#cl-mt').checked&&!mam(p)){MT[p]={d:c.d,delai:0}; LS.set('cb_mam',MT)} else if(!$('#cl-mt').checked&&MT[p]&&!MT[p].off&&MT[p].d===c.d){delete MT[p]; LS.set('cb_mam',MT)}
