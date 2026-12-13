@@ -903,10 +903,12 @@ function amelio(l){const d=l.map(([k,v])=>{const f=rel(v),m=rel(A()[v.mere]);ret
 const SEUIL_DET=-0.10;
 const male=k=>{const x=A()[k];return !!x&&(x.cat==='Bélier'||x.cat==='Antenais')};
 const enfant=(v,k)=>male(k)?v.pere===k:v.mere===k;
-function nivF(k){const r=Object.values(A()).filter(v=>enfant(v,k)).map(rel).filter(n=>n!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null}
+// Jack 13/12 (démarrage plus lent) : index des enfants par mère / par père, refait au plus toutes les 2 s, au lieu de parcourir tout le troupeau pour chaque animal affiché
+let _enfI=null,_enfT=0; function enfantsDe(k){ if(!_enfI||Date.now()-_enfT>2000){ const M={},P={}; Object.entries(A()).forEach(([kk,v])=>{ if(v.mere) (M[v.mere]=M[v.mere]||[]).push([kk,v]); if(v.pere) (P[v.pere]=P[v.pere]||[]).push([kk,v]) }); _enfI={M,P}; _enfT=Date.now() } return (male(k)?_enfI.P[k]:_enfI.M[k])||[] }
+function nivF(k){const r=enfantsDe(k).map(([kk,v])=>v).map(rel).filter(n=>n!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null}
 // Rouge seulement si les filles restent sous la moyenne du troupeau ; vert seulement si la brebis est elle-même au-dessus de la moyenne
 function deter(k){const x=A()[k]; if(!x) return null; const am=tendF(k), f=nivF(k); return am&&am.m<=SEUIL_DET&&f!=null&&f<0?am:null}
-function tendF(k){const d=Object.entries(A()).filter(([kk,v])=>enfant(v,k)); return amelio(d)}
+function tendF(k){return amelio(enfantsDe(k))}
 // Jeunes : antenaises, ou brebis nées en 2024 ou après avec 0 ou 1 lactation (1re campagne à 1 an)
 function jeune(x){if(!x) return false; if(x.cat==='Antenaise') return true; const an=parseInt((x.ne||'').slice(-4)); return x.cat==='Brebis'&&(parseInt(x.nblact)||0)<=1&&an>=2024}
 const moyR=l=>{const r=l.map(rel).filter(n=>n!=null);return r.length?{m:r.reduce((a,b)=>a+b,0)/r.length,n:r.length}:null};
