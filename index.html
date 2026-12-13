@@ -1106,6 +1106,22 @@ $('#p-home').onclick=()=>{ const B=document.body.classList;
   if(ST['#fiche']) ST['#fiche'].pile.length=0;
   setTab('accueil'); window.scrollTo(0,0) };
 $('#r-back').onclick=()=>setTab(R_ORIG||'lots');
+// Jack 13/12 : 🏠 aussi sur les écrans plein écran (en haut à gauche), caché tant qu'une saisie n'est pas enregistrée
+function homeOk(){const B=document.body.classList;
+  if(B.contains('xfull')){const pg=ED.page; return !((pg==='agn'&&(ED.mb||ED.adc))||pg==='bib'||pg==='pan'||[...document.querySelectorAll('#v-edit textarea')].some(t=>t.value.trim()))}
+  if(B.contains('kfull')||B.contains('tfull')) return true;
+  if(B.contains('cfull')) return !!$('#v-coll').dataset.px&&!PXS.ed;
+  return false}
+(()=>{const st=document.createElement('style'); st.textContent='#home-pill{position:fixed;top:3px;left:8px;z-index:40;font-size:19px;padding:4px 10px;display:none}'; document.head.appendChild(st);
+  const b=document.createElement('button'); b.id='home-pill'; b.type='button'; b.className='btn2'; b.title='Accueil'; b.setAttribute('aria-label','Retour à l\'accueil'); b.textContent='🏠'; document.body.appendChild(b);
+  const FULL=['efull','qfull','ttfull','zfull','xfull','sfull','tfull','kfull','cfull'];
+  const maj=()=>{const vu=FULL.some(c=>document.body.classList.contains(c))&&homeOk(); b.style.display=vu?'block':'none'};
+  setInterval(maj,400); maj();
+  b.onclick=()=>{ if(!homeOk()){maj(); return} const B=document.body.classList;
+    if(B.contains('xfull')){ED={p:null,page:null,ask:null}; B.remove('xfull'); $('#v-edit').hidden=true}
+    if(B.contains('kfull')) consFermer();
+    if(B.contains('cfull')) coFermer();
+    $('#p-home').onclick(); maj() }})();
 $('#r-stop').onclick=()=>{$('#r-confirm').hidden=false; $('#r-confirm').scrollIntoView({behavior:'smooth',block:'center'})};
 $('#r-no').onclick=()=>$('#r-confirm').hidden=true;
 $('#r-oui').onclick=()=>{$('#r-confirm').hidden=true; $('#r-grp').scrollIntoView({behavior:'smooth',block:'center'})};
