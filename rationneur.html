@@ -982,7 +982,7 @@ function pireStatut(){
    (effectifs et parts de chaque lot, réglages de l'onglet Ration, MS du jour, % du jour, jours, humidité)
    à l'état laissé à la fin de la dernière ouverture de KEENAN. */
 const SNAP_REF = load("snap");
-const MONTEE_J = 14;   // Jack 27/11 14 h 53 : montée des agnelées jusqu'au niveau traite en 14 jours (au lieu de 20)
+const MONTEE_J = 20;   // Jack 13/12 13 h 51 : retour à 20 jours « pour voir » (elles calaient) ; 27/11 → 13/12 : 14 jours
 function snapNow(r,L){ const B=(typeof BB!=="undefined")?BB:{};
   return {t:Date.now(), p:1, total:Math.round(L.totalPlan), parts:Math.round(r.parts*10)/10,
     lots:cfg.lots.map(l=>({n:l.nom, e:+l.effectif||0, c:Math.round(cf(l)*1000)/1000})),
@@ -2114,7 +2114,7 @@ function oviSync(noStore){
     if(k==="agnelees"){
       const sf = (o.agnSalle!=null && n>0) ? Math.round(Math.min(n, +o.agnSalle||0)/n*1000)/1000 : null; if(l.salleF!==sf){ l.salleF = sf; ch = true; }
       const ca = +l.coef||0; let v = null;
-      if(R && Array.isArray(o.agn)){ // mode Ration : montée de la pleine (1) à la traite en MONTEE_J jours (14 depuis le 27/11, avant 20), brebis de 1 an à leur %
+      if(R && Array.isArray(o.agn)){ // mode Ration : montée de la pleine (1) à la traite en MONTEE_J jours (20 ; 14 du 27/11 au 13/12), brebis de 1 an à leur %
         v = o.agn.length ? Math.round(o.agn.reduce((s,[d,f])=>s + (cp + (ca-cp)*Math.min(1, Math.max(0,+d||0)/MONTEE_J))*(+f||1), 0)/o.agn.length*1000)/1000 : null;
       } else { const J = Array.isArray(o.jours) ? o.jours : [];
         v = J.length ? Math.round(J.reduce((s,d)=>s + cp + (ca-cp)*Math.min(1, Math.max(0,+d||0)/10), 0)/J.length*1000)/1000 : null; }
