@@ -828,7 +828,9 @@ function grpsTous(){return Object.keys(GRP).sort()}
    2 agneaux ou plus : lot précédent. Le lot déjà donné dans le fichier de données est gardé ; une écho saisie dans l'appli le recalcule. */
 const LAG_J=10;
 function lagCalc(){ if(_lag&&Date.now()-_lag.t<1500&&_lag.cv===CV) return _lag; const R={t:Date.now(),cv:CV,m:{}}; const E=[];
-  Object.entries(A()).forEach(([k,x])=>{const d=isoNe(x.agn); if(d&&campOf(d)===CV) E.push([k,x,d])}); const st=E.map(e=>e[2]).sort()[0];
+  Object.entries(A()).forEach(([k,x])=>{const d=isoNe(x.agn); if(d&&campOf(d)===CV) E.push([k,x,d])});
+  // départ des lots : on compte aussi les agnelages prévus effacés 5 j après la mise bas (x.echoArch), pour que les numéros de lot ne bougent pas
+  const st=E.map(e=>e[2]).concat(Object.values(A()).map(x=>isoNe(x.echoArch&&x.echoArch.agn)).filter(d=>d&&campOf(d)===CV)).sort()[0];
   E.forEach(([k,x,d])=>{let l=x.lotagn?+x.lotagn:0; if(!l&&st){const f=Math.floor((new Date(d+'T12:00:00')-new Date(st+'T12:00:00'))/864e5/LAG_J)+1; l=(+x.nb||1)>=2?Math.max(1,f-1):f}
     if(l&&pres(x)&&!(typeof mbDe==='function'&&mbDe(k))) R.m[k]=String(l)}); _lag=R; return R}
 const lotAgn=k=>lagCalc().m[k]||'';
@@ -879,7 +881,7 @@ function showBase(){
 }
 $('#file').addEventListener('change',e=>{
   const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result); if(!j.animaux) throw new Error('fichier inattendu'); DB=j; _troupLJ=null; _rang=null; _gen=null; _rgL=null; if(typeof eAppliquer==='function') eAppliquer(); if(typeof sevAppliquer==='function') sevAppliquer(); if(typeof venAppliquer==='function') venAppliquer(); if(typeof mbImport==='function') mbImport(); if(typeof mbAppliquer==='function') mbAppliquer(); if(typeof achAppliquer==='function') achAppliquer(); if(typeof bibAppliquer==='function') bibAppliquer(); if(typeof grpImport==='function') grpImport(); if(typeof panAppliquer==='function') panAppliquer(); if(typeof mamDecAppliquer==='function') mamDecAppliquer(); mortAppliquer(); LS.set('cb_data',DB); Object.keys(LOTS).forEach(k=>{if((DB.animaux[k]||{}).lot===LOTS[k]) delete LOTS[k]}); LS.set('cb_lots',LOTS); showBase(); $('#fst').textContent='Données chargées.'; $('#fst').className='state ok'}catch(err){$('#fst').textContent='Ce fichier ne peut pas être lu : '+err.message;$('#fst').className='state err'}};
+  const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result); if(!j.animaux) throw new Error('fichier inattendu'); DB=j; _troupLJ=null; _rang=null; _gen=null; _rgL=null; if(typeof eAppliquer==='function') eAppliquer(); if(typeof sevAppliquer==='function') sevAppliquer(); if(typeof venAppliquer==='function') venAppliquer(); if(typeof mbImport==='function') mbImport(); if(typeof mbAppliquer==='function') mbAppliquer(); if(typeof achAppliquer==='function') achAppliquer(); if(typeof bibAppliquer==='function') bibAppliquer(); if(typeof grpImport==='function') grpImport(); if(typeof panAppliquer==='function') panAppliquer(); if(typeof mamDecAppliquer==='function') mamDecAppliquer(); mortAppliquer(); if(typeof echoPurge==='function') echoPurge(); LS.set('cb_data',DB); Object.keys(LOTS).forEach(k=>{if((DB.animaux[k]||{}).lot===LOTS[k]) delete LOTS[k]}); LS.set('cb_lots',LOTS); showBase(); $('#fst').textContent='Données chargées.'; $('#fst').className='state ok'}catch(err){$('#fst').textContent='Ce fichier ne peut pas être lu : '+err.message;$('#fst').className='state err'}};
   r.readAsText(f);
 });
 
@@ -2587,6 +2589,20 @@ function mbAppliquer(){ if(!DB) return; Object.values(MBS).forEach(v=>v.ag.forEa
     if(!x) x=DB.animaux[a.n]={cat:a.sx==='M'?'Agneau':'Agnelle',statut:'Présent',ne:frJA(v.d),mere:v.m,pere:v.pere||'',lot:'',mb:v.id};
     else if(x.mb===v.id){x.mere=v.m; x.pere=v.pere||''; x.ne=frJA(v.d); x.cat=a.sx==='M'?'Agneau':'Agnelle'}
     if(a.art) x.art=1; else delete x.art})); if(typeof BIBS!=='undefined') Object.keys(BIBS).forEach(k=>{const y=DB.animaux[k]; if(y) y.art=1}); LS.set('cb_data',DB)}
+// Jack 13/12 : 5 jours après l'agnelage ou l'avortement (mise bas saisie, même avec seulement des mort-nés),
+// les données d'écho (dernière écho, agnelage prévu, agneaux attendus, lot) quittent la fiche. Gardées à part dans x.echoArch
+// (sert seulement à garder les numéros de lot stables) ; les séances d'écho, elles, restent dans l'historique.
+const ECHO_PURGE_J=5;
+function echoPurge(){ if(!DB||typeof MBS==='undefined') return 0; const t=auj(); let n=0;
+  Object.entries(DB.animaux).forEach(([p,x])=>{ if(!x||!(x.echo||x.agn||x.nb||x.lotagn)) return;
+    const M=Object.values(MBS).filter(v=>v.m===p&&!v.inc).sort((a,b)=>b.d.localeCompare(a.d))[0]; if(!M||plusJ(M.d,ECHO_PURGE_J)>t) return;
+    const dE=typeof EC!=='undefined'?Object.keys(EC).filter(d=>EC[d]&&EC[d][p]).sort().pop():'', ag=isoNe(x.agn);
+    if(dE){ if(M.d<dE) return }                       // écho faite après cette mise bas : c'est la gestation suivante, on garde
+    else if(ag){ if(M.d<plusJ(ag,-100)) return }      // écho venue du fichier : la mise bas doit correspondre à cet agnelage prévu
+    else if(campOf(M.d)!==campOf(t)) return;
+    x.echoArch={echo:x.echo||'',agn:x.agn||'',nb:x.nb||'',lotagn:x.lotagn||'',mb:M.d};
+    x.echo=''; x.agn=''; x.nb=''; x.lotagn=''; n++});
+  if(n){ if(typeof _lag!=='undefined') _lag=null; LS.set('cb_data',DB)} return n}
 // mises bas venues du fichier de données (carnet d'agnelage du CBI) : la saisie du téléphone reste prioritaire
 // père d'IA d'un agneau : code du centre, date de l'IA et index du bélier (DB.ixb)
 function pereIA(x){ if(!x||!x.pere||!DB) return ''; const v=x.mb&&MBS[x.mb]; const r=v&&v.mode==='IA'&&(DB.ia||[]).find(o=>o.b===v.m&&o.p===x.pere);
@@ -2867,7 +2883,9 @@ const ageJ=x=>{const n=isoNe(x&&x.ne); return n?Math.round((new Date(auj()+'T12:
 GDER['Au biberon']=k=>{const x=A()[k]; return !!BIBS[k]&&!!x&&pres(x)};
 let PAN=LS.get('cb_pan',{});   // père confirmé par analyse : {agneau:{p,d,prev,s}}
 function panAppliquer(){ if(!DB) return; Object.entries(PAN).forEach(([k,v])=>{const x=DB.animaux[k]; if(x){x.pere=v.p; x.pereAn=v.d}}); LS.set('cb_data',DB)}
-mbAppliquer(); bibAppliquer(); panAppliquer(); mortAppliquer();
+mbAppliquer(); bibAppliquer(); panAppliquer(); mortAppliquer(); echoPurge();
+// appli restée ouverte plusieurs jours : on refait le ménage des échos en revenant dessus
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&echoPurge()&&typeof render==='function') render()});
 // animaux qui ne sont plus à la ferme (morts, vendus, sortis) : numéros en grisé partout
 let _griseT=0; function griser(){_griseT=0; document.querySelectorAll('[data-fiche],[data-go]').forEach(e=>{const k=e.dataset.fiche||e.dataset.go, x=A()[k]; const j=!!x&&pres(x)&&jeuneCat(x); e.classList.toggle('off',!!x&&!pres(x)); e.classList.toggle('jf',j&&femelle(x)); e.classList.toggle('jm',j&&!femelle(x))})}
 new MutationObserver(()=>{if(!_griseT) _griseT=requestAnimationFrame(griser)}).observe(document.body,{childList:true,subtree:true});
