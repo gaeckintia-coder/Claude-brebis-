@@ -3146,7 +3146,8 @@ $('#v-cl').addEventListener('click',ev=>{const b=ev.target.closest('[data-echtyp
 // ---- flacons numérotés (1, 2, 3… d'une ordonnance à l'autre) : un flacon en cours par produit
 let FL=LS.get('cb_fl',null); const saveFL=()=>LS.set('cb_fl',FL);   // {L:[{n,k,ordo,date,lot,per,vol,ouv,fini,corr}], cur:{produit:n}}
 const suivi=k=>(PH().prod[k]||{}).suivi!==false;
-const FL_AJOUTS=[{k:'cronyxin',ordo:'O241804',date:'08/12/2026',lot:'26001Z-07',per:'02/2029',vol:100}];   // ordonnance O241804 du 08/12/2026 (DV Albin Carole), péremption 02/2029
+const FL_AJOUTS=[{k:'cronyxin',ordo:'O241804',date:'08/12/2026',lot:'26001Z-07',per:'02/2029',vol:100},   // ordonnance O241804 du 08/12/2026 (DV Albin Carole), péremption 02/2029
+  {k:'cronyxin',ordo:'O242077',date:'15/12/2026',lot:'26001Z-07',vol:100},{k:'pharmasin',ordo:'O242077',date:'15/12/2026',lot:'260913043',vol:250}];   // ordonnance O242077 du 15/12/2026 (DV Repon Coline), registre R347171 / R347172, péremption non indiquée
 function flInit(){ if(!FL){const P=PH(); FL={L:[],cur:{}}; let n=1;
     Object.entries(P.prod).forEach(([k,v])=>{if(suivi(k)&&(P.stock.ml[k]||0)>0){FL.L.push({n,k,ordo:P.ordo.num,date:P.ordo.date,vol:v.flacon,ouv:P.stock.date}); FL.cur[k]=n; n++}});
     SO.T.forEach(t=>t.doses.forEach(d=>{if(!d.fl){d.fl={}; d.prod.forEach(([k])=>{if(FL.cur[k]) d.fl[k]=FL.cur[k]})}})); saveSO()}
