@@ -3286,12 +3286,40 @@ function renderInv(){ if(!$('#v-inv')) return; const D=INV_D, R=invCalc(D);
     ['sev','Agneaux et agnelles sevrés',[...R.sevM,...R.sevF],`dont ${R.sevM.length} mâle${R.sevM.length>1?'s':''}`]];
   const tot=L.reduce((s,l)=>s+l[2].length,0);
   $('#inv-body').innerHTML=`<label class="hint" style="display:block">Date de l’inventaire<br><input type="date" id="inv-d" value="${D}" style="font:inherit;font-size:20px;padding:6px"></label>
+  <div style="font-size:20px;margin-top:6px"><b>Inventaire au ${frDe(D)}</b> · GAEC Kintia</div>
   ${D<'2026-10-01'?'<div class="hint" style="color:#ef6c00;margin-top:4px">Attention : avant le démarrage d’OviLink, les morts et ventes ne sont pas datés.</div>':''}
   <table class="inv-t"><tbody>${L.map(([k,t,a,s])=>`<tr class="inv-l" data-invk="${k}"><td><b>${t}</b>${s?`<div class="hint">${s}</div>`:''}</td><td class="n">${a.length}</td></tr>${INV_OUV===k?`<tr><td colspan="2"><div class="nums">${tri(a).map(p=>`<span data-fiche="${p}">${p}${comBadge(p)}</span>`).join('')||'<span class="hint">aucun</span>'}</div></td></tr>`:''}`).join('')}
   <tr class="inv-tot"><td><b>Total</b></td><td class="n">${tot}</td></tr></tbody></table>
-  <div class="hint" style="margin-top:6px">Touchez une ligne pour voir les numéros.</div>`}
+  <div class="hint" style="margin-top:6px">Touchez une ligne pour voir les numéros.</div>`+invStockHtml(D)}
 $('#v-inv').addEventListener('click',e=>{const r=e.target.closest('[data-invk]'); if(r){INV_OUV=INV_OUV===r.dataset.invk?null:r.dataset.invk; renderInv()}});
 $('#v-inv').addEventListener('change',e=>{if(e.target.id==='inv-d'&&e.target.value){INV_D=e.target.value; LS.set('cb_invd',INV_D); INV_OUV=null; renderInv()}});
+// Jack 15/12 : stock d'aliments restant à la date de l'inventaire (cellules 17 et 26 de KEENAN), seulement ce qui reste.
+// Calcul : dernier niveau connu dans KEENAN (départ) + livraisons jusqu'à la date − ce qui a été chargé jusqu'à la date (journal KEENAN).
+// Jours sans chargement enregistré, et jours à venir si la date n'est pas encore passée : comptés à la moyenne des 7 derniers jours chargés.
+// Case « compté » : le chiffre tapé remplace le calcul (gardé par date dans cb_invstk).
+let INVSTK=LS.get('cb_invstk',{});
+function invStock(D){ let S=null, J=null; try{S=JSON.parse(localStorage.getItem('kn_stock')||'null'); J=JSON.parse(localStorage.getItem('kn_journal')||'null')}catch(e){}
+  if(!S||!Array.isArray(S.c)||!Array.isArray(S.mv)) return null; J=J||{};
+  const auj=new Date(Date.now()-4*3600e3).toLocaleDateString('fr-CA'), plus=(k,n)=>{const d=new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); return d.toLocaleDateString('fr-CA')};
+  return S.c.slice().sort((x,y)=>(/17/.test(y.nom)?1:0)-(/17/.test(x.nom)?1:0)).map(c=>{ const re=new RegExp(c.re);
+    const pris=e=>(e.aliments||[]).reduce((s,a)=>s+(!a.cond&&re.test(a.nom)?+a.kg||0:0),0)+(e.traite||[]).reduce((s,a)=>s+(re.test(a.nom)?+a.kg||0:0),0);
+    const M=S.mv.filter(m=>m.c===c.id&&m.d<=D).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h)); const ai=M.map(m=>m.avant!=null).lastIndexOf(true);
+    const nom=c.nom.replace(/^Aliment\s*/,''); if(ai<0) return {nom, ok:false};
+    const A0=M[ai]; let st=(+A0.avant||0)+(+A0.kg||0); M.slice(ai+1).forEach(m=>st+=+m.kg||0);
+    const fin=D<auj?D:plus(auj,-1); let trous=0;
+    for(let k=A0.d; k<=fin; k=plus(k,1)){ const L=J[k]||[]; if(!L.length){ if(k!==A0.d) trous++; continue } L.forEach(e=>{ if(k===A0.d&&(e.heure||'')<=A0.h) return; st-=pris(e) }) }
+    const K7=Object.keys(J).filter(k=>k<=fin&&(J[k]||[]).length).sort().slice(-7), moy=K7.length?K7.reduce((s,k)=>s+J[k].reduce((t,e)=>t+pris(e),0),0)/K7.length:0;
+    let avenir=0; if(D>=auj) for(let k=auj; k<=D; k=plus(k,1)) avenir++;
+    st-=(trous+avenir)*moy;
+    return {nom, ok:true, kg:Math.max(0,Math.round(st)), prev:avenir>0}; }); }
+function invStockHtml(D){ const L=invStock(D); if(!L||!L.length) return ''; const C=INVSTK[D]||{};
+  return `<h3 style="margin-top:16px">Stock d’aliments</h3><table class="inv-t"><tbody>${L.map(l=>{ const v=C[l.nom];
+    return `<tr><td><b>Aliment ${esc(l.nom)}</b><div class="hint">${!l.ok?'pas de départ dans KEENAN':v!=null?`compté · calcul KEENAN ≈ ${l.kg} kg`:l.prev?'prévision KEENAN (à compter le jour même)':'calcul KEENAN'}</div>
+      <input class="inv-cpt" data-invstk="${esc(l.nom)}" type="number" inputmode="numeric" min="0" step="1" value="${v!=null?v:''}" placeholder="kg comptés" style="font:inherit;width:8em;padding:4px;margin-top:4px"></td>
+      <td class="n" style="width:auto;white-space:nowrap">${v!=null?v:l.ok?'≈ '+l.kg:'–'} <span style="font-size:15px">kg</span></td></tr>`}).join('')}</tbody></table>
+  <div class="hint" style="margin-top:6px">Ce qui reste dans les cellules. Si vous tapez le poids compté, c’est lui qui compte.</div>`}
+$('#v-inv').addEventListener('change',e=>{const t=e.target; if(t.dataset.invstk==null) return; const D=INV_D, v=String(t.value).trim();
+  INVSTK[D]=INVSTK[D]||{}; if(v===''||!(+v>=0)) delete INVSTK[D][t.dataset.invstk]; else INVSTK[D][t.dataset.invstk]=Math.round(+v); LS.set('cb_invstk',INVSTK); renderInv()});
 
 // ---- Choix des agnelles (Jack 27/11/2026)
 // 80 agnelles gardées : 10 à 15 issues des antenaises inséminées + ~65 sur le reste du troupeau.
