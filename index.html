@@ -2593,7 +2593,14 @@ function mbAppliquer(){ if(!DB) return; Object.values(MBS).forEach(v=>v.ag.forEa
 // les données d'écho (dernière écho, agnelage prévu, agneaux attendus, lot) quittent la fiche. Gardées à part dans x.echoArch
 // (sert seulement à garder les numéros de lot stables) ; les séances d'écho, elles, restent dans l'historique.
 const ECHO_PURGE_J=5;
-function echoPurge(){ if(!DB||typeof MBS==='undefined') return 0; const t=auj(); let n=0;
+// Jack 15/12 : « IA » seulement pour une brebis de la liste des inséminations (DB.ia). 62271 et 62025 avaient « IA ~19/07 » (écho du 23/10)
+// sans avoir été inséminées → mention retirée, agnelage prévu et groupe d'agnelage (calculés sur l'IA) enlevés. Aussi après un rechargement du fichier.
+function iaFaux(){ if(!DB||!DB.animaux) return 0; const I=new Set((DB.ia||[]).map(r=>r.b)); let n=0;
+  const fix=o=>{ if(!o||!/\bIA\b/.test(o.echo||'')) return false; const d=(String(o.echo).match(/\((\d{2}\/\d{2})\)\s*$/)||[])[1];
+    o.echo='Pleine, saillie'+(d?' ('+d+')':''); o.agn=''; o.nb=''; o.lotagn=''; return true };
+  Object.entries(DB.animaux).forEach(([p,x])=>{ if(!x||I.has(p)) return; const a=fix(x), b=fix(x.echoArch); if(a||b) n++ });
+  if(n){ if(typeof _lag!=='undefined') _lag=null; LS.set('cb_data',DB)} return n}
+function echoPurge(){ if(!DB||typeof MBS==='undefined') return 0; const t=auj(); let n=iaFaux();
   Object.entries(DB.animaux).forEach(([p,x])=>{ if(!x||!(x.echo||x.agn||x.nb||x.lotagn)) return;
     const M=Object.values(MBS).filter(v=>v.m===p&&!v.inc).sort((a,b)=>b.d.localeCompare(a.d))[0]; if(!M||plusJ(M.d,ECHO_PURGE_J)>t) return;
     const dE=typeof EC!=='undefined'?Object.keys(EC).filter(d=>EC[d]&&EC[d][p]).sort().pop():'', ag=isoNe(x.agn);
