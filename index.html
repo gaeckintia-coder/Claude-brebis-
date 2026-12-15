@@ -3286,7 +3286,7 @@ function renderInv(){ if(!$('#v-inv')) return; const D=INV_D, R=invCalc(D);
     ['sev','Agneaux et agnelles sevrés',[...R.sevM,...R.sevF],`dont ${R.sevM.length} mâle${R.sevM.length>1?'s':''}`]];
   const tot=L.reduce((s,l)=>s+l[2].length,0);
   $('#inv-body').innerHTML=`<label class="hint" style="display:block">Date de l’inventaire<br><input type="date" id="inv-d" value="${D}" style="font:inherit;font-size:20px;padding:6px"></label>
-  <div style="font-size:20px;margin-top:6px"><b>Inventaire au ${frDe(D)}</b> · GAEC Kintia</div>
+  <div style="font-size:30px;line-height:1.2;font-weight:800;margin-top:8px">Inventaire au ${frDe(D)}</div><div style="font-size:16px">GAEC Kintia</div>
   ${D<'2026-10-01'?'<div class="hint" style="color:#ef6c00;margin-top:4px">Attention : avant le démarrage d’OviLink, les morts et ventes ne sont pas datés.</div>':''}
   <table class="inv-t"><tbody>${L.map(([k,t,a,s])=>`<tr class="inv-l" data-invk="${k}"><td><b>${t}</b>${s?`<div class="hint">${s}</div>`:''}</td><td class="n">${a.length}</td></tr>${INV_OUV===k?`<tr><td colspan="2"><div class="nums">${tri(a).map(p=>`<span data-fiche="${p}">${p}${comBadge(p)}</span>`).join('')||'<span class="hint">aucun</span>'}</div></td></tr>`:''}`).join('')}
   <tr class="inv-tot"><td><b>Total</b></td><td class="n">${tot}</td></tr></tbody></table>
