@@ -278,6 +278,7 @@ select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:
   <section class="hero" aria-label="Total à charger">
     <div class="eyebrow">Total mélange</div>
     <div class="total" id="total">–</div>
+    <div class="note" id="reelLine" hidden></div>
     <button class="lotline" id="lotline">–</button>
     <div class="note" id="chgLine" hidden></div>
     <div class="progress" aria-hidden="true"><span id="bar"></span></div>
@@ -1008,8 +1009,7 @@ function chgMaj(r,L){ const N=snapNow(r,L), R=SNAP_REF, el=$("chgLine"); store("
   el.hidden=false;
   el.innerHTML = `<b>Depuis la dernière fois (${new Date(R.t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})} ${new Date(R.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}) : ${d>0?"+":""}${nf(d)} kg</b>`
     + (dp? `<br>Parts : ${nf(R.parts,1)} → ${nf(N.parts,1)} (${dp>0?"+":""}${nf(dp,1)}, ≈ ${dp>0?"+":""}${nf(dp*kgPart)} kg)` : "")
-    + (why.length? why.map(w=>"<br>· "+esc(w)).join("") : "<br>· aucune cause trouvée (à signaler à Claude)")
-    + (Math.abs(L.totalAdj)>=1? `<br><span class="note">Prévu ${nf(N.total)} kg${L.totalAdj>0?" + ":" − "}${nf(Math.abs(Math.round(L.totalAdj)))} kg de corrections de pesée aujourd’hui = ${nf(Math.round(L.totalAct))} kg</span>` : ""); }
+    + (why.length? why.map(w=>"<br>· "+esc(w)).join("") : "<br>· aucune cause trouvée (à signaler à Claude)"); }
 function render(){
   const r = compute(cfg);
   try{ stockAlerte(r); }catch(e){}
@@ -1027,7 +1027,8 @@ function render(){
   $("humSans").textContent = r.eau>0 ? `sans eau : ${nf(r.humSans,1)} %` : `sans eau : ${nf(r.humSans,1)} %, pas d'eau à mettre`;
 
   const L = loadItems(r);
-  $("total").innerHTML = nf(L.totalAct)+' <small>kg</small>';
+  // Jack 16/12 : le gros chiffre = toujours le calcul juste (prévu) ; le poids réel pesé est écrit en petit dessous
+  $("total").innerHTML = nf(L.totalPlan)+' <small>kg</small>';
   try{ chgMaj(r,L); }catch(e){}
   let cum = 0;
   // Minuteur de mélange : placé juste après le dernier fourrage
@@ -1082,6 +1083,9 @@ function render(){
   const k = L.items.filter(it=>done[it.key]).length;
   $("bar").style.width = n ? (k/n*100)+"%" : "0";
   const allDone = n>0 && k===n;
+  { const ec = Math.round(L.totalAct)-Math.round(L.totalPlan), el = $("reelLine");   // écart entre les chiffres affichés, pour que l'addition tombe juste
+    el.hidden = ec===0;
+    el.textContent = `${allDone ? "Réellement chargé" : "Avec les pesées déjà saisies"} : ${nf(L.totalAct)} kg (${ec>0?"+":"−"}${nf(Math.abs(ec))})`; }
   $("progressTxt").textContent = allDone ? "Mélangeuse chargée" : `${k} / ${n} chargés`;
   // Alerte capacité
   const cap = +cfg.capacite||0;
@@ -1090,7 +1094,7 @@ function render(){
   if(cap>0 && L.totalAct>cap) $("capAlert").textContent = `Attention : ${nf(L.totalAct)} kg à charger, au-dessus de la capacité de la KEENAN (${nf(cap)} kg). Vérifie la ration, le % ou le nombre de jours.`;
   // Bandeau qui suit le défilement
   const next = L.items.find(it=>!done[it.key]);
-  $("miniTotal").textContent = nf(L.totalAct)+" kg";
+  $("miniTotal").textContent = nf(L.totalPlan)+" kg";
   $("miniNext").textContent = next ? `→ ${next.water?"Eau":next.godet?"Godet aliments":next.a.nom} : ${next.water?nf(next.act)+" L":kgTxt(next.act)+" kg"}` : "Mélangeuse chargée";
   $("miniProg").textContent = `${k}/${n}`;
   // Enregistrement du jour
