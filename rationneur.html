@@ -1075,7 +1075,11 @@ function render(){
         <span>Taux de MS</span>
         <div class="stepper"><button type="button" class="step sm" data-msi="${it.a.i}" data-d="-1" aria-label="Baisser le taux de MS de ${esc(it.a.nom)}">−</button>
         <b>${nf(it.a.ms*100)} %</b>
-        <button type="button" class="step sm" data-msi="${it.a.i}" data-d="1" aria-label="Monter le taux de MS de ${esc(it.a.nom)}">+</button></div></div>` : ""}</div>`;
+        <button type="button" class="step sm" data-msi="${it.a.i}" data-d="1" aria-label="Monter le taux de MS de ${esc(it.a.nom)}">+</button></div></div>` : ""}${(!it.water && it.a && it.a.condiment) ? `<div class="msadj">
+        <span>Dose par brebis</span>
+        <div class="stepper"><button type="button" class="step sm" data-dosei="${it.a.i}" data-d="-1" aria-label="Baisser la dose de ${esc(it.a.nom)}">−</button>
+        <b>${nf(Math.round((+it.a.sec||0)*1000))} g</b>
+        <button type="button" class="step sm" data-dosei="${it.a.i}" data-d="1" aria-label="Monter la dose de ${esc(it.a.nom)}">+</button></div></div>` : ""}</div>`;   /* Jack 16/12 : minéraux, levures (condiments) : dose en grammes par brebis réglée sur la ligne de chargement */
   }
   $("list").innerHTML = html || `<p class="note">Aucun aliment dans la mélangeuse. Ouvre les réglages pour saisir la ration.</p>`;
   tickTimer();
@@ -1372,6 +1376,10 @@ $("list").addEventListener("click",e=>{
     if(Math.abs(v) < 1e-9) delete adj[k]; else adj[k] = v;
     store("adj-"+dayKey(),adj); render(); return;
   }
+  const dz = e.target.closest("[data-dosei]");
+  if(dz){ const A = cfg.aliments[+dz.dataset.dosei]; if(!A) return;
+    A.sec = Math.max(0, Math.min(0.2, Math.round((+A.sec||0)*1000 + (+dz.dataset.d))/1000)); A.unite = "g";
+    store("cfg",cfg); render(); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); return; }
   const m = e.target.closest("[data-msi]");
   if(m){
     // Taux de MS modifié directement sur la ligne du fourrage : le poids à charger et l'eau se recalculent
