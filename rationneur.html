@@ -1474,10 +1474,10 @@ const BT={enrb:{nom:"Foin enrubanné",ms:.75,ufl:.53,pdin:60,pdie:56,uem:1.01,p:
   a17:{nom:"17 (Mélovigest NT)",ms:.87,ufl:.99,pdin:119,pdie:105,uem:0,p:7,ca:7,mat:170,max:.5},
   a26:{nom:"26 (Ovipro 26 NT)",ms:.87,ufl:.90,pdin:185,pdie:132,uem:0,p:8,ca:9,mat:260}};
 // 1 part = ce que mange une pleine d'après le contrôleur : 1,66 kg de MS (Jack 25/11). Mères d'agneaux et traite : rapport des MS des fiches.
-const BB0={q:{luz:.7,a17:.4,a26:.1},ms:{},mat:{},cible:1.66,ingAg:2.60,ingTr:2.95,salle:{al:"a26",q:.15}};
+const BB0={q:{luz:.7,a17:.4,a26:.1},ms:{},mat:{},cible:1.66,ingAg:2.60,ingTr:2.95,salle:{al:"a26",q:.15,qt:.10,pt:2}};   // Jack 16/12 : agnelées 0,15 × 1 passage ; traite 0,10 × 2 passages (réglables)
 const BBES={fg:{ufl:1.68,pdi:162,p:8,ca:16.6,uem:1.80,ms:1.66},agx:{ufl:2.28,pdi:290,p:8.925,ca:18.1,uem:2.87,ms:2.60},tr:{ufl:2.80,pdi:372,p:10.85,ca:23,uem:3.08,ms:2.95}};
 const BCOL=[["ms","kg MS",2],["ufl","UFL",2],["pdin","PDIN",0],["pdie","PDIE",0],["mat","MAT g",0],["uem","UEM",2],["p","P",1],["ca","Ca",1]];
-let BB=Object.assign(clone(BB0), load("baseCdeo")||{}); if(!BB.salle) BB.salle=clone(BB0.salle); if(!(BB.cible>0)) BB.cible=1.66; if(!(BB.ingAg>0)) BB.ingAg=2.60; if(!(BB.ingTr>0)) BB.ingTr=2.95;
+let BB=Object.assign(clone(BB0), load("baseCdeo")||{}); if(!BB.salle) BB.salle=clone(BB0.salle); if(BB.salle.qt==null) BB.salle.qt=.10; if(![1,2].includes(+BB.salle.pt)) BB.salle.pt=2; if(!(BB.cible>0)) BB.cible=1.66; if(!(BB.ingAg>0)) BB.ingAg=2.60; if(!(BB.ingTr>0)) BB.ingTr=2.95;
 function bVal(id){const a=BT[id], ms=BB.ms[id]!=null?BB.ms[id]:a.ms, f=ms/a.ms, v={ms};
   ["ufl","pdin","pdie","uem","p","ca"].forEach(k=>v[k]=a[k]*f); v.matTable=a.mat*f/10; v.matPct=BB.mat[id]!=null?BB.mat[id]:v.matTable; v.mat=v.matPct*10; return v}
 function bCalcul(){const L=[], fix={}; BCOL.forEach(([k])=>fix[k]=0);
@@ -1489,9 +1489,10 @@ function bCalcul(){const L=[], fix={}; BCOL.forEach(([k])=>fix[k]=0);
   const alimKg=(+BB.q.a17||0)+(+BB.q.a26||0);
   // salle de traite : aliment par passage ; pleines 0 passage, mères d'agneaux 1, brebis à traire 2 (Jack 25/11)
   const sv=bVal(BB.salle.al), sq=+BB.salle.q||0, sal={}; BCOL.forEach(([c])=>sal[c]=sq*sv[c]); sal.uem=0;
-  const st=(key,np)=>{const b=BBES[key], k=key==="fg"?1:(key==="agx"?BB.ingAg:BB.ingTr)/BB.cible, ap={}; BCOL.forEach(([c])=>ap[c]=part[c]*k+np*sal[c]);
-    const manque=b.ufl-ap.ufl; return {b,k,np,ap,alimMel:alimKg*k,alimSalle:np*sq,alim:alimKg*k+np*sq,manque,parPassage:np&&manque>0?manque/np/sv.ufl:0}};
-  return {L,part,sal,sv,sq,fg:st("fg",0),agx:st("agx",1),tr:st("tr",2),trop:part.ms>BB.cible+0.005}}
+  const sqt=+BB.salle.qt||0, pt=+BB.salle.pt||2;
+  const st=(key,np,q)=>{const b=BBES[key], k=key==="fg"?1:(key==="agx"?BB.ingAg:BB.ingTr)/BB.cible, ap={}, f=sq>0?q/sq:0; BCOL.forEach(([c])=>ap[c]=part[c]*k+np*f*sal[c]);
+    const manque=b.ufl-ap.ufl; return {b,k,np,ap,alimMel:alimKg*k,alimSalle:np*q,alim:alimKg*k+np*q,manque,parPassage:np&&manque>0?manque/np/sv.ufl:0}};
+  return {L,part,sal,sv,sq,sqt,pt,fg:st("fg",0,0),agx:st("agx",1,sq),tr:st("tr",pt,sqt),trop:part.ms>BB.cible+0.005}}
 function renderMelBase(){const C=bCalcul(), n=BCOL.length+4, R=C.trop?' class="rouge"':"";
   const cells=(o,rg)=>BCOL.map(([k,,d])=>`<td${rg&&k==="ms"?' class="rouge"':""}>${nf(o[k],d)}</td>`).join("");
   const ligne=(titre,key,S,info)=>{const b=S.b, ref=k=>k==="pdin"||k==="pdie"?b.pdi:b[k];
@@ -1509,8 +1510,10 @@ function renderMelBase(){const C=bCalcul(), n=BCOL.length+4, R=C.trop?' class="r
       <td><input data-bmat="${l.id}" inputmode="decimal" value="${bRaw("bmat",l.id,nf(v.matPct,1))}">${Math.abs(v.matPct-v.matTable)>v.matTable*.1?'<br><small class="warn">≠ table</small>':""}</td>${cells(t)}</tr>`}).join("")}
     <tr${R}><td><b>1 part</b></td><td>${nf(C.L.reduce((s,l)=>s+l.q,0),2)}</td><td></td><td>${nf(C.part.mat/C.part.ms/10,1)} % MS</td>${cells(C.part,C.trop)}</tr>
     <tr${R}><td colspan="${n}" class="infotd"><div class="info">${C.trop?`<b>⚠ 1 part = ${nf(C.part.ms,2)} kg de MS : plus que ce que mange une pleine (${nf(BB.cible,2)} kg). Diminuer l’enrubannée, la luzerne ou l’aliment.</b>`:`<span class="note">1 part = ${nf(C.part.ms,2)} kg de MS · ce que mange une pleine d’après le contrôleur : ${nf(BB.cible,2)} kg</span>`}</div></td></tr>
-    <tr class="sep"><td><b>Salle de traite</b><br><small class="note">par passage · mères d’agneaux 1 · brebis à traire 2 · pleines 0</small><br><select data-bsal="al" style="font:inherit;font-size:14px;padding:4px;margin-top:4px"><option value="a26"${BB.salle.al==="a26"?" selected":""}>26 (Ovipro)</option><option value="a17"${BB.salle.al==="a17"?" selected":""}>17 (Mélovigest)</option></select></td>
+    <tr class="sep"><td><b>Salle : agnelées</b><br><small class="note">kg par passage · agnelées (mères d’agneaux) : 1 passage · pleines 0</small><br><select data-bsal="al" style="font:inherit;font-size:14px;padding:4px;margin-top:4px"><option value="a26"${BB.salle.al==="a26"?" selected":""}>26 (Ovipro)</option><option value="a17"${BB.salle.al==="a17"?" selected":""}>17 (Mélovigest)</option></select></td>
       <td><input data-bq="salle" inputmode="decimal" value="${bRaw("bq","salle",nf(C.sq,2))}"></td><td class="note">${nf(C.sv.ms*100)}</td><td class="note">${nf(C.sv.matPct,1)}</td>${cells(C.sal)}</tr>
+    <tr><td><b>Salle : brebis à la traite</b><br><small class="note">kg par passage</small><br><span class="note">Passages par jour :</span> ${[1,2].map(k=>`<button type="button" class="btn ${C.pt===k?"btn-green":"btn-line"}" data-bpt="${k}" style="min-height:32px;padding:2px 12px">${k}</button>`).join(" ")}</td>
+      <td><input data-bq="salleT" inputmode="decimal" value="${bRaw("bq","salleT",nf(C.sqt,2))}"></td><td colspan="${n-2}" class="note" style="text-align:left">= ${nf(C.sqt*C.pt,2)} kg par jour (${C.pt} passage${C.pt>1?"s":""})</td></tr>
     <tr><td colspan="${n}" class="infotd"><div class="info note">MS et MAT de l’aliment de salle : ceux de sa ligne plus haut. En salle, l’aliment ne compte pas dans la place (comme sur les fiches).</div></td></tr>
     ${ligne("Gestation","fg",C.fg,"les pleines mangent 1 part (besoins : fin de gestation, 75 kg, 1,6 agneau)")}
     ${ligne("Mères d’agneaux","agx",C.agx,`mangent ${nf(BB.ingAg,2)} kg MS = ${nf(C.agx.k,2)} part (${nf(BB.ingAg,2)} ÷ ${nf(BB.cible,2)}) ; atteint pendant la montée vers la traite ; besoins : 65 kg, 1,9 L`)}
@@ -1533,12 +1536,12 @@ let BRAW={}; const bRaw=(t,id,def)=>{const k=t+":"+id; return BRAW[k]!=null?esc(
 document.getElementById("v-base").addEventListener("focusout",e=>{const d=e.target.dataset||{}; const t=["bq","bms","bmat","bset"].find(x=>d[x]!=null); if(t) delete BRAW[t+":"+d[t]]});
 document.getElementById("v-base").addEventListener("input",e=>{const d=e.target.dataset, s=e.target.value.trim(); const t=["bq","bms","bmat","bset"].find(x=>d[x]!=null); if(!t) return;
   BRAW[t+":"+d[t]]=e.target.value; if(s===""||s==="-"||!/\d/.test(s)) return; const x=num(s);
-  if(d.bq){ if(x>=0&&x<20){ if(d.bq==="salle") BB.salle.q=x; else BB.q[d.bq]=x; baseMaj();} }
+  if(d.bq){ if(x>=0&&x<20){ if(d.bq==="salle") BB.salle.q=x; else if(d.bq==="salleT") BB.salle.qt=x; else BB.q[d.bq]=x; baseMaj();} }
   else if(d.bms){ if(x>5&&x<=100){BB.ms[d.bms]=x/100; baseMaj();} }
   else if(d.bmat){ if(x>=0&&x<60){BB.mat[d.bmat]=x; baseMaj();} }
   else if(d.bset){ if(x>0.5&&x<=4){BB[d.bset]=x; baseMaj();} }});
 document.getElementById("v-base").addEventListener("change",e=>{ const d=e.target.dataset||{}; if(d.bsal){BB.salle.al=e.target.value; store("baseCdeo",BB); renderMelBase();} });
-document.getElementById("v-base").addEventListener("click",e=>{ if(e.target.closest("#baseReset")){BB=clone(BB0); BRAW={}; store("baseCdeo",BB); renderMelBase();}
+document.getElementById("v-base").addEventListener("click",e=>{ const pb=e.target.closest("[data-bpt]"); if(pb){ BB.salle.pt=+pb.dataset.bpt; baseMaj(); return } if(e.target.closest("#baseReset")){BB=clone(BB0); BRAW={}; store("baseCdeo",BB); renderMelBase();}
   if(e.target.closest("[data-bauto]")){delete BB.q.enrb; delete BRAW["bq:enrb"]; store("baseCdeo",BB); renderMelBase();} });
 
 
@@ -1547,10 +1550,12 @@ document.getElementById("v-base").addEventListener("click",e=>{ if(e.target.clos
    Coefficients : béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 %/mois · agnelées de 1 au niveau traite en MONTEE_J jours · traite.
    Salle : aliment par passage (agnelées 1, traite 2), réduit tout seul pour ne pas dépasser 1 kg d'aliment par brebis. */
 const RMAP={enrb:"Enrubannée foin",luz:"Luzerne",reg:"Enrubannée regain",a17:"Aliment 17",a26:"Aliment 26"};
-function salleKg(c,l){ const R=c.ration||{}, pas=(+l.traite||0)*2, q=+R.salleQ||0; if(!(pas>0)||!(q>0)) return 0;
+/* Jack 16/12 : la salle = ce que Jack règle (plus de réduction automatique à 1 kg ; l'alerte reste à titre indicatif).
+   Agnelées : 1 passage × quantité agnelées ; brebis à la traite : 1 ou 2 passages × quantité traite. */
+function salleKg(c,l){ const R=c.ration||{}, tr=KN_CAT(l)==="traite"||(+l.traite||0)>=1, pas=(+l.traite||0)>0?(tr?(+R.salleP||2):1):0, q=tr?(R.salleQT!=null?+R.salleQT:+R.salleQ||0):(+R.salleQ||0); if(!(pas>0)||!(q>0)) return 0;
   // Jack 10/12 : les agnelées encore avec les pleines (lot « …pleines… » dans OviLink) ne passent pas en salle → moyenne du lot × part de celles qui y passent
   const f = (l.salleF!=null && l.salleF>=0 && l.salleF<=1) ? +l.salleF : 1;
-  return f * Math.max(0, Math.min(pas*q, 1 - cf(l)*(+R.aliPart||0))); }
+  return f * pas * q; }
 function rationSync(){ if(!(cfg.ration&&cfg.ration.on)) return false; const C=bCalcul(); cfg.base=1;
   C.L.forEach(l=>{ const nom=RMAP[l.id], T=BT[l.id]; let a=cfg.aliments.find(x=>x.nom===nom);
     if(!a){ a={nom,bassine:0,lieu:"melange",actif:true,condiment:false,unite:"kg"}; const i=cfg.aliments.findIndex(x=>x.lieu==="traite"||x.condiment); if(i<0) cfg.aliments.push(a); else cfg.aliments.splice(i,0,a); }
@@ -1559,7 +1564,7 @@ function rationSync(){ if(!(cfg.ration&&cfg.ration.on)) return false; const C=bC
   const S=cfg.aliments.find(x=>x.lieu==="traite"), T=BT[BB.salle.al], sv=bVal(BB.salle.al), q=+BB.salle.q||0;
   if(S) Object.assign(S,{nom:BB.salle.al==="a17"?"Aliment traite 17":"Aliment traite 26",ms:sv.ms,msOk:true,sec:Math.round(2*q*sv.ms*10000)/10000,actif:true,
     type:"concentre",ufl:T.ufl/T.ms,pdin:T.pdin/T.ms,pdie:T.pdie/T.ms,uem:0,mat:Math.round(sv.matPct/sv.ms*10)/10,vOk:true});
-  cfg.ration.salleQ=q; cfg.ration.aliPart=(+BB.q.a17||0)+(+BB.q.a26||0);
+  cfg.ration.salleQ=q; cfg.ration.salleQT=+BB.salle.qt||0; cfg.ration.salleP=+BB.salle.pt||2; cfg.ration.aliPart=(+BB.q.a17||0)+(+BB.q.a26||0);
   const kt=Math.round(BB.ingTr/BB.cible*1000)/1000;
   cfg.lots.forEach(l=>{ const k=KN_CAT(l); if(k==="beliers") l.coef=0.9; else if(k==="pleines"||k==="antenaises") l.coef=1; else if(k==="agnelees"||k==="traite") l.coef=kt; });
   return true; }
@@ -1575,15 +1580,15 @@ function sansBatAlerte(){ let o=null; try{ o=JSON.parse(localStorage.getItem("cb
   return `<span style="font-weight:400">${L.map(([l,n])=>esc(l)+" ("+n+")").join(" · ")} : lot sans bâtiment, compté comme en bergerie. Si ces brebis sont dehors : OviLink → Lots → le lot → choisir le bâtiment.</span>`; }
 function aliAlerte(){ const sb=sansBatAlerte(); const r=aliAlerte0(); return [sb,r].filter(Boolean).join("<br><br>"); }
 function aliAlerte0(){ if(!(cfg.ration&&cfg.ration.on)) return ""; const R=cfg.ration, msg=[];
-  cfg.lots.forEach(l=>{ const n=+l.effectif||0, pas=(+l.traite||0)*2; if(!n||!pas||!(R.salleQ>0)) return;
-    const mel=cf(l)*(+R.aliPart||0), sal=salleKg(cfg,l), voulu=pas*R.salleQ;
-    if(sal < voulu-0.005 && KN_CAT(l)==="traite") msg.push(`<b>${esc(l.nom)}</b> : le mélange leur donne déjà ${nf(mel,2)} kg d'aliment ; en salle ${nf(sal,2)} kg au lieu de ${nf(voulu,2)} pour rester à 1 kg.`); });
+  cfg.lots.forEach(l=>{ const n=+l.effectif||0; if(!n||!((+l.traite||0)>0)) return;
+    const mel=cf(l)*(+R.aliPart||0), sal=salleKg(cfg,l)/((l.salleF!=null&&l.salleF>0)?l.salleF:1);
+    if(mel+sal>1.0001) msg.push(`<b>${esc(l.nom)}</b> (indicatif) : ${nf(mel,2)} kg d'aliment dans le mélange + ${nf(sal,2)} kg en salle = <b>${nf(mel+sal,2)} kg</b> par brebis, plus de 1 kg.`); });
   return msg.length ? msg.join("<br>")+`<br>Quand elles sont nombreuses : dans « Ration », baisser le 17 et le remplacer par du regain ou de la luzerne.` : ""; }
 function renderRationLien(){ const el=document.getElementById("rationLien"); if(!el) return; const on=cfg.ration&&cfg.ration.on;
   { const s=document.getElementById("rationEtat"); if(s) s.textContent = on ? "KEENAN charge cette ration : chaque changement ici change le chargement." : "Pour l'instant, cet écran ne change rien au chargement de KEENAN."; }
   el.innerHTML = on ? `<h2>Chargement de KEENAN</h2><p class="note">Cette ration est chargée par KEENAN depuis le ${String(cfg.ration.depuis||"").split("-").reverse().join("/")}.</p>
     <p class="note">Parts : béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 % par mois · agnelées de 1 à ${nf(BB.ingTr/BB.cible,2)} en ${MONTEE_J} jours · traite ${nf(BB.ingTr/BB.cible,2)} (cases « Ce que mange une brebis »).</p>
-    <p class="note">Salle : ${nf(BB.salle.q,2)} kg par passage (agnelées 1, traite 2), réduit tout seul pour ne pas dépasser 1 kg d'aliment par brebis.</p>
+    <p class="note">Salle : agnelées ${nf(BB.salle.q,2)} kg × 1 passage · brebis à la traite ${nf(BB.salle.qt,2)} kg × ${BB.salle.pt} passage${BB.salle.pt>1?"s":""}. Au-delà de 1 kg d'aliment par brebis : alerte, à titre indicatif.</p>
     ${rationAsk?`<div class="actions"><button class="btn btn-rust" data-rgarde="1">Garder</button><button class="btn btn-red" data-roff="1">Revenir à l'ancien chargement</button></div>`:`<button class="linkbtn" data-roffask="1">Revenir à l'ancien chargement</button>`}`
   : `<h2>Chargement de KEENAN</h2><p class="note">Aujourd'hui, KEENAN charge encore son ancienne ration.</p>
     <p class="note">En passant sur cette ration : mêmes lignes de chargement, parts par lot calculées avec OviLink (béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 %/mois · agnelées de 1 à ${nf(BB.ingTr/BB.cible,2)} en ${MONTEE_J} jours · traite ${nf(BB.ingTr/BB.cible,2)}), salle limitée à 1 kg d'aliment par brebis. L'ancienne ration est gardée : on peut revenir en arrière.</p>
@@ -1600,7 +1605,7 @@ document.getElementById("rationLien").addEventListener("click",e=>{ const b=e.ta
    Chaque chargement enregistré en mode Ration compte un jour pour la ration en cours (quantités réglées dans l'onglet Ration, sans la MS du jour).
    Ration servie moins de 3 jours : pas gardée (retouches) · 3 à 6 jours : « transition » · 7 jours et plus : « ration » · la plus longue de la saison : « ration type ». */
 function rationSig(R){ const q={}; Object.keys(R.q||{}).sort().forEach(k=>{ if(R.q[k]!=null) q[k]=Math.round(R.q[k]*100)/100; });
-  return JSON.stringify({q, cible:Math.round(R.cible*100)/100, ag:Math.round((R.ingAg||2.6)*100)/100, tr:Math.round((R.ingTr||2.95)*100)/100, sal:[R.salle.al, Math.round(R.salle.q*100)/100]}); }
+  return JSON.stringify({q, cible:Math.round(R.cible*100)/100, ag:Math.round((R.ingAg||2.6)*100)/100, tr:Math.round((R.ingTr||2.95)*100)/100, sal:[R.salle.al, Math.round(R.salle.q*100)/100].concat(R.salle.qt!=null&&(Math.round(R.salle.qt*100)!==10||(R.salle.pt||2)!==2)?[Math.round(R.salle.qt*100)/100, R.salle.pt||2]:[])}); }   /* réglages traite par défaut (0,10 × 2) : même signature qu'avant */
 function rationJour(key){ const H = cfg.rationHist = cfg.rationHist || {list:[]}; const sig = rationSig(BB);
   if(H.cur && H.cur.sig===sig){ if(!H.cur.dates.includes(key)) H.cur.dates.push(key); H.cur.snap = clone(BB); return; }
   if(H.cur){ H.cur.dates = H.cur.dates.filter(d=>d!==key); // jour ré-enregistré avec une autre ration : il passe à la nouvelle
@@ -1608,7 +1613,7 @@ function rationJour(key){ const H = cfg.rationHist = cfg.rationHist || {list:[]}
   H.cur = {sig, snap:clone(BB), dates:[key]}; }
 const SAISONS = d => { const m=+d.slice(5,7), y=+d.slice(0,4); return m>=9&&m<=11 ? {k:y+"-3", t:"Automne "+y} : m===12 ? {k:y+"-4", t:"Hiver "+y+"-"+(y+1)} : m<=2 ? {k:(y-1)+"-4", t:"Hiver "+(y-1)+"-"+y} : m<=5 ? {k:y+"-1", t:"Printemps "+y} : {k:y+"-2", t:"Été "+y}; };
 let histAsk = null;
-function rationResume(snap){ const keep=BB; BB=Object.assign(clone(BB0), clone(snap)); if(!BB.salle) BB.salle=clone(BB0.salle); let C; try{ C=bCalcul(); } finally { BB=keep; } return C; }
+function rationResume(snap){ const keep=BB; BB=Object.assign(clone(BB0), clone(snap)); if(!BB.salle) BB.salle=clone(BB0.salle); if(BB.salle.qt==null){ BB.salle.qt=BB.salle.q; BB.salle.pt=2 } let C; try{ C=bCalcul(); } finally { BB=keep; } return C; }
 function renderHist(){ const el=document.getElementById("rationHist"); if(!el) return; const H=cfg.rationHist||{list:[]};
   const L = H.list.map((x,i)=>({...x, i}));
   if(H.cur && H.cur.dates.length){ const D=H.cur.dates.slice().sort(); L.push({debut:D[0], fin:D[D.length-1], jours:D.length, snap:H.cur.snap, enCours:true, i:"cur"}); }
@@ -1622,7 +1627,7 @@ function renderHist(){ const el=document.getElementById("rationHist"); if(!el) r
         const comp = C.L.filter(l=>l.q>0).map(l=>`${esc(BT[l.id].nom)} ${nf(l.q,2)}`).join(" · ");
         const row = (t,Sx,k) => `<tr><td>${t}</td><td>${nf(k,2)}</td><td>${nf(Sx.ap.ufl/Sx.b.ufl*100)} %</td><td>${nf(Sx.ap.pdie/Sx.b.pdi*100)} %</td><td>${nf(Sx.ap.uem/Sx.b.uem*100)} %</td><td>${nf(Sx.alim,2)}</td></tr>`;
         return `<div class="dayrow"><div><b>${typ}</b>${x.enCours?' <span class="st ok">en cours</span>':''}<br><span class="note">du ${fr(x.debut)} au ${fr(x.fin)} · ${x.jours} jour${x.jours>1?"s":""} servi${x.jours>1?"s":""}</span></div>
-          <span class="note">Par part (kg brut) : ${comp} · salle ${S.salle.al==="a17"?"17":"26"} ${nf(S.salle.q,2)} par passage · 1 part = ${nf(S.cible,2)} kg MS</span>
+          <span class="note">Par part (kg brut) : ${comp} · salle ${S.salle.al==="a17"?"17":"26"} agnelées ${nf(S.salle.q,2)} · traite ${nf(S.salle.qt!=null?S.salle.qt:S.salle.q,2)} × ${S.salle.pt||2} · 1 part = ${nf(S.cible,2)} kg MS</span>
           <div class="btabw"><table class="btab bh"><thead><tr><th>Stade</th><th>Part</th><th>Énerg.</th><th>PDIE</th><th>Place</th><th>Alim. kg</th></tr></thead><tbody>
           ${row("Brebis pleines",C.fg,1)}${row("Brebis agnelées",C.agx,C.agx.k)}${row("Brebis à la traite",C.tr,C.tr.k)}</tbody></table></div>
           ${histAsk===x.i ? `<div class="actions"><button class="btn btn-rust" data-hno="1">Garder la ration actuelle</button><button class="btn btn-red" data-hok="${x.i}">Reprendre celle-ci</button></div>` : `<button class="linkbtn" data-hask="${x.i}">Reprendre cette ration</button>`}</div>`; }).join(""); }).join("");
