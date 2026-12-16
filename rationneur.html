@@ -1072,7 +1072,7 @@ function render(){
         <span class="qty">${it.water?nf(show):kgTxt(show)}<span>${it.water?"litres":"kg"}</span>${bass}</span>
       </button>
       ${it.membre ? (it.adj ? `<span class="ecart">réel après pesée du godet : ${kgTxt(it.act)} kg (${it.adj>0?"+":"−"}${kgTxt(Math.abs(it.adj))})</span>` : "") : peseeLigne(it, L.items)}${it.water ? eauTimerHtml(it) : ""}${(!it.water && !it.membre && it.a.type==="fourrage") ? `<div class="msadj">
-        <span>Taux de MS</span>
+        <span style="display:flex;align-items:center;gap:6px"><button type="button" class="arr" data-ordi="${it.a.i}" data-d="-1" aria-label="Charger ${esc(it.a.nom)} plus tôt" ${fourPrem(it.a.i)?"disabled":""}>▲</button><button type="button" class="arr" data-ordi="${it.a.i}" data-d="1" aria-label="Charger ${esc(it.a.nom)} plus tard" ${fourDern(it.a.i)?"disabled":""}>▼</button>Taux de MS</span>
         <div class="stepper"><button type="button" class="step sm" data-msi="${it.a.i}" data-d="-1" aria-label="Baisser le taux de MS de ${esc(it.a.nom)}">−</button>
         <b>${nf(it.a.ms*100)} %</b>
         <button type="button" class="step sm" data-msi="${it.a.i}" data-d="1" aria-label="Monter le taux de MS de ${esc(it.a.nom)}">+</button></div></div>` : ""}${(!it.water && it.a && it.a.condiment) ? `<div class="msadj">
@@ -1376,6 +1376,12 @@ $("list").addEventListener("click",e=>{
     if(Math.abs(v) < 1e-9) delete adj[k]; else adj[k] = v;
     store("adj-"+dayKey(),adj); render(); return;
   }
+  const oz = e.target.closest("[data-ordi]");
+  if(oz){ const F = fourIdx(), k = F.indexOf(+oz.dataset.ordi), j = F[k + (+oz.dataset.d)], i = F[k]; if(j==null || i==null) return;
+    [cfg.aliments[i], cfg.aliments[j]] = [cfg.aliments[j], cfg.aliments[i]];
+    // les coches et pesées du jour suivent l'aliment (clé = sa place dans la liste)
+    [done, adj].forEach(o=>{ const a1 = o[String(i)], a2 = o[String(j)]; delete o[String(i)]; delete o[String(j)]; if(a2!==undefined) o[String(i)] = a2; if(a1!==undefined) o[String(j)] = a1; });
+    store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); store("cfg",cfg); render(); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); return; }
   const dz = e.target.closest("[data-dosei]");
   if(dz){ const A = cfg.aliments[+dz.dataset.dosei]; if(!A) return;
     A.sec = Math.max(0, Math.min(0.2, Math.round((+A.sec||0)*1000 + (+dz.dataset.d))/1000)); A.unite = "g";
@@ -1403,6 +1409,9 @@ $("list").addEventListener("click",e=>{
   const b = e.target.closest("[data-i]"); if(!b) return;
   const i = b.dataset.i; done[i] = !done[i]; store("done-"+dayKey(),done); render();
 });
+/* Jack 16/12 : ▲ ▼ sur chaque fourrage pour choisir l'ordre de chargement (les aliments vont ensemble dans le godet) */
+const fourIdx = () => cfg.aliments.map((a,i)=>[a,i]).filter(([a])=>a.actif && a.sec>0 && a.lieu==="melange" && a.type==="fourrage" && !a.condiment).map(([a,i])=>i);
+const fourPrem = i => fourIdx()[0]===i, fourDern = i => { const F=fourIdx(); return F[F.length-1]===i; };
 function doReset(){ done={}; adj={}; store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); $("resetConfirm").hidden = true; render(); }
 $("reset").addEventListener("click",()=>{
   if(Object.keys(adj).length || Object.values(done).some(Boolean)) $("resetConfirm").hidden = false;
