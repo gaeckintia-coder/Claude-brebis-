@@ -101,6 +101,7 @@ body.sfull #sai-items{flex:0 0 auto!important;overflow:visible!important} body.s
 .camp-l{font-size:15px;font-weight:700} .camp-l select{font:inherit;padding:4px 6px;margin-left:4px}
 body.page #p-camp{display:block;margin:-6px 0 8px} #camp-ban{margin:0 0 8px;padding:8px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-weight:700}
 body.page header, body.page #c-lect, body.page .tabs, body.page #v-donnees, body.page #bk-alert{display:none!important}
+#kn-go-bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:4px} body.page #kn-go-bar{display:none} @media print{#kn-go-bar{display:none}}
 body.page #pbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
 #pbar{flex-wrap:wrap;row-gap:4px} #pbar b{order:9;flex:1 1 100%;font-size:21px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #pbar #p-print{margin-left:auto}
 #pbar .b-retour{padding-left:10px;padding-right:10px}
@@ -252,6 +253,8 @@ tr.sel td{background:var(--okbg)}
 </head>
 <body>
 <div class="wrap">
+  <!-- Jack 16/12 : bascule vers KEENAN en haut de l'accueil, au même endroit que « ← OviLink » dans KEENAN -->
+  <div id="kn-go-bar"><button type="button" class="btn2 b-retour" id="kn-go">KEENAN →</button></div>
   <header>
     <h1 class="logo"><img src="icone-512.png" alt=""><span><span><b style="color:#1c523a">Ovi</b><b style="color:#c41e24">Link</b></span><small>gestion de troupeau ovin</small></span></h1>
     <span class="base" id="base">Aucune donnée chargée</span>
@@ -1372,6 +1375,7 @@ function knMinut(){ let el=$('#kn-min'); const g=k=>{try{return +JSON.parse(loca
   let fini=false; el.innerHTML=T.map(([i,e,pz])=>{ if(pz>0) return i+' ⏸ '+fmt(pz); if(e<=now){fini=true; return i+' fini !'} return i+' '+fmt(e-now)}).join(' · ');
   el.style.background=fini?'#c62828':'var(--card)'; el.style.color=fini?'#fff':'var(--ink)'; el.hidden=false}
 setInterval(knMinut,1000);
+$('#kn-go').onclick=knOpen;
 function knClose(){ const w=$('#kn-wrap'); if(w) w.hidden=true; document.body.style.overflow='' }
 function render(){ if(typeof soinsSortis==='function') try{soinsSortis()}catch(e){} try{keenanMaj()}catch(e){} if(typeof vNettoyer==='function') try{vNettoyer()}catch(e){} if(typeof bkCheck==='function') try{bkCheck()}catch(e){} if(typeof campMaj==='function') try{campMaj()}catch(e){}
   if(tab==='troupeau') renderTroupeau(); if(tab==='soins') renderSoins(); if(tab==='lots') renderLots(); if(tab==='groupes') renderGroupes(); if(tab==='echo') renderEcho(); if(tab==='sevrage') renderSev(); if(tab==='vente') renderVente(); if(tab==='achat'&&typeof renderAchat==='function') renderAchat(); if(tab==='traite') renderTraite(); if(tab==='mort') renderMort(); if(tab==='mb'&&typeof renderMB==='function') renderMB(); if(tab==='cl'&&typeof renderCL==='function') renderCL(); if(tab==='inv'&&typeof renderInv==='function') renderInv(); if(tab==='ags'&&typeof renderAgs==='function') renderAgs();
