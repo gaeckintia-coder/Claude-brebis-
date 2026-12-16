@@ -101,7 +101,12 @@ body.sfull #sai-items{flex:0 0 auto!important;overflow:visible!important} body.s
 .camp-l{font-size:15px;font-weight:700} .camp-l select{font:inherit;padding:4px 6px;margin-left:4px}
 body.page #p-camp{display:block;margin:-6px 0 8px} #camp-ban{margin:0 0 8px;padding:8px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-weight:700}
 body.page header, body.page #c-lect, body.page .tabs, body.page #v-donnees, body.page #bk-alert{display:none!important}
-#kn-go-bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0;margin-bottom:4px} body.page #kn-go-bar{display:none} @media print{#kn-go-bar{display:none}}
+/* Jack 16/12 : accueil resserré (logo + KEENAN, lecteur, sauvegarde) pour arriver plus vite aux onglets */
+header{align-items:center;gap:4px 10px} header::before{content:"";order:2;flex:0 0 100%;height:0} header h1.logo{margin:0;min-width:0;flex:1 1 0;order:1} #kn-go{order:1;flex:0 0 auto} header .base{order:3;flex:1 1 0;min-width:0} header .camp-l{order:3;flex:0 0 auto}
+#kn-go{padding:10px 12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap} #kn-go small{font-size:12px;margin-top:2px;color:var(--fg)} #kn-go small[hidden]{display:none} #kn-go.fini{background:#c62828;border-color:#8e0000!important;color:#fff!important} #kn-go.fini small{color:#fff}
+header .camp-l{font-size:14px;white-space:nowrap;display:flex;align-items:center} header .camp-l select{width:auto;margin:0 0 0 6px;padding:5px 6px}
+#c-lect{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:8px} #c-lect #cnx{grid-row:1 / span 2;padding:11px 12px;font-size:15px} #c-lect #st{font-size:13px;line-height:1.2;align-self:end} #c-lect details{align-self:start;min-width:0} #c-lect details summary{padding:3px 0;font-size:13px} #c-lect details select{width:100%} #c-lect details[open]{grid-column:1 / -1}
+#bk-alert{padding:8px 10px;margin:0;font-size:15px} #bk-alert .row{flex-wrap:nowrap;gap:8px;margin-top:6px} #bk-alert button{flex:1;padding:10px 6px;font-size:15px;white-space:nowrap}
 body.page #pbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
 #pbar{flex-wrap:wrap;row-gap:4px} #pbar b{order:9;flex:1 1 100%;font-size:21px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #pbar #p-print{margin-left:auto}
 #pbar .b-retour{padding-left:10px;padding-right:10px}
@@ -253,21 +258,19 @@ tr.sel td{background:var(--okbg)}
 </head>
 <body>
 <div class="wrap">
-  <!-- Jack 16/12 : bascule vers KEENAN en haut de l'accueil, au même endroit que « ← OviLink » dans KEENAN -->
-  <div id="kn-go-bar"><button type="button" class="btn2 b-retour" id="kn-go">KEENAN →</button></div>
   <header>
     <h1 class="logo"><img src="icone-512.png" alt=""><span><span><b style="color:#1c523a">Ovi</b><b style="color:#c41e24">Link</b></span><small>gestion de troupeau ovin</small></span></h1>
+    <!-- Jack 16/12 : bascule vers KEENAN, à droite du logo ; les minuteurs en cours s'affichent dedans -->
+    <button type="button" class="btn2 b-retour" id="kn-go"><span>KEENAN →</span><small id="kn-go-min" hidden></small></button>
     <span class="base" id="base">Aucune donnée chargée</span>
     <label class="camp-l">Campagne <select id="camp-sel" aria-label="Campagne"></select></label>
   </header>
   <div id="camp-ban" class="state warn" hidden></div>
 
   <div class="card" id="c-lect">
-    <div class="row">
-      <button id="cnx" class="btn" type="button">Connecter le lecteur</button>
-      <span id="st" class="state">Lecteur non connecté</span>
-    </div>
-    <details><summary class="hint">Dépannage du lecteur</summary>
+    <button id="cnx" class="btn" type="button">Connecter le lecteur</button>
+    <span id="st" class="state">Lecteur non connecté</span>
+    <details><summary class="hint">Dépannage</summary>
       <select id="mode" aria-label="Mode de recherche du lecteur"><option value="a">Recherche A (normale)</option><option value="b">Recherche B (port série Bluetooth)</option><option value="c">Recherche C (tous les ports)</option></select>
     </details>
   </div>
@@ -1367,12 +1370,14 @@ function knOpen(){ keenanMaj(); let w=$('#kn-wrap');
 function knMinut(){ let el=$('#kn-min'); const g=k=>{try{return +JSON.parse(localStorage.getItem('kn_'+k)||'0')||0}catch(e){return 0}};
   const now=Date.now(), T=[['🥣',g('timerEnd'),g('timerPause')],['💧',g('eauEnd'),g('eauPause')]].filter(([,e,pz])=>e>0||pz>0);
   const ouvert=$('#kn-wrap')&&!$('#kn-wrap').hidden;
-  if(!T.length||ouvert){ if(el) el.hidden=true; return}
+  const kb=$('#kn-go'), km=$('#kn-go-min'), R=kb.getBoundingClientRect(), vu=kb.offsetParent!==null&&R.height>0&&R.bottom>10;   // Jack 16/12 : bouton KEENAN à l'écran → le temps s'affiche dedans
+  if(!T.length||ouvert){ if(el) el.hidden=true; km.hidden=true; kb.classList.remove('fini'); return}
   if(!el){ el=document.createElement('button'); el.id='kn-min'; el.type='button'; el.title='Minuteur KEENAN'; el.onclick=knOpen;
     el.style.cssText='position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;z-index:55;border:2px solid var(--accent);border-radius:999px;padding:4px 10px;font:700 15px system-ui;background:var(--card);color:var(--ink);box-shadow:0 2px 6px #0003'; document.body.appendChild(el)}
   const fmt=ms=>{const s=Math.max(0,Math.round(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
   let fini=false; el.innerHTML=T.map(([i,e,pz])=>{ if(pz>0) return i+' ⏸ '+fmt(pz); if(e<=now){fini=true; return i+' fini !'} return i+' '+fmt(e-now)}).join(' · ');
-  el.style.background=fini?'#c62828':'var(--card)'; el.style.color=fini?'#fff':'var(--ink)'; el.hidden=false}
+  km.innerHTML=el.innerHTML; km.hidden=false; kb.classList.toggle('fini',fini);
+  el.style.background=fini?'#c62828':'var(--card)'; el.style.color=fini?'#fff':'var(--ink)'; el.hidden=vu}
 setInterval(knMinut,1000);
 $('#kn-go').onclick=knOpen;
 function knClose(){ const w=$('#kn-wrap'); if(w) w.hidden=true; document.body.style.overflow='' }
@@ -2037,8 +2042,8 @@ function bkCheck(){const al=$('#bk-alert'); if(!al) return; const n=+(localStora
   const qTxt=!quand?'jamais':j===0?(ti?'aujourd’hui à '+quand.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}).replace(':',' h '):'aujourd’hui'):j===1?'hier':'il y a '+j+' jours';
   const niv=(n===0&&quand)?'ok':(n>=20||j==null||j>=7)?'fort':'warn';
   al.hidden=false; al.className='bk-band bk-'+niv;
-  al.innerHTML=`<div class="bk-t">💾 Sauvegarde</div><div>Dernière : <b>${qTxt}</b></div><div>${n===0?'Aucune modification depuis':'<b>'+n+'</b> modification'+(n>1?'s':'')+' depuis'}</div>
-   <div class="row" style="gap:8px;margin-top:6px"><button type="button" class="btn" id="bk-go" style="flex:1">💾 Sauvegarder</button><button type="button" class="btn2" id="bk-sh" style="flex:1">📤 Envoyer</button></div>`;
+  al.innerHTML=`<div>Sauvegarde : <b>${qTxt}</b> · ${n===0?'aucune modif. depuis':'<b>'+n+'</b> modif. depuis'}</div>
+   <div class="row"><button type="button" class="btn" id="bk-go">💾 Sauvegarder</button><button type="button" class="btn2" id="bk-sh">📤 Envoyer</button></div>`;
   $('#bk-go').onclick=()=>$('#bk-save').click(); $('#bk-sh').onclick=()=>$('#bk-send').click()}
 bkCheck();
 // ---- bouton Retour du téléphone : reste dans l'appli
