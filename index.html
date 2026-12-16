@@ -106,7 +106,8 @@ header{align-items:center;gap:4px 10px} header::before{content:"";order:2;flex:0
 #kn-go{padding:10px 12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap} #kn-go small{font-size:12px;margin-top:2px;color:var(--fg)} #kn-go small[hidden]{display:none} #kn-go.fini{background:#c62828;border-color:#8e0000!important;color:#fff!important} #kn-go.fini small{color:#fff}
 header .camp-l{font-size:14px;white-space:nowrap;display:flex;align-items:center} header .camp-l select{width:auto;margin:0 0 0 6px;padding:5px 6px}
 #c-lect{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:8px} #c-lect #cnx{grid-row:1 / span 2;padding:11px 12px;font-size:15px} #c-lect #st{font-size:13px;line-height:1.2;align-self:end} #c-lect details{align-self:start;min-width:0} #c-lect details summary{padding:3px 0;font-size:13px} #c-lect details select{width:100%} #c-lect details[open]{grid-column:1 / -1}
-#bk-alert{padding:8px 10px;margin:0;font-size:15px} #bk-alert .row{flex-wrap:nowrap;gap:8px;margin-top:6px} #bk-alert button{flex:1;padding:10px 6px;font-size:15px;white-space:nowrap}
+#v-donnees{display:block} #v-donnees>summary{cursor:pointer;font-weight:700;font-size:15px;color:var(--mute);padding:6px 0}
+#bk-alert{padding:8px 10px;margin:0;font-size:15px} #bk-alert .row{flex-wrap:nowrap;gap:8px;margin-top:6px} #bk-alert button{flex:1 1 auto;min-width:0;padding:10px 4px;font-size:14.5px;line-height:1.2}
 body.page #pbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0 10px}
 #pbar{flex-wrap:wrap;row-gap:4px} #pbar b{order:9;flex:1 1 100%;font-size:21px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #pbar #p-print{margin-left:auto}
 #pbar .b-retour{padding-left:10px;padding-right:10px}
@@ -701,19 +702,20 @@ tr.sel td{background:var(--okbg)}
     </div>
   </section>
 
-  <section id="v-donnees" class="card">
-    <h2>Données du troupeau</h2>
+  <!-- Jack 16/12 : replié, sert seulement à mettre l'appli sur un nouveau téléphone (s'ouvre tout seul s'il n'y a pas de données).
+       Sauvegarder et Envoyer à Claude : dans le bandeau du haut. -->
+  <details id="v-donnees" class="card">
+    <summary>Nouveau téléphone : installer, restaurer</summary>
+    <button id="inst" class="btn" type="button" hidden style="margin:12px 0 4px;width:100%">📲 Installer l'appli sur ce téléphone (marche sans Internet)</button>
+    <h2 style="margin-top:14px">Données du troupeau</h2>
     <p class="hint">Le fichier « donnees_troupeau.json » envoyé par Claude. Les données restent dans ce téléphone.</p>
     <input id="file" type="file" accept=".json,application/json">
     <span id="fst" class="state"></span>
-    <button id="inst" class="btn" type="button" hidden style="margin-top:10px">📲 Installer l'appli sur ce téléphone (marche sans Internet)</button>
-    <h2 style="margin-top:16px">Sauvegarde</h2>
-    <p class="hint">Copie de tout ce qui est saisi dans ce téléphone (soins, échos, listes, lots, marques). À faire au moins une fois par semaine, et à envoyer aussi à Claude.</p>
-    <div class="row"><button id="bk-save" class="btn" type="button">💾 Sauvegarder</button><button id="bk-send" class="btn2" type="button">Envoyer la sauvegarde à Claude</button></div>
-    <label class="hint" for="bk-file">Restaurer une sauvegarde (nouveau téléphone, données effacées) :</label>
+    <h2 style="margin-top:16px">Restaurer une sauvegarde</h2>
+    <label class="hint" for="bk-file" style="display:block;margin:6px 0">Remet tout ce qui avait été saisi (soins, échos, listes, lots, marques) à partir d'un fichier de sauvegarde.</label>
     <input id="bk-file" type="file" accept=".json,application/json">
     <span id="bk-st" class="state"></span>
-  </section>
+  </details>
 </div>
 
 <button id="lect-pill" type="button" class="lect-b"></button>
@@ -879,7 +881,7 @@ document.addEventListener('visibilitychange',ecranAllume); ['pointerdown','keydo
 
 // ---- données
 function showBase(){
-  $('#base').textContent=DB?`Base au ${DB.date} · ${Object.keys(DB.animaux).length} animaux`:'Aucune donnée chargée';
+  $('#base').textContent=DB?`Base au ${DB.date} · ${Object.keys(DB.animaux).length} animaux`:'Aucune donnée chargée'; if(!DB) $('#v-donnees').open=true;
   const s=$('#r-lot'); s.length=1;
   if(DB){ lotsList().forEach(([l,n])=>{const o=document.createElement('option');o.value=l;o.textContent=lotAff(l)+' ('+n+')';s.append(o)});
     const og=document.createElement('optgroup'); og.label='Groupes'; [...grpsUser(),...grpsAuto()].forEach(g=>{const n=Object.keys(A()).filter(k=>pres(A()[k])&&membreDe(g,k)).length; if(!n) return; const o=document.createElement('option'); o.value='g:'+g; o.textContent=g+' ('+n+')'; og.append(o)}); if(og.children.length) s.append(og) }
@@ -2026,11 +2028,11 @@ $('#camp-sel').addEventListener('change',e=>{CV=e.target.value; LS.set('cb_cv',C
 function bkData(){const o={}; for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i); if(k&&(k.startsWith('cb_')||k.startsWith('kn_'))&&k!=='cb_bk') o[k]=localStorage.getItem(k)} return {app:'OviLink',quand:new Date().toISOString(),cles:o}}
 function bkNom(){return 'claude_brebis_sauvegarde_'+auj()+'.json'}
 $('#inst').onclick=async()=>{ if(!INSTALL) return; INSTALL.prompt(); try{await INSTALL.userChoice}catch(e){} INSTALL=null; $('#inst').hidden=true};
-$('#bk-save').onclick=()=>{const t=JSON.stringify(bkData()); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'application/json'})); a.download=bkNom(); document.body.appendChild(a); a.click(); a.remove();
-  bkFait(); $('#bk-st').textContent='Sauvegarde enregistrée dans Téléchargements : '+bkNom(); $('#bk-st').className='state ok'; toast('Sauvegarde enregistrée dans Téléchargements')};
-$('#bk-send').onclick=async e=>{const t=JSON.stringify(bkData()); const f=new File([t],bkNom(),{type:'application/json'});
+function bkSauver(){const t=JSON.stringify(bkData()); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([t],{type:'application/json'})); a.download=bkNom(); document.body.appendChild(a); a.click(); a.remove();
+  bkFait(); toast('Sauvegarde enregistrée dans Téléchargements')}
+async function bkEnvoyer(e){const t=JSON.stringify(bkData()); const f=new File([t],bkNom(),{type:'application/json'});
   try{ if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde OviLink'}); bkFait(); return} }catch(err){ if(err.name==='AbortError') return }
-  envoyer('OviLink – sauvegarde du '+fdate()+'\n'+t,e.target); bkFait()};
+  bkFait(); envoyer('OviLink – sauvegarde du '+fdate()+'\n'+t,$('#bk-sh'))}
 $('#bk-file').addEventListener('change',e=>{const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result); if(!['OviLink','Claude Brebis'].includes(j.app)||!j.cles) throw new Error('ce n’est pas une sauvegarde OviLink');
     Object.entries(j.cles).forEach(([k,v])=>localStorage.setItem(k,v)); $('#bk-st').textContent='Sauvegarde du '+fdate(j.quand)+' restaurée. Rechargement…'; $('#bk-st').className='state ok'; setTimeout(()=>location.reload(),1200)}
   catch(err){$('#bk-st').textContent='Restauration impossible : '+err.message; $('#bk-st').className='state err'}}; r.readAsText(f)});
@@ -2043,8 +2045,8 @@ function bkCheck(){const al=$('#bk-alert'); if(!al) return; const n=+(localStora
   const niv=(n===0&&quand)?'ok':(n>=20||j==null||j>=7)?'fort':'warn';
   al.hidden=false; al.className='bk-band bk-'+niv;
   al.innerHTML=`<div>Sauvegarde : <b>${qTxt}</b> · ${n===0?'aucune modif. depuis':'<b>'+n+'</b> modif. depuis'}</div>
-   <div class="row"><button type="button" class="btn" id="bk-go">💾 Sauvegarder</button><button type="button" class="btn2" id="bk-sh">📤 Envoyer</button></div>`;
-  $('#bk-go').onclick=()=>$('#bk-save').click(); $('#bk-sh').onclick=()=>$('#bk-send').click()}
+   <div class="row"><button type="button" class="btn" id="bk-go">💾 Sauvegarder</button><button type="button" class="btn2" id="bk-sh">📤 Envoyer à Claude</button></div>`;
+  $('#bk-go').onclick=bkSauver; $('#bk-sh').onclick=bkEnvoyer}
 bkCheck();
 // ---- bouton Retour du téléphone : reste dans l'appli
 let QUIT=0;
