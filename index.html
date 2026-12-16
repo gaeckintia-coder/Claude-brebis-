@@ -3829,6 +3829,61 @@ function phxMaj(){const s=$('#s-mode'); if(s){ if(_sModeBase==null) _sModeBase=s
 function phxTexte(){const L=[]; Object.values(PHX.prod).filter(v=>!v.s).forEach(v=>L.push('Produit'+(v.off?' retiré':'')+' : '+v.nom+(v.subst?' ('+v.subst+')':'')+' · '+(v.voie||'')+' · lait '+(v.lait==null?'interdit':v.lait+' j')+' · viande '+(v.viande||0)+' j'+(v.flacon?' · flacon '+v.flacon+' ml':'')+(v.poso?' · '+v.poso:'')));
   Object.values(PHX.proto).filter(p=>!p.s).forEach(p=>L.push('Traitement type'+(p.off?' retiré':'')+' : '+p.nom+' ('+(PX_CIBLE[p.cible]||'')+') · '+p.jours.map((j,i)=>'J'+(i+1)+' '+j.map(([k,ml])=>pNom(k)+' '+ml+' ml').join(' + ')).join(' · ')));
   return L.length?'\n\nRéglages ajoutés par Jack :\n'+L.join('\n'):''}
+// ---- Note d'état corporel (Jack 16/12/2026) : même principe que l'écho. On bipe la brebis, on touche sa note de 1 (maigre) à 5 (grasse) :
+// enregistrée tout de suite, la carte se vide pour la suivante. Rebiper une brebis déjà notée aujourd'hui = corriger sa note.
+// Une séance par jour. Plus tard : choix des brebis pour l'IA (sortir les plus maigres), réglage du DAC.
+// Données : cb_nec = {s:{'AAAA-MM-JJ':{p:{plaque:{n,t}}}}}
+let NEC=LS.get('cb_nec',{s:{}}); if(!NEC.s) NEC={s:{}}; const saveNEC=()=>LS.set('cb_nec',NEC);
+let NECV={cur:null, msg:'', ok:true, open:null, tri:'o'};
+const NEC_COUL=['#c62828','#ef6c00','#2e7d32','#1f5fa8','#7b3fa0'];
+THEMES.push('nec'); REPRO.push('nec');
+CHTXT.nec=['Biper la brebis, toucher sa note de 1 (maigre) à 5 (grasse) : enregistrée, au suivant','Séances, note de chaque brebis, dernière note'];
+function necDerniere(p,sauf){const D=Object.keys(NEC.s).filter(d=>d!==sauf&&NEC.s[d].p[p]).sort().pop(); return D?{d:D,n:NEC.s[D].p[p].n}:null}
+function necJour(){const d=auj(); return NEC.s[d]||(NEC.s[d]={p:{}})}
+function necBip(p){const x=A()[p]; if(!x){alerte(); sonHors(); NECV.msg=p+' : inconnue dans la base.'; NECV.ok=false; NECV.cur=null; renderNec(); return}
+  if(!pres(x)){alerte(); sonHors(); NECV.msg=p+' : '+String(x.statut||'plus à la ferme').toLowerCase()+'.'; NECV.ok=false; NECV.cur=null; renderNec(); return}
+  if(NECV.cur&&NECV.cur!==p){alerte(); sonHors(); NECV.msg='⚠ '+NECV.cur+' bipée mais pas notée'; NECV.ok=false} else NECV.msg='';
+  bip(); NECV.cur=p; renderNec()}
+function necNote(n){const p=NECV.cur; if(!p) return; const J=necJour(), deja=J.p[p];
+  J.p[p]={n,t:new Date().toTimeString().slice(0,5)}; saveNEC(); NECV.cur=null; NECV.ok=true;
+  NECV.msg=`✔ ${p} : note ${n}${deja&&deja.n!==n?' (au lieu de '+deja.n+')':''} · pour corriger : rebipez-la`; bip(); renderNec()}
+function necCarte(p){const x=A()[p]||{}, J=necJour().p[p], L=necDerniere(p,auj());
+  return `<div style="text-align:center;margin:6px 0"><span class="tag${lisere(p)}" style="display:inline-block;padding:16px 34px 10px"><small>FR 450000</small><b>${esc(p)}</b><span class="tag-lot">${esc(lotAff(lotOf(p))||'Sans lot')}</span></span></div>
+   <div class="hint" style="text-align:center">${esc(catAff(x))}${J?` · <b>déjà notée ${J.n} aujourd'hui</b>`:''}${L?` · dernière note : <b>${L.n}</b> (${frJA(L.d)})`:''}</div>`}
+function necRepart(P){const c=[0,0,0,0,0,0]; Object.values(P).forEach(v=>c[v.n]++); return c}
+function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').textContent='Note d’état';
+  if(MD.nec==='saisie'){ const J=necJour(), n=Object.keys(J.p).length, p=NECV.cur;
+    $('#nec-sai').innerHTML=`<div class="hint">Séance du ${frJA(auj())} · <b>${n}</b> brebis notée${n>1?'s':''} · bipez la brebis (ou tapez son numéro)</div>
+     <form id="nec-f" class="row"><input id="nec-q" inputmode="numeric" autocomplete="off" placeholder="N° si pas de bipage" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
+     ${p?necCarte(p):'<div class="hint" style="text-align:center;margin:18px 0;font-size:18px">En attente de la brebis suivante…</div>'}
+     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap">${[1,2,3,4,5].map(k=>`<button type="button" class="btn" data-necn="${k}" ${p?'':'disabled'} style="flex:1;padding:22px 0;font-size:30px;font-weight:800;background:${NEC_COUL[k-1]};border-color:${NEC_COUL[k-1]};color:#fff${p?'':';opacity:.35'}">${k}</button>`).join('')}</div>
+     <div class="row hint" style="justify-content:space-between;margin-top:2px"><span>1 = maigre</span><span>5 = grasse</span></div>
+     <div class="state ${NECV.msg?(NECV.ok?'ok':'err'):''}" style="font-size:18px">${esc(NECV.msg)}</div>`;
+  }
+  if(MD.nec==='consult'){ const D=Object.keys(NEC.s).filter(d=>Object.keys(NEC.s[d].p).length).sort().reverse();
+    if(!NECV.open||!NEC.s[NECV.open]) NECV.open=D[0]||null;
+    let h=D.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${D.map(d=>{const P=NEC.s[d].p, k=Object.keys(P).length, m=Object.values(P).reduce((s,v)=>s+v.n,0)/k;
+      return `<button type="button" class="btn2${d===NECV.open?' on':''}" data-necs="${d}" style="${d===NECV.open?'border:2px solid var(--accent)':''}">${frJA(d)} · ${k} · moy. ${m.toFixed(1).replace('.',',')}</button>`}).join('')}</div>`:'<div class="hint">Aucune séance pour l’instant.</div>';
+    if(NECV.open){ const P=NEC.s[NECV.open].p, c=necRepart(P), k=Object.keys(P).length;
+      let L=Object.keys(P); L=NECV.tri==='n'?L.sort((a,b)=>P[a].n-P[b].n||cmpAnim(a,b)):NECV.tri==='l'?L.sort((a,b)=>(lotOf(a)||'').localeCompare(lotOf(b)||'')||cmpAnim(a,b)):tri(L);
+      h+=`<h3>Séance du ${frJA(NECV.open)} · ${k} brebis</h3><div class="count">${[1,2,3,4,5].map(i=>`<div><b style="color:${NEC_COUL[i-1]}">${c[i]}</b>note ${i}</div>`).join('')}</div>
+       <div class="row" style="gap:6px;margin:6px 0">${[['o','Numéro'],['n','Note'],['l','Lot']].map(([t,l])=>`<button type="button" class="btn2" data-nect="${t}" style="${NECV.tri===t?'border:2px solid var(--accent)':''}">${l}</button>`).join('')}</div>
+       <div class="tbl" style="max-height:62vh;overflow:auto"><table class="etb"><thead><tr><th style="position:sticky;top:0;left:0;z-index:3;background:var(--card,#fff)">N°</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note d’avant</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Lot</th></tr></thead><tbody>
+       ${L.map(p=>{const v=P[p], av=necDerniere(p,NECV.open); return `<tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b class="lien" data-fiche="${p}">${p}</b></td><td><b style="color:${NEC_COUL[v.n-1]};font-size:18px">${v.n}</b></td><td>${av&&av.d<NECV.open?av.n+' <span class="hint">('+frJA(av.d)+')</span>':''}</td><td>${esc(lotAff(lotOf(p))||'')}</td></tr>`}).join('')}</tbody></table></div>`}
+    $('#nec-con').innerHTML=h }}
+(()=>{ const s=document.createElement('section'); s.id='v-nec'; s.className='card'; s.hidden=true;
+  s.innerHTML='<div class="choix" data-ch="nec"></div><h2>Note d’état</h2><div class="s-saisie" id="nec-sai"></div><div class="s-consult" id="nec-con"></div>';
+  $('#v-repro').after(s);
+  const e=document.querySelector('#v-repro [data-mvgo="echo"]'); if(e){ const b=document.createElement('button'); b.type='button'; b.className='lg-card'; b.dataset.mvgo='nec'; b.innerHTML='<span>📏 Note d’état</span><span class="hint">1 (maigre) à 5 (grasse), séances</span>'; e.after(b) }
+  s.addEventListener('submit',ev=>{ if(ev.target.id!=='nec-f') return; ev.preventDefault(); const p=plaqueDe($('#nec-q').value); $('#nec-q').value=''; if(p) necBip(p) });
+  s.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b||ev.target.closest('[data-fiche]')) return;
+    if(b.dataset.necn){ necNote(+b.dataset.necn); return }
+    if(b.dataset.necs){ NECV.open=b.dataset.necs; renderNec(); return }
+    if(b.dataset.nect){ NECV.tri=b.dataset.nect; renderNec(); return } });
+  const _st=setTab; setTab=function(t){ _st(t); $('#v-nec').hidden=t!=='nec'; if(t==='nec') renderNec() };
+  const _rd=render; render=function(){ _rd.apply(this,arguments); if(tab==='nec') try{renderNec()}catch(e){} };
+  const _lu=lu; lu=function(raw){ const B=document.body.classList; if(tab==='nec'&&MD.nec==='saisie'&&!B.contains('kfull')&&!B.contains('xfull')&&!B.contains('cfull')){ const p=plaqueDe(raw); if(p){ necBip(p); return } } return _lu.apply(this,arguments) };
+  if(tab==='nec'){ s.hidden=false; if(!MD.nec) MD.nec='choix'; s.dataset.md=MD.nec; renderChoix('nec'); renderNec() } })();
 </script>
 </body>
 </html>
