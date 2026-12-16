@@ -3861,8 +3861,9 @@ function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').text
      ${p?necCarte(p):'<div class="hint" style="text-align:center;margin:18px 0;font-size:18px">En attente de la brebis suivante…</div>'}
      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap">${[1,2,3,4,5].map(k=>`<button type="button" class="btn" data-necn="${k}" ${p?'':'disabled'} style="flex:1;padding:22px 0;font-size:30px;font-weight:800;background:${NEC_COUL[k-1]};border-color:${NEC_COUL[k-1]};color:#fff${p?'':';opacity:.35'}">${k}</button>`).join('')}</div>
      <div class="row hint" style="justify-content:space-between;margin-top:2px"><span>1 = maigre</span><span>5 = grasse</span></div>
+     ${p?`<div class="row" style="margin-top:6px"><button type="button" class="btn2 b-retour" data-necpas="1" style="flex:1;padding:12px">✕ Pas de note pour ${esc(p)}</button>${J.p[p]?`<button type="button" class="btn2 c-bad" data-neceff="${esc(p)}" style="flex:1;padding:12px">${NECV.ask==='e'+p?'Confirmer : effacer':'🗑 Effacer sa note ('+J.p[p].n+')'}</button>`:''}</div>`:''}
      <div class="state ${NECV.msg?(NECV.ok?'ok':'err'):''}" style="font-size:18px">${esc(NECV.msg)}</div>
-     ${n?`<button type="button" class="btn b-valid" data-necfin="1" style="width:100%;margin-top:10px;padding:14px;font-size:19px">✔ J’ai fini : voir la moyenne</button>`:''}`;
+     ${n?`<div class="row" style="margin-top:10px"><button type="button" class="btn2 b-retour" data-necann="1" style="flex:1;padding:14px">${NECV.ask==='ann'?'Confirmer : effacer les '+n+' note'+(n>1?'s':'')+' d’aujourd’hui':'Annuler la séance'}</button><button type="button" class="btn b-valid" data-necfin="1" style="flex:1;padding:14px;font-size:18px">✔ J’ai fini : voir la moyenne</button></div>`:''}`;
   }
   if(MD.nec==='consult'){ const D=Object.keys(NEC.s).filter(d=>Object.keys(NEC.s[d].p).length).sort().reverse();
     if(!NECV.open||!NEC.s[NECV.open]) NECV.open=D[0]||null;
@@ -3879,7 +3880,10 @@ function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').text
        <div class="row" style="gap:6px;margin:6px 0">${[['o','Numéro'],['n','Note'],['l','Lot (aujourd’hui)']].map(([t,l])=>`<button type="button" class="btn2" data-nect="${t}" style="${NECV.tri===t?'border:2px solid var(--accent)':''}">${l}</button>`).join('')}</div>
        <div class="tbl" style="max-height:62vh;overflow:auto"><table class="etb"><thead><tr><th style="position:sticky;top:0;left:0;z-index:3;background:var(--card,#fff)">N°</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note d’avant</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Écart</th>${NECV.tri==='l'?'<th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Lot</th>':''}</tr></thead><tbody>
        ${L.map(p=>{const v=P[p], av=necAvant(p,NECV.open); return `<tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b class="lien" data-fiche="${p}">${p}</b></td><td><b style="color:${NEC_COUL[v.n-1]};font-size:18px">${v.n}</b></td><td>${av?av.n+' <span class="hint">('+frJA(av.d)+')</span>':''}</td><td>${av?`<b style="color:${v.n>av.n?'#2e7d32':v.n<av.n?'#c62828':'inherit'}">${necEc(v.n-av.n)}</b>`:''}</td>${NECV.tri==='l'?'<td>'+esc(lotAff(lotOf(p))||'Sans lot')+'</td>':''}</tr>`}).join('')}</tbody></table></div><div class="hint" style="margin-top:6px">🖨 en haut : imprime la séance dans l’ordre choisi (numéro, note ou lot où sont les brebis aujourd’hui).</div>`}
+    if(NECV.open) h+=`<button type="button" class="btn2 c-bad" data-necsup="${NECV.open}" style="width:100%;margin-top:10px;padding:12px">${NECV.ask==='s'+NECV.open?'Confirmer : supprimer la séance du '+frJA(NECV.open):'🗑 Supprimer cette séance (essai, erreur)'}</button>`;
     $('#nec-con').innerHTML=h }}
+/* Jack 16/12 9 h 07 : pouvoir revenir en arrière (essai) : « Pas de note » (oublier la brebis bipée), effacer la note d'une brebis, annuler la séance du jour, supprimer une séance. Double appui pour effacer. */
+function necAsk(k){ if(NECV.ask===k){ NECV.ask=null; clearTimeout(necAsk.t); return true } NECV.ask=k; clearTimeout(necAsk.t); necAsk.t=setTimeout(()=>{NECV.ask=null; renderNec()},5000); renderNec(); return false }
 (()=>{ const s=document.createElement('section'); s.id='v-nec'; s.className='card'; s.hidden=true;
   s.innerHTML='<div class="choix" data-ch="nec"></div><h2>Note d’état</h2><div class="s-saisie" id="nec-sai"></div><div class="s-consult" id="nec-con"></div>';
   $('#v-repro').after(s);
@@ -3887,6 +3891,10 @@ function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').text
   s.addEventListener('submit',ev=>{ if(ev.target.id!=='nec-f') return; ev.preventDefault(); const p=plaqueDe($('#nec-q').value); $('#nec-q').value=''; if(p) necBip(p) });
   s.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(!b||ev.target.closest('[data-fiche]')) return;
     if(b.dataset.necn){ necNote(+b.dataset.necn); return }
+    if(b.dataset.necpas){ NECV.cur=null; NECV.msg='Rien d’enregistré pour cette brebis.'; NECV.ok=true; renderNec(); return }
+    if(b.dataset.neceff){ const q=b.dataset.neceff; if(!necAsk('e'+q)) return; delete necJour().p[q]; saveNEC(); NECV.cur=null; NECV.msg='Note de '+q+' effacée.'; NECV.ok=true; renderNec(); return }
+    if(b.dataset.necann){ if(!necAsk('ann')) return; delete NEC.s[auj()]; saveNEC(); NECV.cur=null; NECV.msg='Séance d’aujourd’hui annulée : rien n’est gardé.'; NECV.ok=true; renderNec(); return }
+    if(b.dataset.necsup){ const d=b.dataset.necsup; if(!necAsk('s'+d)) return; delete NEC.s[d]; saveNEC(); NECV.open=null; renderNec(); toast('Séance supprimée'); return }
     if(b.dataset.necfin){ NECV.open=auj(); NECV.cur=null; NECV.msg=''; setMode('nec','consult'); return }
     if(b.dataset.necs){ NECV.open=b.dataset.necs; renderNec(); return }
     if(b.dataset.nect){ NECV.tri=b.dataset.nect; renderNec(); return } });
