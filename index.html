@@ -3837,7 +3837,7 @@ let NEC=LS.get('cb_nec',{s:{}}); if(!NEC.s) NEC={s:{}}; const saveNEC=()=>LS.set
 let NECV={cur:null, msg:'', ok:true, open:null, tri:'o'};
 const NEC_COUL=['#c62828','#ef6c00','#2e7d32','#1f5fa8','#7b3fa0'];
 THEMES.push('nec'); REPRO.push('nec');
-CHTXT.nec=['Biper la brebis, toucher sa note de 1 (maigre) à 5 (grasse) : enregistrée, au suivant','Séances, note de chaque brebis, dernière note'];
+CHTXT.nec=['Biper la brebis, toucher sa note de 1 (maigre) à 5 (grasse) : enregistrée, au suivant','Séances, moyenne, note de chaque brebis'];
 function necDerniere(p,sauf){const D=Object.keys(NEC.s).filter(d=>d!==sauf&&NEC.s[d].p[p]).sort().pop(); return D?{d:D,n:NEC.s[D].p[p].n}:null}
 function necJour(){const d=auj(); return NEC.s[d]||(NEC.s[d]={p:{}})}
 function necBip(p){const x=A()[p]; if(!x){alerte(); sonHors(); NECV.msg=p+' : inconnue dans la base.'; NECV.ok=false; NECV.cur=null; renderNec(); return}
@@ -3845,10 +3845,10 @@ function necBip(p){const x=A()[p]; if(!x){alerte(); sonHors(); NECV.msg=p+' : in
   if(NECV.cur&&NECV.cur!==p){alerte(); sonHors(); NECV.msg='⚠ '+NECV.cur+' bipée mais pas notée'; NECV.ok=false} else NECV.msg='';
   bip(); NECV.cur=p; renderNec()}
 function necNote(n){const p=NECV.cur; if(!p) return; const J=necJour(), deja=J.p[p];
-  J.p[p]={n,t:new Date().toTimeString().slice(0,5),l:lotOf(p)||''};   /* lot au moment de la note (Jack 16/12 : moyenne du lot enregistré) */ saveNEC(); NECV.cur=null; NECV.ok=true;
+  J.p[p]={n,t:new Date().toTimeString().slice(0,5),}; saveNEC(); NECV.cur=null; NECV.ok=true;
   NECV.msg=`✔ ${p} : note ${n}${deja&&deja.n!==n?' (au lieu de '+deja.n+')':''} · pour corriger : rebipez-la`; bip(); renderNec()}
 function necCarte(p){const x=A()[p]||{}, J=necJour().p[p], L=necDerniere(p,auj());
-  return `<div style="text-align:center;margin:6px 0"><span class="tag${lisere(p)}" style="display:inline-block;padding:16px 34px 10px"><small>FR 450000</small><b>${esc(p)}</b><span class="tag-lot">${esc(lotAff(lotOf(p))||'Sans lot')}</span></span></div>
+  return `<div style="text-align:center;margin:6px 0"><span class="tag${lisere(p)}" style="display:inline-block;padding:16px 34px 10px"><small>FR 450000</small><b>${esc(p)}</b></span></div>
    <div class="hint" style="text-align:center">${esc(catAff(x))}${J?` · <b>déjà notée ${J.n} aujourd'hui</b>`:''}${L?` · dernière note : <b>${L.n}</b> (${frJA(L.d)})`:''}</div>`}
 function necRepart(P){const c=[0,0,0,0,0,0]; Object.values(P).forEach(v=>c[v.n]++); return c}
 function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').textContent='Note d’état';
@@ -3859,23 +3859,21 @@ function renderNec(){ const sec=$('#v-nec'); if(!sec) return; $('#p-titre').text
      <div class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap">${[1,2,3,4,5].map(k=>`<button type="button" class="btn" data-necn="${k}" ${p?'':'disabled'} style="flex:1;padding:22px 0;font-size:30px;font-weight:800;background:${NEC_COUL[k-1]};border-color:${NEC_COUL[k-1]};color:#fff${p?'':';opacity:.35'}">${k}</button>`).join('')}</div>
      <div class="row hint" style="justify-content:space-between;margin-top:2px"><span>1 = maigre</span><span>5 = grasse</span></div>
      <div class="state ${NECV.msg?(NECV.ok?'ok':'err'):''}" style="font-size:18px">${esc(NECV.msg)}</div>
-     ${n?`<button type="button" class="btn b-valid" data-necfin="1" style="width:100%;margin-top:10px;padding:14px;font-size:19px">✔ J’ai fini : voir les moyennes par lot</button>`:''}`;
+     ${n?`<button type="button" class="btn b-valid" data-necfin="1" style="width:100%;margin-top:10px;padding:14px;font-size:19px">✔ J’ai fini : voir la moyenne</button>`:''}`;
   }
   if(MD.nec==='consult'){ const D=Object.keys(NEC.s).filter(d=>Object.keys(NEC.s[d].p).length).sort().reverse();
     if(!NECV.open||!NEC.s[NECV.open]) NECV.open=D[0]||null;
     let h=D.length?`<div class="row" style="flex-wrap:wrap;gap:6px">${D.map(d=>{const P=NEC.s[d].p, k=Object.keys(P).length, m=Object.values(P).reduce((s,v)=>s+v.n,0)/k;
       return `<button type="button" class="btn2${d===NECV.open?' on':''}" data-necs="${d}" style="${d===NECV.open?'border:2px solid var(--accent)':''}">${frJA(d)} · ${k} · moy. ${m.toFixed(1).replace('.',',')}</button>`}).join('')}</div>`:'<div class="hint">Aucune séance pour l’instant.</div>';
     if(NECV.open){ const P=NEC.s[NECV.open].p, c=necRepart(P), k=Object.keys(P).length;
-      let L=Object.keys(P); L=NECV.tri==='n'?L.sort((a,b)=>P[a].n-P[b].n||cmpAnim(a,b)):NECV.tri==='l'?L.sort((a,b)=>((P[a].l!=null?P[a].l:lotOf(a))||'').localeCompare((P[b].l!=null?P[b].l:lotOf(b))||'')||cmpAnim(a,b)):tri(L);
-      const moyT=Object.values(P).reduce((s,v)=>s+v.n,0)/k, LT={}; Object.entries(P).forEach(([q,v])=>{const l=v.l!=null?v.l:(lotOf(q)||''); (LT[l]=LT[l]||[]).push(v.n)});
+      let L=Object.keys(P); L=NECV.tri==='n'?L.sort((a,b)=>P[a].n-P[b].n||cmpAnim(a,b)):NECV.tri==='l'?L.sort((a,b)=>(lotOf(a)||'').localeCompare(lotOf(b)||'')||P[a].n-P[b].n||cmpAnim(a,b)):tri(L);   /* Jack 16/12 : pas de saisie par lot ; tri par lot possible, avec le lot où est la brebis aujourd'hui */
+      const moyT=Object.values(P).reduce((s,v)=>s+v.n,0)/k;
       const pastN=m=>`<span style="display:inline-block;min-width:2.6em;text-align:center;padding:2px 6px;border-radius:8px;color:#fff;font-weight:800;background:${NEC_COUL[Math.min(5,Math.max(1,Math.round(m)))-1]}">${m.toFixed(1).replace('.',',')}</span>`;
       h+=`<h3>Séance du ${frJA(NECV.open)} · ${k} brebis · moyenne ${pastN(moyT)}</h3>
-       <h4 style="margin:6px 0 2px">Moyenne par lot</h4><div class="tbl"><table class="etb"><thead><tr><th>Lot</th><th>Brebis</th><th>Moyenne</th>${[1,2,3,4,5].map(i=>`<th style="color:${NEC_COUL[i-1]}">${i}</th>`).join('')}</tr></thead><tbody>
-       ${Object.entries(LT).sort((a,b)=>b[1].length-a[1].length).map(([l,N])=>`<tr><td>${esc(lotAff(l)||'Sans lot')}</td><td>${N.length}</td><td>${pastN(N.reduce((s,x)=>s+x,0)/N.length)}</td>${[1,2,3,4,5].map(i=>`<td>${N.filter(x=>x===i).length||''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-       <h4 style="margin:10px 0 2px">Toutes les brebis</h4><div class="count">${[1,2,3,4,5].map(i=>`<div><b style="color:${NEC_COUL[i-1]}">${c[i]}</b>note ${i}</div>`).join('')}</div>
-       <div class="row" style="gap:6px;margin:6px 0">${[['o','Numéro'],['n','Note'],['l','Lot']].map(([t,l])=>`<button type="button" class="btn2" data-nect="${t}" style="${NECV.tri===t?'border:2px solid var(--accent)':''}">${l}</button>`).join('')}</div>
-       <div class="tbl" style="max-height:62vh;overflow:auto"><table class="etb"><thead><tr><th style="position:sticky;top:0;left:0;z-index:3;background:var(--card,#fff)">N°</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note d’avant</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Lot</th></tr></thead><tbody>
-       ${L.map(p=>{const v=P[p], av=necDerniere(p,NECV.open); return `<tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b class="lien" data-fiche="${p}">${p}</b></td><td><b style="color:${NEC_COUL[v.n-1]};font-size:18px">${v.n}</b></td><td>${av&&av.d<NECV.open?av.n+' <span class="hint">('+frJA(av.d)+')</span>':''}</td><td>${esc(lotAff(v.l!=null?v.l:lotOf(p))||'')}</td></tr>`}).join('')}</tbody></table></div><div class="hint" style="margin-top:6px">🖨 en haut : imprime la séance dans l’ordre choisi (numéro, note ou lot). Lot = celui de la brebis au moment de la note.</div>`}
+       <div class="count">${[1,2,3,4,5].map(i=>`<div><b style="color:${NEC_COUL[i-1]}">${c[i]}</b>note ${i}</div>`).join('')}</div>
+       <div class="row" style="gap:6px;margin:6px 0">${[['o','Numéro'],['n','Note'],['l','Lot (aujourd’hui)']].map(([t,l])=>`<button type="button" class="btn2" data-nect="${t}" style="${NECV.tri===t?'border:2px solid var(--accent)':''}">${l}</button>`).join('')}</div>
+       <div class="tbl" style="max-height:62vh;overflow:auto"><table class="etb"><thead><tr><th style="position:sticky;top:0;left:0;z-index:3;background:var(--card,#fff)">N°</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note</th><th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Note d’avant</th>${NECV.tri==='l'?'<th style="position:sticky;top:0;z-index:2;background:var(--card,#fff)">Lot</th>':''}</tr></thead><tbody>
+       ${L.map(p=>{const v=P[p], av=necDerniere(p,NECV.open); return `<tr><td style="position:sticky;left:0;background:var(--card,#fff)"><b class="lien" data-fiche="${p}">${p}</b></td><td><b style="color:${NEC_COUL[v.n-1]};font-size:18px">${v.n}</b></td><td>${av&&av.d<NECV.open?av.n+' <span class="hint">('+frJA(av.d)+')</span>':''}</td>${NECV.tri==='l'?'<td>'+esc(lotAff(lotOf(p))||'Sans lot')+'</td>':''}</tr>`}).join('')}</tbody></table></div><div class="hint" style="margin-top:6px">🖨 en haut : imprime la séance dans l’ordre choisi (numéro, note ou lot où sont les brebis aujourd’hui).</div>`}
     $('#nec-con').innerHTML=h }}
 (()=>{ const s=document.createElement('section'); s.id='v-nec'; s.className='card'; s.hidden=true;
   s.innerHTML='<div class="choix" data-ch="nec"></div><h2>Note d’état</h2><div class="s-saisie" id="nec-sai"></div><div class="s-consult" id="nec-con"></div>';
