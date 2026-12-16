@@ -1115,6 +1115,19 @@ $('#p-home').onclick=()=>{ const B=document.body.classList;
   if(ST['#fiche']) ST['#fiche'].pile.length=0;
   setTab('accueil'); window.scrollTo(0,0) };
 $('#r-back').onclick=()=>setTab(R_ORIG||'lots');
+// Jack 16/12 13 h 05 : la croix ✕ qui enlève un animal d'une liste (vente, sevrage, mortalité, traitement collectif, saisie au crayon)
+// demande une confirmation : 1er appui → « Enlever 12345 ? » en rouge, 2e appui dans les 4 s → enlevé. Un appui ailleurs annule.
+const RM_ATTR=['vnrm','svrm','morm','ttrm','saidel']; let RM_ARM=null;
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('button'); const k=b&&RM_ATTR.find(a=>b.dataset[a]!=null);
+  if(!k){ if(RM_ARM){ const o=RM_ARM; RM_ARM=null; clearTimeout(o.t); o.reset() } return }
+  const v=b.dataset[k];
+  if(RM_ARM&&RM_ARM.k===k&&RM_ARM.v===v&&Date.now()-RM_ARM.at<4000){ clearTimeout(RM_ARM.t); const o=RM_ARM; RM_ARM=null; o.reset(); return }   // 2e appui : on laisse faire
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(RM_ARM){ clearTimeout(RM_ARM.t); RM_ARM.reset() }
+  const html=b.innerHTML, st=b.getAttribute('style')||'';
+  b.innerHTML='Enlever '+esc(v)+' ?'; b.style.background='var(--bad)'; b.style.color='#fff'; b.style.borderColor='var(--bad)';
+  const reset=()=>{ if(b.isConnected){ b.innerHTML=html; b.setAttribute('style',st) } };
+  RM_ARM={k,v,at:Date.now(),reset,t:setTimeout(()=>{ if(RM_ARM&&RM_ARM.k===k&&RM_ARM.v===v){ RM_ARM=null; reset() } },4000)} },true);
 // Jack 13/12 : 🏠 aussi sur les écrans plein écran (en haut à gauche), caché tant qu'une saisie n'est pas enregistrée
 function homeOk(){const B=document.body.classList;
   if(B.contains('xfull')){const pg=ED.page; return !((pg==='agn'&&(ED.mb||ED.adc))||pg==='bib'||pg==='pan'||[...document.querySelectorAll('#v-edit textarea')].some(t=>t.value.trim()))}
