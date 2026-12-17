@@ -127,8 +127,13 @@ function actualise(){ if(OCC) return; OCC=true; MSG='mise à jour…'; etat();
 // ---- connexion
 function connecte(){ MSG='connexion…'; etat(); return charge().then(function(f){ var pr=new f.A.GoogleAuthProvider();
     pr.setCustomParameters({login_hint:COMPTE,prompt:'select_account'});
-    return f.A.signInWithPopup(f.au,pr).catch(function(e){ if(e&&/popup|operation-not-supported|cancelled-popup/.test(e.code||'')) return f.A.signInWithRedirect(f.au,pr); throw e }) })
-  .then(function(){ MSG=''; etat() }).catch(function(e){ MSG='connexion impossible ('+(e&&e.code||e)+')'; etat() }) }
+    // Jack 17/12 : la connexion par redirection reste bloquée sur une page blanche (appli hébergée sur GitHub, pas sur Firebase) :
+    // on n'utilise que la petite fenêtre (popup), conseillée par la doc Firebase dans ce cas.
+    return f.A.signInWithPopup(f.au,pr) })
+  .then(function(){ MSG=''; etat() }).catch(function(e){ var c=e&&e.code||'';
+    MSG=/popup-blocked/.test(c)?'la fenêtre de connexion a été bloquée : appuyer encore sur Se connecter (ou autoriser les pop-ups pour ce site dans Chrome)'
+      :/popup-closed|cancelled-popup/.test(c)?'connexion annulée : appuyer encore sur Se connecter'
+      :'connexion impossible ('+(c||e)+')'; etat() }) }
 function deconnecte(){ return charge().then(function(f){ return f.A.signOut(f.au) }) }
 var SUIVI=null;
 function suitCompte(){ if(SUIVI) return SUIVI; SUIVI=charge().then(function(f){
@@ -163,7 +168,7 @@ function premiereFois(){ if(OCC) return; OCC=true; MSG='premier contact avec la 
   .catch(function(e){ OCC=false; MSG='premier contact impossible ('+(e&&e.code||e)+'), nouvel essai bientôt'; etat(); setTimeout(function(){ if(U) premiereFois() },60000) }) }
 function choix(t){ try{return window.confirm(t)}catch(e){return true} }
 
-function allume(){ lset('sy_on','1'); ON=true; etat(); suitCompte().then(function(){ if(!U) connecte() }) }
+function allume(){ lset('sy_on','1'); ON=true; MSG=''; etat(); suitCompte().then(function(){ if(!U){ MSG='appuyer sur « Se connecter avec Google »'; etat() } }) }
 function eteint(){ lset('sy_on','0'); ON=false; if(ECOUTE){ECOUTE(); ECOUTE=null} MSG=''; etat() }
 
 // ---- voyant (bandeau sous celui de la sauvegarde) et panneau dans « Nouveau téléphone »
