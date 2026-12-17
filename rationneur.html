@@ -2287,7 +2287,7 @@ function renderStock(){
     let h = `<section class="panel"><h2>${esc(c.nom)}</h2>`;
     if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
     else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
-      <p class="note">${isFinite(e.jours)?`≈ ${nf(e.parJour)} kg par jour${e.dans14>e.parJour*1.03?` (≈ ${nf(e.dans14)} dans 2 semaines, montée des agnelées)`:""} · vide vers le <b>${stkJ(e.vide)}</b><br>Place libre (silo plein = ${stkT(c.cap||STK_CAP)}) : <b>${stkT(e.libre)}</b> aujourd’hui · ≈ <b>${stkT(e.libreL)}</b> le ${stkJ(e.dl)} (${STK_LIVR} jours ouvrés)<br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
+      <p class="note">${isFinite(e.jours)?`Silo vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b>`:"Pas de consommation prévue."}</p>`;
     if(F) h += `<div class="panel" style="border-color:var(--straw)"><label class="f">Date <input type="date" id="stkD" value="${today}" max="${today}"></label>
       <label class="f">Livré (kg) <input id="stkKg" inputmode="decimal" placeholder="ex. 5000"></label>
       <label class="f">Il restait avant la livraison (kg, à l’œil)${e.depart?" — facultatif : sert à recaler le stock":""} <input id="stkAv" inputmode="decimal" placeholder="${e.depart?"laisser vide si tu ne sais pas":"ex. 500"}"></label>
