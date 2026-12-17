@@ -181,7 +181,7 @@ function etat0(){ if(!document.body) return; Promise.all([iall('pend'),iall('con
   var np=Object.keys(r[0]).length, nc=Object.keys(r[1]).length, ns=sales().length, last=lget('sy_last');
   var vieux=last&&(Date.now()-new Date(last))>2*86400000;
   var band=document.getElementById('sy-band');
-  if(!band){ band=document.createElement('div'); band.id='sy-band'; var bk=document.getElementById('bk-alert');
+  if(!band){ band=document.createElement('div'); band.id='sy-band'; var bk=document.getElementById('c-lect')||document.getElementById('bk-alert');   // Jack 18/12 : juste sous « Connecter le lecteur »
     if(bk&&bk.parentNode) bk.parentNode.insertBefore(band,bk.nextSibling); else document.body.insertBefore(band,document.body.firstChild) }
   if(!ON){ band.hidden=true } else { band.hidden=false; var cls='ok', t, b='';
     if(!U){ cls='warn'; t='☁️ Données en ligne : '+(MSG||'connexion au compte du GAEC à faire'); b='<button type="button" data-sy="cnx">Se connecter</button>' }
