@@ -2305,7 +2305,7 @@ function renderVReg(force){const R=$('#vn-reg'); if(!R||MD.vente!=='consult') re
   const np=VENTES.filter(v=>v.st==='faite'&&!v.s).length+Object.values(VEN).filter(v=>!v.vid&&!v.s).length;
   h+=`<div class="row" style="margin-top:8px"><button id="vn-send" class="btn" type="button">Envoyer à Claude</button><button id="vn-sent" class="btn2" type="button">Marquer comme envoyé</button></div><div class="hint">${np?np+' vente(s) pas encore envoyée(s) à Claude (•).':'Tout est envoyé.'}</div>`;
   h+=`<details class="lg-act" style="margin-top:12px"${VEDP?' open':''}><summary><b>🤝 Partenaires · ${Object.keys(VPART).length}</b><span class="hint sum2">acheteurs, lieux de livraison, équarrisseur</span></summary>${VEDP?vFormPart():`<button type="button" class="btn" data-vpnew="1" style="width:100%;margin-top:6px">＋ Nouveau partenaire</button>${Object.entries(VPART).sort((a,b)=>a[1].nom.localeCompare(b[1].nom)).map(([k,p])=>`<button type="button" class="lg-card${p.actif?'':' auto'}" data-vped="${k}"><span>${esc(p.nom)}<br><small class="hint">${esc((VGENRES.find(g=>g[0]===p.genre)||[0,''])[1])}${p.ville?' · '+esc(p.cp+' '+p.ville):''}${p.exp?' · n° '+esc(p.exp):''}${p.actif?'':' · désactivé'}</small></span><b>✏</b></button>`).join('')}`}</details>`;
-  h+=`<details class="lg-act"><summary><b>⚙ Paramètres de l’élevage et des ventes</b><span class="hint sum2">prochain n° de document : ${esc(VPAR.doc)} · label ${VPAR.lmin}–${VPAR.lmax} j</span></summary>${vFormPar()}</details>`;
+  h+=`<details class="lg-act"><summary><b>⚙ Paramètres de l’élevage et des ventes</b><span class="hint sum2">prochain n° de document : ${esc(VPAR.doc)} · label ${VPAR.lmin}–${VPAR.lmax} j</span></summary>${vFormPar()}${signForm()}</details>`;
   R.innerHTML=h}
 const vIn=(id,lab,val,w)=>`<label class="hint" style="display:block;margin-top:4px">${lab} <input id="${id}" value="${esc(val==null?'':val)}" style="${w?'width:'+w:'width:100%'};font:inherit;padding:6px;box-sizing:border-box"></label>`;
 function vFormPart(){const id=VEDP, P=id==='__new'?{nom:'',roles:['vente'],genre:'cr',actif:1}:VPART[id];
@@ -3531,11 +3531,14 @@ function pdfFaire(){ const reg=$('#print-reg'), pz=($('#pagesz')||{}).textConten
   nouv();
   return pdfAssemble(pages,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-40).toFixed(1)} ${(M/2).toFixed(1)} Td (${i+1} / ${n}) Tj ET`) }
 // assemblage du fichier PDF (objets, table des positions) ; polices F1 Helvetica, F2 gras, F3 italique, F4 gras italique
-function pdfAssemble(pages,W,H,pied){
+function pdfAssemble(pages,W,H,pied,imgs){
   const obj=[]; const add=s=>{obj.push(s); return obj.length};
   const cat=add(''), pg=add(''), fo=['Helvetica','Helvetica-Bold','Helvetica-Oblique','Helvetica-BoldOblique'].map(f=>add(`<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`));
+  // Jack 18/12 : images en masque 1 bit (signature) : l'encre en noir, le fond reste transparent
+  const im=(imgs||[]).map(g=>[g.n,add(`<< /Type /XObject /Subtype /Image /Width ${g.w} /Height ${g.h} /ImageMask true /BitsPerComponent 1 /Length ${g.data.length} >>\nstream\n${g.data}\nendstream`)]);
+  const xo=im.length?` /XObject << ${im.map(([n,o])=>'/'+n+' '+o+' 0 R').join(' ')} >>`:'';
   const kids=[]; pages.forEach((p,i)=>{ const s=p.join('\n')+'\n'+(pied?pied(i,pages.length):''); const c=add(`<< /Length ${s.length} >>\nstream\n${s}\nendstream`);
-    kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << ${fo.map((f,j)=>'/F'+(j+1)+' '+f+' 0 R').join(' ')} >> >> /Contents ${c} 0 R >>`)) });
+    kids.push(add(`<< /Type /Page /Parent ${pg} 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << ${fo.map((f,j)=>'/F'+(j+1)+' '+f+' 0 R').join(' ')} >>${xo} >> /Contents ${c} 0 R >>`)) });
   obj[cat-1]=`<< /Type /Catalog /Pages ${pg} 0 R >>`; obj[pg-1]=`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`;
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const pos=[]; obj.forEach((o,i)=>{ pos.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n` });
   const xr=out.length; out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+pos.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
@@ -3565,6 +3568,32 @@ function sortie(fab,titre){ SORTIE_FAB=[fab,titre]; let w=$('#sortie-w'); if(!w)
 const DOC_ARR=[['elev','Elev.'],['opcom','Op. comm.'],['cr','CR'],['marche','Marché'],['abatt','Abatt.'],['estive','Estive']];
 const DOC_DEP=[['elev','Elev.'],['opcom','Op. comm.'],['cr','Centre rass.'],['marche','Marché'],['estive','Estive']];
 const heureMaint=()=>{const d=new Date(); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+// ---- Signature de Jack (18/12/2026) : photo nettoyée chargée dans ⚙ Paramètres, gardée dans le téléphone (cb_sign, partagée entre les téléphones du GAEC, jamais sur GitHub).
+// Mise sur le document : transporteur (départ et arrivée) quand c'est l'éleveur qui transporte, détenteur d'origine, détenteur de départ.
+let SIGN=LS.get('cb_sign',null), SIGN_DEL=0;
+function signDepuisImage(img){ const mx=700, k=Math.min(1,mx/img.naturalWidth), w=Math.round(img.naturalWidth*k), h=Math.round(img.naturalHeight*k);
+  const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data, L=new Float32Array(w*h); for(let i=0;i<w*h;i++) L[i]=.3*d[4*i]+.59*d[4*i+1]+.11*d[4*i+2];
+  const tri=Array.from(L).sort((a,b)=>a-b), med=tri[Math.floor(tri.length/2)], seuil=med*0.6, enc=i=>L[i]<seuil;
+  let x0=w,x1=-1,y0=h,y1=-1; for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(enc(y*w+x)){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y }
+  if(x1<0) throw new Error('aucune signature trouvée sur l’image');
+  const W2=x1-x0+1, H2=y1-y0+1, rb=Math.ceil(W2/8); let bin='';
+  for(let y=0;y<H2;y++){ for(let b=0;b<rb;b++){ let v=0; for(let j=0;j<8;j++){ const x=b*8+j; const blanc=x>=W2||!enc((y+y0)*w+x0+x); v=(v<<1)|(blanc?1:0) } bin+=String.fromCharCode(v) } }
+  return {w:W2,h:H2,d:btoa(bin)} }
+function signApercu(S){ if(!S) return ''; const c=document.createElement('canvas'); c.width=S.w; c.height=S.h; const g=c.getContext('2d'), id=g.createImageData(S.w,S.h), b=atob(S.d), rb=Math.ceil(S.w/8);
+  for(let y=0;y<S.h;y++) for(let x=0;x<S.w;x++){ const on=!((b.charCodeAt(y*rb+(x>>3))>>(7-(x&7)))&1), i=4*(y*S.w+x); id.data[i]=id.data[i+1]=id.data[i+2]=on?0:255; id.data[i+3]=on?255:0 }
+  g.putImageData(id,0,0); return c.toDataURL('image/png') }
+function signForm(){ return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><b>✍ Ma signature</b>
+   <div class="hint">Mise toute seule sur le document de circulation : transporteur (départ et arrivée) quand c’est toi qui transportes, détenteur d’origine et détenteur de départ.</div>
+   ${SIGN?`<div style="background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;text-align:center"><img src="${signApercu(SIGN)}" alt="Signature" style="max-width:100%;max-height:90px"></div>
+   <button type="button" class="btn2 b-retour" data-sgdel="1" style="width:100%">${SIGN_DEL?'Confirmer : effacer la signature':'Effacer la signature'}</button>`:'<div class="hint" style="margin:6px 0">Aucune signature enregistrée.</div>'}
+   <label class="hint" style="display:block;margin-top:6px">${SIGN?'Remplacer par une autre image':'Choisir l’image de la signature (envoyée par Claude)'} <input type="file" id="sg-file" accept="image/*"></label><div id="sg-st" class="state"></div></div>` }
+document.addEventListener('change',e=>{ if(e.target.id!=='sg-file'||!e.target.files[0]) return; const f=e.target.files[0], u=URL.createObjectURL(f), img=new Image();
+  img.onload=()=>{ try{ SIGN=signDepuisImage(img); LS.set('cb_sign',SIGN); toast('Signature enregistrée'); vR() }catch(err){ const st=$('#sg-st'); if(st){st.textContent='Image refusée : '+err.message; st.className='state err'} } URL.revokeObjectURL(u) };
+  img.onerror=()=>{ const st=$('#sg-st'); if(st){st.textContent='Image illisible'; st.className='state err'} }; img.src=u });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-sgdel]'); if(!b) return;
+  if(!SIGN_DEL){ SIGN_DEL=1; vR(); setTimeout(()=>{ if(SIGN_DEL){ SIGN_DEL=0; vR() } },4000); return }
+  SIGN_DEL=0; SIGN=null; LS.set('cb_sign',null); toast('Signature effacée'); vR() });
 function docDefaut(V){ return {tr:'elev',trNom:'',veh:VPAR.veh,vnom:'',ex:+VPAR.ex||3,de:V.d,he:heureMaint(),nd:'',nh:'',risque:0,igp:1,fait:VPAR.fait} }
 function docOf(V){ if(!V.doc) V.doc=docDefaut(V); return V.doc }
 function docTransp(V){const D=docOf(V), P=VPART[V.ach]||{}; if(D.tr==='dest') return {nom:P.nom||'',veh:D.veh||P.veh||''}; if(D.tr==='autre') return {nom:D.trNom||'',veh:D.veh||''}; return {nom:VPAR.nom,veh:D.veh||VPAR.veh}}
@@ -3578,6 +3607,8 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   const cb=(x,yy,on)=>{ r(x,yy,7,7); if(on){ l(x+1,yy+1,x+6,yy+6); l(x+6,yy+1,x+1,yy+6) } };
   const wrap=(x,yy,w,s,z,f,lh)=>{ pdfCoupe(s,w,z,/F[24]/.test(f||'')).forEach(li=>{ t(x,yy,li,z,f); yy+=lh||z*1.2 }); return yy };
   const page=()=>{ if(ops.length) pages.push(ops); ops=['0.6 w']; y=M };
+  const SG=(D.sig!==0&&SIGN)?SIGN:null, sg=(x,yy,wm,hm)=>{ if(!SG) return; const k=Math.min(wm/SG.w,hm/SG.h), w=SG.w*k, h=SG.h*k; ops.push(`q 0 g ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${x.toFixed(1)} ${(H-yy-h).toFixed(1)} cm /Sg Do Q`) };
+  const moiTransp=D.tr==='elev';
   const besoin=h=>{ if(y+h>H-36){ page(); t(M,y+10,'Document de circulation N° '+V.n+' (suite)',9,'F2'); y+=20 } };
   page();
   // en-tête
@@ -3588,7 +3619,9 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   t(M,y,'Nettoyage - désinfection du véhicule fait le : '+(D.nd?frJA(D.nd)+(D.nh?' à '+D.nh:''):''),7); y+=6;
   r(M,y,CW/2,46); r(M+CW/2,y,CW/2,46);
   t(M+4,y+12,'Date et heure d’enlèvement :',8); t(M+125,y+12,'le '+frJA(D.de||V.d)+(D.he?' à '+D.he:''),9,'F2'); t(M+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
-  t(M+CW/2+4,y+12,'Date et heure d’arrivée : .................................................',8); t(M+CW/2+4,y+23,'Signature du transporteur (2) :',6.5,'F3'); y+=54;
+  // Jack 18/12 : quand il transporte, il livre toujours dans la journée → date d'arrivée = date d'enlèvement, l'heure reste à écrire
+  t(M+CW/2+4,y+12,'Date et heure d’arrivée : '+(moiTransp?'':'.................................................'),8); if(moiTransp) t(M+CW/2+105,y+12,'le '+frJA(D.de||V.d)+' à ............',9,'F2'); t(M+CW/2+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
+  if(moiTransp){ sg(M+105,y+17,110,27); sg(M+CW/2+105,y+17,110,27) } y+=54;
   // départ / arrivée
   const hw=CW/2, xa=M+hw; rf(M,y,hw,16,0.82); rf(xa,y,hw,16,0.82); tc(M,hw,y+12,'DEPART',10,'F2'); tc(xa,hw,y+12,'ARRIVEE (4)',10,'F2'); y+=16;
   const bh=150; r(M,y,hw,bh); r(xa,y,hw,bh);
@@ -3599,7 +3632,7 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   bloc(M,{exp:VPAR.exp,ind:VPAR.ind,nom:VPAR.nom,a1:[VPAR.adr1,VPAR.adr2].filter(Boolean).join(' '),a2:(VPAR.cp+' '+VPAR.ville).trim()});
   bloc(xa,{exp:Pa.exp||'',ind:'',nom:Pa.nom||'',a1:[Pa.adr1,Pa.adr2].filter(Boolean).join(' '),a2:((Pa.cp||'')+' '+(Pa.ville||'')).trim()});
   const c=vCompte(L), nAg=c.lr+c.nl, ys=y+90; l(M,ys,M+hw,ys); l(xa,ys,xa+hw,ys);
-  wrap(M+3,ys+8,110,'Signature du détenteur d’origine (2) ou cachet du resp. de l’exploitat° d’origine (3)',6.3,'F3',7);
+  wrap(M+3,ys+8,110,'Signature du détenteur d’origine (2) ou cachet du resp. de l’exploitat° d’origine (3)',6.3,'F3',7); sg(M+6,ys+31,110,27);
   wrap(xa+3,ys+8,110,'Signature du détenteur d’arrivée (2) ou cachet du responsable de l’exploitat° d’arrivée (5)',6.3,'F3',7);
   const tab=(x0,R)=>{ const w1=88, w2=54; R.forEach(([lab,v],i)=>{ const yy=ys+i*20; r(x0,yy,w1,20); r(x0+w1,yy,w2,20); const li=pdfCoupe(lab,w1-4,7); li.forEach((s,j)=>tc(x0,w1,yy+(li.length>1?8:12)+j*8,s,7)); if(v!==''&&v!=null) tc(x0+w1,w2,yy+13,String(v),9,'F2') }) };
   tab(M+hw-142,[['Nb agneaux boucherie',nAg],['Nb Reproducteurs / Réformes ovins',c.ad]]);
@@ -3631,12 +3664,12 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   t(M+4,y,'Fait à '+(D.fait||VPAR.fait)+',',8); t(M+110,y,'le '+frJA(D.de||V.d),8); y+=6;
   r(M,y,hw,58); r(xa,y,hw,58);
   t(M+4,y+11,'Détenteur de départ :',9,'F2'); wrap(M+4,y+21,hw-8,'j’atteste que les informations sont exactes et m’engage à ne pas envoyer des animaux à l’abattoir sous délai d’attente de traitement médicamenteux.',7,'F1',8.5);
-  t(M+4,y+50,'Signature :',7.5); l(M+4,y+51.5,M+4+pdfLarg('Signature :',7.5),y+51.5);
+  t(M+4,y+50,'Signature :',7.5); l(M+4,y+51.5,M+4+pdfLarg('Signature :',7.5),y+51.5); sg(M+55,y+38,110,19);
   t(xa+4,y+11,'Détenteur de d’arrivée :',9,'F2'); t(xa+4,y+21,'j’atteste que les informations sont exactes.',7); t(xa+4,y+36,'Signature :',7.5); l(xa+4,y+37.5,xa+4+pdfLarg('Signature :',7.5),y+37.5);
   page();
   // Jack 02/12 : souvent 3 exemplaires → le PDF contient le document autant de fois (l'imprimante sort tout d'un coup)
   const k=pages.length, ex=Math.max(1,+D.ex||1), P=[]; for(let e=0;e<ex;e++) P.push(...pages);
-  return pdfAssemble(P,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-30).toFixed(1)} 18 Td (page ${i%k+1}/${k}) Tj ET`) }
+  return pdfAssemble(P,W,H,(i,n)=>`BT /F1 7 Tf ${(W-M-30).toFixed(1)} 18 Td (page ${i%k+1}/${k}) Tj ET`,SG?[{n:'Sg',w:SG.w,h:SG.h,data:atob(SG.d)}]:[]) }
 
 // ---- écran « Document de circulation » dans la vente
 function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ach]||{}, c=vCompte(vLignes(V));
@@ -3651,6 +3684,7 @@ function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ac
    <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Date d’enlèvement <input type="date" id="vd-de" value="${D.de}" style="width:100%"></label><label class="hint">Heure <input type="time" id="vd-he" value="${D.he}"></label></div>
    <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Nettoyage – désinfection du véhicule le <input type="date" id="vd-nd" value="${D.nd}" style="width:100%"></label><label class="hint">à <input type="time" id="vd-nh" value="${D.nh}"></label></div>
    <label style="display:block;margin-top:6px"><input type="checkbox" id="vd-igp"${D.igp?' checked':''}> Agneaux de boucherie IGP (case cochée sur le document)</label>
+   <label style="display:block;margin-top:6px"><input type="checkbox" id="vd-sig"${D.sig!==0&&SIGN?' checked':''}${SIGN?'':' disabled'}> Mettre ma signature${SIGN?'':' (pas encore enregistrée : ⚙ Paramètres de l’élevage)'}</label>
    <div class="hint" style="margin-top:6px">Chaîne alimentaire :</div>
    <label style="display:block"><input type="radio" name="vd-r" value="0"${D.risque?'':' checked'}> aucun risque</label><label style="display:block"><input type="radio" name="vd-r" value="1"${D.risque?' checked':''}> des animaux présentent un risque (document dédié à fournir)</label>
    <label class="hint" style="display:block;margin-top:4px">Document fait à <input id="vd-fait" value="${esc(D.fait)}" style="width:12em;font:inherit;padding:6px"></label>
@@ -3660,7 +3694,7 @@ function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ac
    ${D.imp?`<div class="hint">Déjà fait le ${frJA(D.imp)}.</div>`:''}`}
 function vDocLire(V){ const D=docOf(V), g=id=>{const e=$('#'+id); return e?e.value.trim():null};
   [['trNom','vd-trNom'],['veh','vd-veh'],['de','vd-de'],['he','vd-he'],['nd','vd-nd'],['nh','vd-nh'],['fait','vd-fait']].forEach(([k,id])=>{const v=g(id); if(v!=null) D[k]=v});
-  const i=$('#vd-igp'); if(i) D.igp=i.checked?1:0; const rr=document.querySelector('[name="vd-r"]:checked'); if(rr) D.risque=+rr.value; saveVENTES()}
+  const i=$('#vd-igp'); if(i) D.igp=i.checked?1:0; const sgc=$('#vd-sig'); if(sgc&&!sgc.disabled) D.sig=sgc.checked?1:0; const rr=document.querySelector('[name="vd-r"]:checked'); if(rr) D.risque=+rr.value; saveVENTES()}
 $('#v-vente').addEventListener('change',e=>{const V=vGet(VDOC); if(V&&e.target.closest('[id^="vd-"],[name="vd-r"]')) vDocLire(V)});
 $('#v-vente').addEventListener('input',e=>{const V=vGet(VDOC); if(V&&/^vd-/.test(e.target.id||'')) vDocLire(V)});
 $('#v-vente').addEventListener('click',async e=>{const b=e.target.closest('button'); if(!b) return;
