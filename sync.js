@@ -17,7 +17,8 @@ var CFG={apiKey:"AIzaSyB6w_PCR0pwvNTu6MAuUUdUVYnHLZQ53tE",authDomain:"gaec-kinti
 var FV='13.4.0', CDN='https://www.gstatic.com/firebasejs/'+FV+'/';
 var COMPTE='gaeckintia@gmail.com', COL='ovilink', MORCEAU=300000;
 // Tiroirs propres à chaque téléphone (compteurs de sauvegarde, onglet et affichage en cours) : jamais partagés.
-var LOCAL=/^cb_(bk|bkn|bkt|where|tab|tv|smode|esess_vue|agsort|agstop|agscol)$/;
+// Jack 17/12 23 h 58 : KEENAN, restent sur chaque téléphone : minuteurs (mélange, robinet), case « cumul », « Depuis la dernière fois », envois en attente.
+var LOCAL=/^(cb_(bk|bkn|bkt|where|tab|tv|smode|esess_vue|agsort|agstop|agscol)|kn_(timerEnd|timerPause|eauEnd|eauPause|cumul|snap|journalPending))$/;
 function partage(k){ return typeof k==='string' && (k.indexOf('cb_')===0||k.indexOf('kn_')===0) && !LOCAL.test(k) }
 
 var LSt=window.localStorage, P=Storage.prototype, oSet=P.setItem, oRem=P.removeItem;
