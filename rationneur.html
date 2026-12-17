@@ -2203,6 +2203,9 @@ const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2
   mv:[{id:"L20261118a",c:2,d:"2026-11-18",h:"00:00",kg:5000,avant:0,prix:386,fact:"18/11/2026"},{id:"L20261118b",c:1,d:"2026-11-18",h:"00:00",kg:2980,avant:0,prix:398,fact:"18/11/2026",estime:1}]};
 let STK = load("stock") || clone(STK_DEF), STK_F = null, STK_DEL = null;
 const stkSave = () => store("stock", STK);
+// Jack 17/12 : les deux cellules contiennent 5,9 t pleines (la quantité commandée varie : c'est Jack qui décide)
+const STK_CAP = 5900, STK_LIVR = 3;   // place libre affichée aujourd'hui et dans 3 jours ouvrés (délai de livraison possible)
+STK.c.forEach(c=>{ c.cap = STK_CAP; });
 const stkOrdre = () => STK.c.slice().sort((x,y)=>(/17/.test(y.nom)?1:0)-(/17/.test(x.nom)?1:0));   // Jack 10/12 : le 17 en premier (on en passe le plus)
 // Jack 10/12 09 h 33-35 : pas de 26 dans la mélangeuse (seulement en salle de traite) ; la cellule 26 contenait les 2,98 t livrés le 18/11, « à peine commencée »
 // → niveau au 10/12 = 2 980 kg − l'aliment de salle (26) enregistré dans le journal depuis le 18/11 ; ajouté une seule fois (remplace l'estimation « 5 t » du premier essai)
@@ -2259,10 +2262,14 @@ function stkEtat(c){
   const P = stkProj(re) || [prevu], k = 1, parJ = t => P[Math.min(t,P.length-1)]*k;
   let jours = Infinity; if(parJour>0){ let s = stock, t = 0; while(t<1000){ const q = parJ(t)||parJour; if(s<=q){ jours = t + s/q; break; } s -= q; t++; } }
   const dans14 = parJ(P.length-1);
+  // place libre : aujourd'hui, et à la date de livraison possible (3 jours ouvrés après aujourd'hui)
+  let dl = today, nl = 0; while(nl<STK_LIVR){ dl = sPlus(dl,1); if(ouvre(dl)) nl++; }
+  const tl = Math.round((sDate(dl)-sDate(today))/86400000); let sl = stock; for(let t=0;t<tl;t++) sl -= (parJ(t)||parJour);
+  const libre = Math.max(0, (c.cap||STK_CAP) - stock), libreL = Math.max(0, (c.cap||STK_CAP) - Math.max(0,sl));
   let vide = null, cmd = null, niv = "ok";
   if(isFinite(jours)){ vide = sPlus(today, Math.floor(jours)); let d = vide, n = 0; while(n<STK_DELAI){ d = sPlus(d,-1); if(ouvre(d)) n++; } cmd = d;
     if(cmd<=today) niv = "rouge"; else { let x = today, o = 0; while(x<cmd){ x = sPlus(x,1); if(ouvre(x)) o++; } if(o<=2) niv = "orange"; } }
-  return {M, depart:true, A, stock, conso, trous, dans14, prevu, moy, parJour, jours, vide, cmd, niv};
+  return {M, depart:true, A, stock, conso, trous, dans14, libre, libreL, dl, prevu, moy, parJour, jours, vide, cmd, niv};
 }
 function stockResume(){ return stkOrdre().map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
 function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
@@ -2280,7 +2287,7 @@ function renderStock(){
     let h = `<section class="panel"><h2>${esc(c.nom)}</h2>`;
     if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
     else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
-      <p class="note">${isFinite(e.jours)?`≈ ${nf(e.parJour)} kg par jour${e.dans14>e.parJour*1.03?` (≈ ${nf(e.dans14)} dans 2 semaines, montée des agnelées)`:""} · vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
+      <p class="note">${isFinite(e.jours)?`≈ ${nf(e.parJour)} kg par jour${e.dans14>e.parJour*1.03?` (≈ ${nf(e.dans14)} dans 2 semaines, montée des agnelées)`:""} · vide vers le <b>${stkJ(e.vide)}</b><br>Place libre (silo plein = ${stkT(c.cap||STK_CAP)}) : <b>${stkT(e.libre)}</b> aujourd’hui · ≈ <b>${stkT(e.libreL)}</b> le ${stkJ(e.dl)} (${STK_LIVR} jours ouvrés)<br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b> (${STK_DELAI} jours ouvrés)`:"Pas de consommation prévue."}</p>`;
     if(F) h += `<div class="panel" style="border-color:var(--straw)"><label class="f">Date <input type="date" id="stkD" value="${today}" max="${today}"></label>
       <label class="f">Livré (kg) <input id="stkKg" inputmode="decimal" placeholder="ex. 5000"></label>
       <label class="f">Il restait avant la livraison (kg, à l’œil)${e.depart?" — facultatif : sert à recaler le stock":""} <input id="stkAv" inputmode="decimal" placeholder="${e.depart?"laisser vide si tu ne sais pas":"ex. 500"}"></label>
