@@ -3540,7 +3540,7 @@ function pdfAssemble(pages,W,H,pied){
   let out='%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const pos=[]; obj.forEach((o,i)=>{ pos.push(out.length); out+=`${i+1} 0 obj\n${o}\nendobj\n` });
   const xr=out.length; out+=`xref\n0 ${obj.length+1}\n0000000000 65535 f \n`+pos.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${obj.length+1} /Root ${cat} 0 R >>\nstartxref\n${xr}\n%%EOF`;
   const u=new Uint8Array(out.length); for(let i=0;i<out.length;i++) u[i]=out.charCodeAt(i)&255; return {blob:new Blob([u],{type:'application/pdf'}),pages:pages.length} }
-async function pdfPartager(fab,titre){ const t=(titre||($('#print-reg h1')||{}).textContent||'OviLink').trim(); const nom=(t.replace(/[^\wÀ-ÿ °–-]+/g,'').replace(/\s+/g,' ').slice(0,60)||'OviLink')+' '+auj()+'.pdf';
+async function pdfPartager(fab,titre,nomFixe){ const t=(titre||($('#print-reg h1')||{}).textContent||'OviLink').trim(); const nom=nomFixe?nomFixe.replace(/[\\/:*?"<>|]+/g,'-')+'.pdf':(t.replace(/[^\wÀ-ÿ °–-]+/g,'').replace(/\s+/g,' ').slice(0,60)||'OviLink')+' '+auj()+'.pdf';   // Jack 18/12 : nom fixe possible (document de circulation : année + n°)
   let r; try{ r=(fab||pdfFaire)() }catch(e){ toast('PDF impossible : '+e.message); return }
   const f=new File([r.blob],nom,{type:'application/pdf'});
   try{ if(navigator.canShare&&navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:nom}); return } }catch(e){ if(e&&e.name==='AbortError') return }
@@ -3673,7 +3673,7 @@ $('#v-vente').addEventListener('click',async e=>{const b=e.target.closest('butto
   if(b.dataset.vdpdf){vDocLire(V); const L=vLignes(V), c=vCompte(L), st=$('#vd-st');
     const err=!L.length?'La vente est vide.':(c.out+c.inc)?'Enlevez d’abord : '+L.filter(o=>o.c==='out'||o.c==='inc').map(o=>o.k).join(' '):!(V.arr||V.ach)?'Choisissez l’acheteur (✏ Modifier).':!docOf(V).he?'Indiquez l’heure d’enlèvement.':'';
     if(err){st.textContent=err; st.className='state err'; return}
-    b.disabled=true; b.textContent='Préparation du PDF…'; await pdfPartager(()=>docPdf(V),'Document de circulation n° '+V.n); docOf(V).imp=auj(); saveVENTES(); b.disabled=false; vR(); vRR(); return}
+    b.disabled=true; b.textContent='Préparation du PDF…'; await pdfPartager(()=>docPdf(V),'Document de circulation n° '+V.n,'Document de circulation '+String(V.d||auj()).slice(0,4)+' n° '+V.n); docOf(V).imp=auj(); saveVENTES(); b.disabled=false; vR(); vRR(); return}
 });
 
 // ---- ACHAT (Jack 02/12/2026, rare) : faire entrer dans le troupeau des animaux achetés, avec leur n° officiel complet.
