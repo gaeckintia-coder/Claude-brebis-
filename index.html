@@ -279,7 +279,6 @@ tr.sel td{background:var(--okbg)}
   </div>
 
   <div id="pbar"><button id="p-back" class="btn2 b-retour" type="button">← Retour</button><button id="p-home" class="btn2" type="button" title="Accueil" aria-label="Retour à l'accueil" style="font-size:19px;padding:4px 8px">🏠</button><b id="p-titre"></b><button id="p-print" type="button" class="lect-b" title="Imprimer / PDF" aria-label="Imprimer ou PDF" style="font-size:18px;padding:3px 9px">🖨</button><button id="p-lect" type="button" class="lect-b"></button></div><div id="p-camp" class="hint"></div>
-  <div id="bk-alert" class="bk-band" hidden></div>
   <div class="tabs" role="tablist">
     <button type="button" role="tab" data-t="fiche" aria-selected="true">Fiche</button>
     <button type="button" role="tab" data-t="liste" aria-selected="false">Liste</button>
@@ -301,6 +300,8 @@ tr.sel td{background:var(--okbg)}
     <button type="button" role="tab" data-t="ags" aria-selected="false" class="t-mouv">Choix des agnelles</button>
     <button type="button" role="tab" data-t="tests" aria-selected="false" class="t-mouv" hidden>Tests</button>
   </div>
+  <!-- Jack 18/12 : bandeau sauvegarde / envoi à Claude sous les onglets (avant : au-dessus) -->
+  <div id="bk-alert" class="bk-band" hidden></div>
 
   <!-- TROUPEAU -->
   <section id="v-troupeau" class="card" hidden>
