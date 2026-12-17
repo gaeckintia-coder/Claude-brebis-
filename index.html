@@ -3640,7 +3640,7 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   y+=bh+8;
   y=wrap(M,y,CW,'(2) Le signataire atteste, pour les informations qui le concernent sur le document, que celles-ci sont exactes et que les animaux pris en détention ou cédés sont identifiés conformément à la réglementation. (3) L’apposition du cachet est autorisée pour les marchés. (4) Si l’exploitation d’arrivée n’est pas connue du détenteur de départ, celui-ci indique alors dans la case "Arrivée" les informations concernant le détenteur à qui il cède ses animaux. (5) L’apposition du cachet est autorisée pour les marchés et les abattoirs.',6,'F1',7)+4;
   rf(M,y,CW,17,0.82); tc(M,CW,y+12.5,'Attestation en vue de l’exportation de petits ruminants vers un autre état membre de l’U.E.',10.5,'F2'); y+=30;
-  // Jack 18/12 : on n'imprime que les parties qui ont des animaux (pas de lignes vides) → le plus souvent tout tient sur une page
+  // Jack 18/12 : partie agneaux seulement s'il y a des agneaux, partie réformes seulement s'il y a des adultes → le plus souvent tout tient sur une page
   const avecAg=(c.lr+c.nl)>0;
   if(avecAg){
   t(M+4,y,'AGNEAUX DE BOUCHERIE',10.5,'F2'); l(M+4,y+2,M+4+pdfLarg('AGNEAUX DE BOUCHERIE',10.5,1),y+2); y+=14;
@@ -3656,7 +3656,7 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
     if(igp){ t(M+4,y+2,'Agneaux de boucherie IGP',8.5,'F4'); cb(M+120,y-5,!!D.igp); t(M+136,y+2,'(Cochez si IGP)',7) }
     t(M+357,y+2,'Né le :',7.5); t(M+390,y+2,ag?frJA(ag.ne):'',8,'F2'); t(M+465,y+2,'Né le :',7.5); t(M+492,y+2,jn?frJA(jn.ne):'',8,'F2'); y+=6;
     grille(ks); y+=2; nb('Nb agneaux :',ks.length) };
-  if(c.lr) sect('lr','Agneaux de lait label rouge',1); if(c.nl) sect('nl','Agneaux de lait non label',0);
+  if(avecAg){ sect('lr','Agneaux de lait label rouge',1); sect('nl','Agneaux de lait non label',0) }   // Jack 18/12 00 h 46 : avec des agneaux, les deux parties restent (même vides)
   if(c.ad){ besoin(40); t(M+4,y+4,'REPRODUCTEURS / RÉFORMES',10,'F4'); y+=10; grille(tri(L.filter(o=>o.c==='ad').map(o=>o.k))); y+=2; nb('Nb reproducteurs :',c.ad) }
   // attestations et signatures
   besoin(170); t(M+4,y,'Je soussigné, détenteur de départ, atteste que :',8.5,'F2'); y+=11;
