@@ -3640,9 +3640,12 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   y+=bh+8;
   y=wrap(M,y,CW,'(2) Le signataire atteste, pour les informations qui le concernent sur le document, que celles-ci sont exactes et que les animaux pris en détention ou cédés sont identifiés conformément à la réglementation. (3) L’apposition du cachet est autorisée pour les marchés. (4) Si l’exploitation d’arrivée n’est pas connue du détenteur de départ, celui-ci indique alors dans la case "Arrivée" les informations concernant le détenteur à qui il cède ses animaux. (5) L’apposition du cachet est autorisée pour les marchés et les abattoirs.',6,'F1',7)+4;
   rf(M,y,CW,17,0.82); tc(M,CW,y+12.5,'Attestation en vue de l’exportation de petits ruminants vers un autre état membre de l’U.E.',10.5,'F2'); y+=30;
+  // Jack 18/12 : on n'imprime que les parties qui ont des animaux (pas de lignes vides) → le plus souvent tout tient sur une page
+  const avecAg=(c.lr+c.nl)>0;
+  if(avecAg){
   t(M+4,y,'AGNEAUX DE BOUCHERIE',10.5,'F2'); l(M+4,y+2,M+4+pdfLarg('AGNEAUX DE BOUCHERIE',10.5,1),y+2); y+=14;
   const s1='Indicatif(s) de marquage des animaux et nombre d’animaux par indicatif :'; t(M+60,y,s1,8); l(M+60,y+1.5,M+60+pdfLarg(pdfTxt(s1),8),y+1.5); y+=13;
-  const IND={}; L.filter(o=>o.c==='lr'||o.c==='nl').forEach(o=>{const i=(o.nat||vNat(o.k)).split(' ')[1]; IND[i]=(IND[i]||0)+1}); t(M+120,y,(Object.entries(IND).map(([i,n])=>i+' ('+n+') -').join(' ')||VPAR.ind+' (0) -'),9,'F2'); y+=14;
+  const IND={}; L.filter(o=>o.c==='lr'||o.c==='nl').forEach(o=>{const i=(o.nat||vNat(o.k)).split(' ')[1]; IND[i]=(IND[i]||0)+1}); t(M+120,y,(Object.entries(IND).map(([i,n])=>i+' ('+n+') -').join(' ')||VPAR.ind+' (0) -'),9,'F2'); y+=14; }
   // grilles de numéros : 8 par ligne
   const grille=(ks)=>{ const nc=8, cw=CW/nc, rh=12, rows=Math.max(1,Math.ceil(ks.length/nc));
     for(let i=0;i<rows;i++){ besoin(rh); for(let j=0;j<nc;j++){ r(M+j*cw,y,cw,rh); const k=ks[i*nc+j]; if(k) t(M+j*cw+2,y+8.5,(L.find(o=>o.k===k)||{}).nat||vNat(k),6.6) } y+=rh } };
@@ -3653,8 +3656,8 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
     if(igp){ t(M+4,y+2,'Agneaux de boucherie IGP',8.5,'F4'); cb(M+120,y-5,!!D.igp); t(M+136,y+2,'(Cochez si IGP)',7) }
     t(M+357,y+2,'Né le :',7.5); t(M+390,y+2,ag?frJA(ag.ne):'',8,'F2'); t(M+465,y+2,'Né le :',7.5); t(M+492,y+2,jn?frJA(jn.ne):'',8,'F2'); y+=6;
     grille(ks); y+=2; nb('Nb agneaux :',ks.length) };
-  sect('lr','Agneaux de lait label rouge',1); sect('nl','Agneaux de lait non label',0);
-  besoin(40); t(M+4,y+4,'REPRODUCTEURS / RÉFORMES',10,'F4'); y+=10; grille(tri(L.filter(o=>o.c==='ad').map(o=>o.k))); y+=2; nb('Nb reproducteurs :',c.ad);
+  if(c.lr) sect('lr','Agneaux de lait label rouge',1); if(c.nl) sect('nl','Agneaux de lait non label',0);
+  if(c.ad){ besoin(40); t(M+4,y+4,'REPRODUCTEURS / RÉFORMES',10,'F4'); y+=10; grille(tri(L.filter(o=>o.c==='ad').map(o=>o.k))); y+=2; nb('Nb reproducteurs :',c.ad) }
   // attestations et signatures
   besoin(170); t(M+4,y,'Je soussigné, détenteur de départ, atteste que :',8.5,'F2'); y+=11;
   ['- aucun cas clinique de fièvre catarrhale ovine n’a été constaté dans mon exploitation dans les 30 derniers jours,','- les ovins dont les numéros sont mentionnés ci-dessus sont nés sur mon exploitation ou y sont restés plus de 30 jours,','- si des ovins ont été introduits dans mon cheptel dans les 21 jours précédant cette sortie, ils ont été TOTALEMENT isolés du reste du cheptel.'].forEach(s=>{y=wrap(M+10,y,CW-10,s,7.5,'F1',9)});
