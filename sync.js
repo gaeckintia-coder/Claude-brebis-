@@ -197,12 +197,19 @@ function etat0(){ if(!document.body) return; Promise.all([iall('pend'),iall('con
     '<label style="display:flex;gap:10px;align-items:center;font-size:18px"><input type="checkbox" data-sy="on"'+(ON?' checked':'')+' style="width:26px;height:26px"> Données en ligne '+(ON?'allumées':'éteintes')+'</label>'+
     (ON?'<p class="state">'+(U?'Connecté : '+U.email:'Pas connecté')+' · dernière synchro : '+fh(last)+' · en attente d’envoi : '+ns+' · reçues à appliquer : '+np+(MSG?' · '+MSG:'')+'</p>'+
       '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap">'+(U?'<button type="button" class="btn2" data-sy="go">Synchroniser maintenant</button>'+(np?'<button type="button" class="btn2" data-sy="act">Actualiser</button>':'')+'<button type="button" class="btn2" data-sy="out">Se déconnecter</button>':'<button type="button" class="btn2" data-sy="cnx">Se connecter avec Google</button>')+'</div>':'')+
-    (nc?'<p class="state">Conflits notés : '+nc+' (même valeur changée sur les deux téléphones ; celle de ce téléphone a été gardée). <button type="button" class="btn2" data-sy="conf">Télécharger le journal</button></p>':'') }
+    (nc?'<p class="state">Conflits notés : '+nc+' (même valeur changée sur les deux téléphones ; celle de ce téléphone a été gardée). </p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2" data-sy="conf">📤 Envoyer le journal à Claude</button><button type="button" class="btn2 b-retour" data-sy="confdel">'+(CONFDEL?'Confirmer : vider le journal':'Vider le journal')+'</button></div>':'') }
   }) }
+// Jack 18/12 : le journal des conflits part dans le partage (pour l'envoyer à Claude) ; on peut le vider ensuite (2e appui)
+var CONFDEL=0;
+function envoieConf(){ iall('conf').then(function(c){ var nom='ovilink_conflits_'+new Date().toISOString().slice(0,10)+'.json', txt=JSON.stringify(c,null,1);
+  try{ var f=new File([txt],nom,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],title:'OviLink – conflits'}).catch(function(){}); return } }catch(e){}
+  telecharge(nom,c) }) }
+function videConf(){ if(!CONFDEL){ CONFDEL=1; etat(); setTimeout(function(){ if(CONFDEL){ CONFDEL=0; etat() } },4000); return }
+  CONFDEL=0; iall('conf').then(function(c){ return Promise.all(Object.keys(c).map(function(k){ return iput('conf',k,undefined) })) }).then(etat) }
 function telecharge(nom,obj){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'})); a.download=nom; document.body.appendChild(a); a.click(); a.remove() }
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sy]'); if(!b||b.dataset.sy==='on') return; var a=b.dataset.sy;
   if(a==='cnx') connecte(); else if(a==='act') actualise(); else if(a==='out') deconnecte(); else if(a==='go'){ planifie.t&&clearTimeout(planifie.t); envoie() }
-  else if(a==='conf') iall('conf').then(function(c){ telecharge('ovilink_conflits_'+new Date().toISOString().slice(0,10)+'.json',c) }) });
+  else if(a==='conf') envoieConf(); else if(a==='confdel') videConf() });
 document.addEventListener('change',function(e){ if(!e.target.matches||!e.target.matches('[data-sy="on"]')) return;
   if(e.target.checked) allume(); else if(choix('Éteindre les données en ligne sur ce téléphone ?\nLes données restent dans le téléphone ; plus rien n’est envoyé ni reçu.')) eteint(); else { e.target.checked=true } });
 var css=document.createElement('style'); css.textContent='.sy-band{border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:15px;line-height:1.3;border:2px solid;display:flex;gap:8px;align-items:center;justify-content:space-between}'+
