@@ -18,7 +18,8 @@ var FV='13.4.0', CDN='https://www.gstatic.com/firebasejs/'+FV+'/';
 var COMPTE='gaeckintia@gmail.com', COL='ovilink', MORCEAU=300000;
 // Tiroirs propres à chaque téléphone (compteurs de sauvegarde, onglet et affichage en cours) : jamais partagés.
 // Jack 17/12 23 h 58 : KEENAN, restent sur chaque téléphone : minuteurs (mélange, robinet), case « cumul », « Depuis la dernière fois », envois en attente.
-var LOCAL=/^(cb_(bk|bkn|bkt|where|tab|tv|smode|esess_vue|agsort|agstop|agscol)|kn_(timerEnd|timerPause|eauEnd|eauPause|cumul|snap|journalPending))$/;
+// Jack 18/12 01 h 15 : cb_keenan (résumé des effectifs pour KEENAN, avec son heure) est recalculé par chaque téléphone à l'ouverture d'OviLink → pas partagé (il faisait des conflits sur l'heure).
+var LOCAL=/^(cb_(bk|bkn|bkt|where|tab|tv|smode|esess_vue|agsort|agstop|agscol|keenan)|kn_(timerEnd|timerPause|eauEnd|eauPause|cumul|snap|journalPending))$/;
 function partage(k){ return typeof k==='string' && (k.indexOf('cb_')===0||k.indexOf('kn_')===0) && !LOCAL.test(k) }
 
 var LSt=window.localStorage, P=Storage.prototype, oSet=P.setItem, oRem=P.removeItem;
