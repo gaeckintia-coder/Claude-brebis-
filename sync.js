@@ -197,7 +197,7 @@ function etat0(){ if(!document.body) return; Promise.all([iall('pend'),iall('con
     '<label style="display:flex;gap:10px;align-items:center;font-size:18px"><input type="checkbox" data-sy="on"'+(ON?' checked':'')+' style="width:26px;height:26px"> Données en ligne '+(ON?'allumées':'éteintes')+'</label>'+
     (ON?'<p class="state">'+(U?'Connecté : '+U.email:'Pas connecté')+' · dernière synchro : '+fh(last)+' · en attente d’envoi : '+ns+' · reçues à appliquer : '+np+(MSG?' · '+MSG:'')+'</p>'+
       '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap">'+(U?'<button type="button" class="btn2" data-sy="go">Synchroniser maintenant</button>'+(np?'<button type="button" class="btn2" data-sy="act">Actualiser</button>':'')+'<button type="button" class="btn2" data-sy="out">Se déconnecter</button>':'<button type="button" class="btn2" data-sy="cnx">Se connecter avec Google</button>')+'</div>':'')+
-    (nc?'<p class="state">Conflits notés : '+nc+' (même valeur changée sur les deux téléphones ; celle de ce téléphone a été gardée). </p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2" data-sy="conf">📤 Envoyer le journal à Claude</button><button type="button" class="btn2 b-retour" data-sy="confdel">'+(CONFDEL?'Confirmer : vider le journal':'Vider le journal')+'</button></div>':'') }
+    (nc?'<p class="state">Conflits notés : '+nc+' (même valeur changée sur les deux téléphones ; celle de ce téléphone a été gardée). </p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn2" data-sy="conf">📋 Copier le journal pour Claude</button><button type="button" class="btn2 b-retour" data-sy="confdel">'+(CONFDEL?'Confirmer : vider le journal':'Vider le journal')+'</button></div>':'') }
   }) }
 // Jack 18/12 : le journal des conflits part dans le partage (pour l'envoyer à Claude) ; on peut le vider ensuite (2e appui)
 var CONFDEL=0;
@@ -205,7 +205,11 @@ function envoieConf(btn){ iall('conf').then(function(c){   // Jack 18/12 01 h 05
   var court=function(v){ var t=typeof v==='string'?v:JSON.stringify(v); return t&&t.length>120?t.slice(0,120)+'…':t };
   var L=Object.keys(c).sort().map(function(k){ var x=c[k]; return (x.quand||'').slice(0,16).replace('T',' ')+' · '+x.tiroir+'\n'+(x.details||[]).map(function(d){ return '  '+d.chemin+' : gardé '+court(d.garde)+' · écarté '+court(d.ecarte) }).join('\n') });
   var txt='OviLink – journal des conflits ('+L.length+')\n\n'+L.join('\n\n');
-  if(typeof envoyer==='function'&&btn) envoyer(txt,btn); else { try{ navigator.clipboard.writeText(txt) }catch(e){} } }) }
+  // Jack 18/12 01 h 13 : le partage ne passait pas → le texte s'affiche aussi dans une case, déjà copié : il n'y a plus qu'à le coller dans Claude
+  var z=document.getElementById('sy-conftxt'); if(!z&&btn){ z=document.createElement('textarea'); z.id='sy-conftxt'; z.readOnly=true; z.style.cssText='width:100%;height:12em;font-size:13px;margin-top:8px;box-sizing:border-box'; var pn=document.getElementById('sy-pan'); if(pn&&pn.parentNode) pn.parentNode.insertBefore(z,pn.nextSibling); else btn.parentNode.appendChild(z) }   // hors du panneau : il n'est pas effacé quand l'état se met à jour
+  if(z){ z.value=txt; z.focus(); z.select() }
+  var ok=function(){ if(btn) btn.textContent='✔ Copié : colle-le dans Claude' };
+  try{ navigator.clipboard.writeText(txt).then(ok,function(){ try{ document.execCommand('copy'); ok() }catch(e){} }) }catch(e){ try{ document.execCommand('copy'); ok() }catch(e2){} } }) }
 function videConf(){ if(!CONFDEL){ CONFDEL=1; etat(); setTimeout(function(){ if(CONFDEL){ CONFDEL=0; etat() } },4000); return }
   CONFDEL=0; iall('conf').then(function(c){ return Promise.all(Object.keys(c).map(function(k){ return iput('conf',k,undefined) })) }).then(etat) }
 function telecharge(nom,obj){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'})); a.download=nom; document.body.appendChild(a); a.click(); a.remove() }
