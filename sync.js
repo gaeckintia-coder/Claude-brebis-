@@ -201,15 +201,17 @@ function etat0(){ if(!document.body) return; Promise.all([iall('pend'),iall('con
   }) }
 // Jack 18/12 : le journal des conflits part dans le partage (pour l'envoyer à Claude) ; on peut le vider ensuite (2e appui)
 var CONFDEL=0;
-function envoieConf(){ iall('conf').then(function(c){ var nom='ovilink_conflits_'+new Date().toISOString().slice(0,10)+'.json', txt=JSON.stringify(c,null,1);
-  try{ var f=new File([txt],nom,{type:'application/json'}); if(navigator.canShare&&navigator.canShare({files:[f]})){ navigator.share({files:[f],title:'OviLink – conflits'}).catch(function(){}); return } }catch(e){}
-  telecharge(nom,c) }) }
+function envoieConf(btn){ iall('conf').then(function(c){   // Jack 18/12 01 h 05 : en texte, comme les autres « Envoyer à Claude » (le fichier ne passait pas)
+  var court=function(v){ var t=typeof v==='string'?v:JSON.stringify(v); return t&&t.length>120?t.slice(0,120)+'…':t };
+  var L=Object.keys(c).sort().map(function(k){ var x=c[k]; return (x.quand||'').slice(0,16).replace('T',' ')+' · '+x.tiroir+'\n'+(x.details||[]).map(function(d){ return '  '+d.chemin+' : gardé '+court(d.garde)+' · écarté '+court(d.ecarte) }).join('\n') });
+  var txt='OviLink – journal des conflits ('+L.length+')\n\n'+L.join('\n\n');
+  if(typeof envoyer==='function'&&btn) envoyer(txt,btn); else { try{ navigator.clipboard.writeText(txt) }catch(e){} } }) }
 function videConf(){ if(!CONFDEL){ CONFDEL=1; etat(); setTimeout(function(){ if(CONFDEL){ CONFDEL=0; etat() } },4000); return }
   CONFDEL=0; iall('conf').then(function(c){ return Promise.all(Object.keys(c).map(function(k){ return iput('conf',k,undefined) })) }).then(etat) }
 function telecharge(nom,obj){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'})); a.download=nom; document.body.appendChild(a); a.click(); a.remove() }
 document.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-sy]'); if(!b||b.dataset.sy==='on') return; var a=b.dataset.sy;
   if(a==='cnx') connecte(); else if(a==='act') actualise(); else if(a==='out') deconnecte(); else if(a==='go'){ planifie.t&&clearTimeout(planifie.t); envoie() }
-  else if(a==='conf') envoieConf(); else if(a==='confdel') videConf() });
+  else if(a==='conf') envoieConf(b); else if(a==='confdel') videConf() });
 document.addEventListener('change',function(e){ if(!e.target.matches||!e.target.matches('[data-sy="on"]')) return;
   if(e.target.checked) allume(); else if(choix('Éteindre les données en ligne sur ce téléphone ?\nLes données restent dans le téléphone ; plus rien n’est envoyé ni reçu.')) eteint(); else { e.target.checked=true } });
 var css=document.createElement('style'); css.textContent='.sy-band{border-radius:14px;padding:8px 12px;margin:0 0 10px;font-size:15px;line-height:1.3;border:2px solid;display:flex;gap:8px;align-items:center;justify-content:space-between}'+
