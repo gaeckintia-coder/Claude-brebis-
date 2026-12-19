@@ -2188,6 +2188,7 @@ function vViande(k){let v=''; if(typeof SO==='undefined') return v; SO.T.filter(
 // Jack 03/12 : agneau dont la mère (celle qui l'allaite) est en attente lait → en orange, pour info seulement
 // (il peut rester une semaine de plus sous sa mère pour la vider avant la traite). Ne change pas le label.
 function mereLait(k,d){ const x=A()[k]; if(!x||!jeuneCat(x)||typeof SO==='undefined') return null; const m=(typeof nourrice==='function'&&nourrice(k))||x.mere; if(!m) return null;
+  { const xm=A()[m]; if(!xm||!pres(xm)) return null }   // Jack 19/12 22 h 13 : mère morte ou vendue → plus d'alerte « en attente lait » (elle ne sera pas traite)
   let lait='', pr=[]; SO.T.filter(t=>t.a===m&&t.doses.length).forEach(t=>{const e=etatT(t); if(e.lait&&e.lait>lait){lait=e.lait} if(e.lait>(d||auj())) t.doses.forEach(z=>z.prod.forEach(([p])=>{const n=pNom(p); if(!pr.includes(n)) pr.push(n)}))});
   if(typeof attCollectif==='function'){const c=attCollectif(m).lait; if(c&&c>lait) lait=c}
   return lait&&lait>(d||auj())?{m,lait,pr}:null }
