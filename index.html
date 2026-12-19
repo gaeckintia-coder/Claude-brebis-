@@ -2436,10 +2436,10 @@ function trEtat(p){const x=A()[p]; if(!x) return {c:'inc'}; const sp=sousPis(p);
   if(sp.length) return {c:'garde',n:sp.length,sp}; if(!aAgnele(p)) return {c:'autre',t:'Pas d’agnelage connu'}; return {c:'traire'}}
 function trCarte(p){const e=trEtat(p), nm=nomOf(p)?`<span style="font-size:18px">${esc(nomOf(p))}</span>`:'';
   if(e.c==='inc') return `<div class="tri-big" style="background:#777"><b>${p}</b><span>Inconnue dans la base</span></div>`;
-  if(e.c==='traire'){const al=attLait(p); return `<div class="tri-big" style="background:${coulLot(TR_LOT)||'#e0a800'};${al?'border:9px solid var(--bad);':''}"><b>${p}</b>${nm}<span>À LA TRAITE</span>${al?`<span style="background:var(--bad);border-radius:8px;padding:4px;font-size:20px">Attente lait · traite à partir du ${frJA(al)}</span>`:''}</div>`}
-  // Jack 19/12 : la carte prenait la couleur du lot de la brebis (Lot Mères 2 = bleu), confondue avec le bleu « À LA TRAITE » → toujours gris foncé, avec les n° des agneaux
-  if(e.c==='garde'){const l=lotOf(p)||'Sans lot'; return `<div class="tri-big" style="background:#4a4a4a"><b>${p}</b>${nm}<span>PAS À LA TRAITE · garde ${e.n} agneau${e.n>1?'x':''}</span><span style="font-size:20px">agneau${e.n>1?'x':''} sous elle : ${e.sp.map(esc).join(' ')}</span><span style="font-size:16px">${esc(l)}</span></div>`}
-  return `<div class="tri-big" style="background:#777"><b>${p}</b>${nm}<span style="font-size:20px">${esc(e.t)}</span></div>`}
+  if(e.c==='traire'){const al=attLait(p); return `<div class="tri-big" style="background:${coulLot(TR_LOT)||'#1f5fa8'};${al?'border:9px solid var(--bad);':''}"><b>${p}</b>${nm}<span>À LA TRAITE</span>${al?`<span style="background:var(--bad);border-radius:8px;padding:4px;font-size:20px">Attente lait · traite à partir du ${frJA(al)}</span>`:''}</div>`}
+  // Jack 19/12 : la carte prenait la couleur du lot (Mères 2 = bleu), confondue avec « À LA TRAITE » → jaune (médaille habituelle), avec les n° des agneaux
+  if(e.c==='garde'){const l=lotOf(p)||'Sans lot'; return `<div class="tri-big" style="background:var(--tag);color:var(--tagfg)"><b>${p}</b>${nm}<span>PAS À LA TRAITE · garde ${e.n} agneau${e.n>1?'x':''}</span><span style="font-size:20px">agneau${e.n>1?'x':''} sous elle : ${e.sp.map(esc).join(' ')}</span><span style="font-size:16px">${esc(l)}</span></div>`}
+  return `<div class="tri-big" style="background:var(--tag);color:var(--tagfg)"><b>${p}</b>${nm}<span style="font-size:20px">PAS À LA TRAITE · ${esc(e.t)}</span></div>`}   // Jack 19/12 13 h 12 : pas à la traite = jaune (médaille habituelle) ; bleu = à la traite
 function trBip(p){TR_LAST=p; const e=trEtat(p);
   if(e.c==='traire'){bip();sonTrouve(); if(!(p in TB)){TB[p]=true; saveTB()}} else if(e.c==='inc'){alerte();sonHors()} else {bip();sonDeja()}
   if(!TRBI.includes(p)){TRBI.unshift(p); LS.set('cb_trbi',TRBI)}
@@ -2447,7 +2447,7 @@ function trBip(p){TR_LAST=p; const e=trEtat(p);
 function trbMaj(){const G={traire:[],garde:[],autre:[]}; TRBI.forEach(p=>{const c=trEtat(p).c; (G[c==='inc'?'autre':c]).push(p)});
   $('#trb-n').textContent=TRBI.length+' bipée'+(TRBI.length>1?'s':'');
   const bloc=(t,c,L)=>L.length?`<div class="tri-g" style="border-color:${c}"><b>${t}</b> · ${L.length}<div class="nums">${tri(L).map(p=>`<span data-fiche="${p}">${p}</span>`).join('')}</div></div>`:'';
-  const cT=coulLot(TR_LOT)||'#e0a800', nc=G.traire.filter(p=>TB[p]).length;
+  const cT=coulLot(TR_LOT)||'#1f5fa8', nc=G.traire.filter(p=>TB[p]).length;
   const blocT=G.traire.length?`<div class="tri-g" style="border-color:${cT}"><b>À la traite</b> · ${nc} cochée${nc>1?'s':''} sur ${G.traire.length}<div class="hint">Décochez celles à ne pas mettre tout de suite.</div>${tri(G.traire).map(p=>`<label class="lg-row"><input type="checkbox" data-trck="${p}"${TB[p]?' checked':''}><b>${p}</b>${attLait(p)?' <span class="c-bad">⚠ attente lait → '+frJA(attLait(p))+'</span>':''}</label>`).join('')}</div>`:'';
   $('#trb-ok').textContent=nc?'Enregistrer = passer les '+nc+' cochée(s) dans le lot « '+TR_LOT+' »':'Aucune cochée pour l’instant';
   $('#trb-list').innerHTML=blocT+bloc('Gardent leur agneau','#2f6b4f',G.garde)+bloc('Autres','#777',G.autre)}
