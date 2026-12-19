@@ -3623,7 +3623,8 @@ function docPdf(V){ const D=docOf(V), L=vLignes(V), Pa=VPART[V.arr||V.ach]||{}, 
   r(M,y,CW/2,46); r(M+CW/2,y,CW/2,46);
   t(M+4,y+12,'Date et heure d’enlèvement :',8); t(M+125,y+12,'le '+frJA(D.de||V.d)+(D.he?' à '+D.he:''),9,'F2'); t(M+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
   // Jack 18/12 : quand il transporte, il livre toujours dans la journée → date d'arrivée = date d'enlèvement, l'heure reste à écrire
-  t(M+CW/2+4,y+12,'Date et heure d’arrivée : '+(moiTransp?'':'.................................................'),8); if(moiTransp) t(M+CW/2+105,y+12,'le '+frJA(D.de||V.d)+' à ............',9,'F2'); t(M+CW/2+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
+  // Jack 19/12 : heure d'arrivée saisie (l'acheteur dit quand livrer) → imprimée ; date = jour d'enlèvement
+  t(M+CW/2+4,y+12,'Date et heure d’arrivée : '+(moiTransp||D.ha?'':'.................................................'),8); if(moiTransp||D.ha) t(M+CW/2+105,y+12,'le '+frJA(D.de||V.d)+' à '+(D.ha||'............'),9,'F2'); t(M+CW/2+4,y+23,'Signature du transporteur (2) :',6.5,'F3');
   if(moiTransp){ sg(M+105,y+17,110,27); sg(M+CW/2+105,y+17,110,27) } y+=54;
   // départ / arrivée
   const hw=CW/2, xa=M+hw; rf(M,y,hw,16,0.82); rf(xa,y,hw,16,0.82); tc(M,hw,y+12,'DEPART',10,'F2'); tc(xa,hw,y+12,'ARRIVEE (4)',10,'F2'); y+=16;
@@ -3688,6 +3689,7 @@ function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ac
    ${D.tr!=='dest'?`<div class="hint" style="margin-top:4px">Véhicule :</div><div class="row" style="flex-wrap:wrap">${(VPAR.vehs||[]).map((v,i)=>`<button type="button" class="btn${v.imm&&D.veh===v.imm?'':'2'}" data-vdveh="${i}" style="flex:1 1 30%"${v.imm?'':' disabled'}>${esc(v.nom)}<br><small>${esc(v.imm||'n° à mettre dans ⚙ Paramètres')}</small></button>`).join('')}</div>`:''}
    <label class="hint" style="display:block;margin-top:4px">N° de véhicule <input id="vd-veh" value="${esc(D.tr==='dest'&&!D.veh?P.veh||'':D.veh)}" style="width:9em;font:inherit;padding:6px"></label>
    <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Date d’enlèvement <input type="date" id="vd-de" value="${D.de}" style="width:100%"></label><label class="hint">Heure <input type="time" id="vd-he" value="${D.he}"></label></div>
+   <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Heure d’arrivée (livraison demandée), facultatif</label><label class="hint"><input type="time" id="vd-ha" value="${D.ha||''}"></label></div>
    <div class="row" style="margin-top:4px"><label class="hint" style="flex:1">Nettoyage – désinfection du véhicule le <input type="date" id="vd-nd" value="${D.nd}" style="width:100%"></label><label class="hint">à <input type="time" id="vd-nh" value="${D.nh}"></label></div>
    <label style="display:block;margin-top:6px"><input type="checkbox" id="vd-igp"${D.igp?' checked':''}> Agneaux de boucherie IGP (case cochée sur le document)</label>
    <label style="display:block;margin-top:6px"><input type="checkbox" id="vd-sig"${D.sig!==0&&SIGN?' checked':''}${SIGN?'':' disabled'}> Mettre ma signature${SIGN?'':' (pas encore enregistrée : ⚙ Paramètres de l’élevage)'}</label>
@@ -3699,7 +3701,7 @@ function vDocForm(V){ const D=docOf(V), P=VPART[V.ach]||{}, Pa=VPART[V.arr||V.ac
    <button type="button" class="btn b-valid" data-vdpdf="1" style="width:100%;margin-top:10px;padding:14px;font-size:18px">📄 Document de circulation (PDF)</button>
    ${D.imp?`<div class="hint">Déjà fait le ${frJA(D.imp)}.</div>`:''}`}
 function vDocLire(V){ const D=docOf(V), g=id=>{const e=$('#'+id); return e?e.value.trim():null};
-  [['trNom','vd-trNom'],['veh','vd-veh'],['de','vd-de'],['he','vd-he'],['nd','vd-nd'],['nh','vd-nh'],['fait','vd-fait']].forEach(([k,id])=>{const v=g(id); if(v!=null) D[k]=v});
+  [['trNom','vd-trNom'],['veh','vd-veh'],['de','vd-de'],['he','vd-he'],['nd','vd-nd'],['nh','vd-nh'],['ha','vd-ha'],['fait','vd-fait']].forEach(([k,id])=>{const v=g(id); if(v!=null) D[k]=v});
   const i=$('#vd-igp'); if(i) D.igp=i.checked?1:0; const sgc=$('#vd-sig'); if(sgc&&!sgc.disabled) D.sig=sgc.checked?1:0; const rr=document.querySelector('[name="vd-r"]:checked'); if(rr) D.risque=+rr.value; saveVENTES()}
 $('#v-vente').addEventListener('change',e=>{const V=vGet(VDOC); if(V&&e.target.closest('[id^="vd-"],[name="vd-r"]')) vDocLire(V)});
 $('#v-vente').addEventListener('input',e=>{const V=vGet(VDOC); if(V&&/^vd-/.test(e.target.id||'')) vDocLire(V)});
