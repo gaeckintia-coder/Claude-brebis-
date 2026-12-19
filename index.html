@@ -1983,7 +1983,7 @@ function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} 
 // tri : à quel lot appartient chaque brebis bipée (brebis mélangées)
 const TRI_COUL=['#2f6b4f','#b4471f','#7b5e2a','#8a3fa0','#a07a00','#00838f','#6d4c41','#c2185b','#455a64','#558b2f'];   // Jack 19/12 : plus de bleu automatique (#1f5fa8 = couleur du lot de traite)
 let TRI=null;
-function triCoul(l){ if(coulLot(l)) return coulLot(l); const L=lotsNoms(); const i=L.indexOf(l); return i<0?'#777':TRI_COUL[i%TRI_COUL.length]}
+function triCoul(l){ return coulLot(l)||'#777' }   // Jack 19/12 13 h 08 : pas de couleur automatique ; seules celles que Jack choisit (+ traite bleu, réformes rouge) — sinon gris
 function triOuvrir(){TRI=TRI||{items:[]}; document.body.classList.add('tfull'); $('#v-tri').hidden=false; triMaj(); window.scrollTo(0,0)}
 function triFermer(){document.body.classList.remove('tfull'); $('#v-tri').hidden=true; TRI.ouvert=false; render()}
 function triAdd(p){const x=A()[p]; const l=x?(lotOf(p)||'Sans lot'):'';
