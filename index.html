@@ -2437,7 +2437,8 @@ function trEtat(p){const x=A()[p]; if(!x) return {c:'inc'}; const sp=sousPis(p);
 function trCarte(p){const e=trEtat(p), nm=nomOf(p)?`<span style="font-size:18px">${esc(nomOf(p))}</span>`:'';
   if(e.c==='inc') return `<div class="tri-big" style="background:#777"><b>${p}</b><span>Inconnue dans la base</span></div>`;
   if(e.c==='traire'){const al=attLait(p); return `<div class="tri-big" style="background:${coulLot(TR_LOT)||'#e0a800'};${al?'border:9px solid var(--bad);':''}"><b>${p}</b>${nm}<span>À LA TRAITE</span>${al?`<span style="background:var(--bad);border-radius:8px;padding:4px;font-size:20px">Attente lait · traite à partir du ${frJA(al)}</span>`:''}</div>`}
-  if(e.c==='garde'){const l=lotOf(p)||'Sans lot'; return `<div class="tri-big" style="background:${triCoul(l)}"><b>${p}</b>${nm}<span>Garde ${e.n} agneau${e.n>1?'x':''}</span><span style="font-size:18px">${esc(l)}</span></div>`}
+  // Jack 19/12 : la carte prenait la couleur du lot de la brebis (Lot Mères 2 = bleu), confondue avec le bleu « À LA TRAITE » → toujours gris foncé, avec les n° des agneaux
+  if(e.c==='garde'){const l=lotOf(p)||'Sans lot'; return `<div class="tri-big" style="background:#4a4a4a"><b>${p}</b>${nm}<span>PAS À LA TRAITE · garde ${e.n} agneau${e.n>1?'x':''}</span><span style="font-size:20px">agneau${e.n>1?'x':''} sous elle : ${e.sp.map(esc).join(' ')}</span><span style="font-size:16px">${esc(l)}</span></div>`}
   return `<div class="tri-big" style="background:#777"><b>${p}</b>${nm}<span style="font-size:20px">${esc(e.t)}</span></div>`}
 function trBip(p){TR_LAST=p; const e=trEtat(p);
   if(e.c==='traire'){bip();sonTrouve(); if(!(p in TB)){TB[p]=true; saveTB()}} else if(e.c==='inc'){alerte();sonHors()} else {bip();sonDeja()}
