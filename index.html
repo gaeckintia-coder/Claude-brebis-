@@ -2213,7 +2213,8 @@ function vLigne(k,V){const x=A()[k], o={k,al:[]};
   {const L=allaite(k); if(L.length) o.al.push(['c-warn','🟠 '+allaiteTxt(k,L,V)])}
   const autre=VENTES.find(w=>w!==V&&w.st==='prep'&&w.an.includes(k)); if(autre) o.al.push(['c-warn','aussi dans la vente n° '+autre.n]);
   return o}
-const vLignes=V=>V.st==='faite'&&V.lignes?V.lignes:tri(V.an).map(k=>vLigne(k,V));
+// Jack 19/12 22 h 21 : une vente enregistrée garde la liste du jour de l'enregistrement ; l'alerte « mère en attente lait » y est revérifiée (mère morte ou vendue depuis → enlevée)
+const vLignes=V=>V.st==='faite'&&V.lignes?V.lignes.map(o=>(o.al||[]).some(a=>/mère .* en attente lait/.test(a[1]))&&!mereLait(o.k,V.d)?{...o,al:o.al.filter(a=>!/mère .* en attente lait/.test(a[1]))}:o):tri(V.an).map(k=>vLigne(k,V));
 const VCL={lr:'Agneaux de lait label rouge',nl:'Agneaux de lait non label',ad:'Reproducteurs / Réformes',out:'⚠ À enlever : plus à la ferme',inc:'⚠ Numéros inconnus'};
 function vCompte(L){const c={lr:0,nl:0,ad:0,out:0,inc:0}; L.forEach(o=>c[o.c]++); return c}
 
