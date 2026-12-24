@@ -1,0 +1,2452 @@
+<!doctype html><html><head><script src="sync.js" charset="utf-8"></script><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+
+<title>KEENAN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout : une colonne pour le téléphone devant la mélangeuse ; chaque réglage s'ouvre dans sa propre fenêtre plein écran */
+:root{
+  --bg:#eef1ea; --surface:#fbfcf8; --ink:#1f2a22; --muted:#5d6b5f; --line:#d3dacd;
+  --straw:#d9a521; --straw-soft:#f6e9c4;
+  --green:#2f6b3f; --red:#b3261e; --rust:#9a4a22; --sober:#5f7464;
+  --done:#e3ecdf; --warn-bg:#fbeed6; --warn:#8a5a00; --crit-bg:#fbe4e1; --bar:#24342a; --bar-ink:#f3f6ef;
+  --display:"Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", system-ui, -apple-system, Segoe UI, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141a16; --surface:#1c241f; --ink:#e7ece4; --muted:#9fac9f; --line:#2e3a32;
+  --straw:#e8b83a; --straw-soft:#3a3218;
+  --green:#5fa972; --red:#e0635a; --rust:#d27c4f; --sober:#8ea493;
+  --done:#1f2d24; --warn-bg:#352a12; --warn:#f0c46a; --crit-bg:#3d1f1c; --bar:#2c3b31; --bar-ink:#eef3ea; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141a16; --surface:#1c241f; --ink:#e7ece4; --muted:#9fac9f; --line:#2e3a32;
+  --straw:#e8b83a; --straw-soft:#3a3218;
+  --green:#5fa972; --red:#e0635a; --rust:#d27c4f; --sober:#8ea493;
+  --done:#1f2d24; --warn-bg:#352a12; --warn:#f0c46a; --crit-bg:#3d1f1c; --bar:#2c3b31; --bar-ink:#eef3ea; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;font-variant-numeric:tabular-nums}
+.wrap{max-width:560px;margin:0 auto;padding-inline:16px;padding-block:18px 40px;display:flex;flex-direction:column;gap:16px}
+h1,h2{font-family:var(--display);margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:800;letter-spacing:-.01em}
+h2{font-size:1.1rem;font-weight:600}
+.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;color:#fff;min-height:46px}
+.btn-sober{background:var(--sober)}
+.btn-rust{background:var(--rust)}
+.btn-red{background:var(--red)}
+.btn-green{background:var(--green)}
+.btn-line{background:transparent;color:var(--muted);border:2px solid var(--line)}
+
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.total{font-family:var(--display);font-size:3rem;font-weight:800;line-height:1}
+.total small{font-size:1.2rem;font-weight:600;color:var(--muted)}
+.lotline{background:none;border:0;padding:0;color:var(--muted);text-align:left;text-decoration:underline;text-underline-offset:3px}
+.progress{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--straw);width:0;transition:width .3s}
+@media (prefers-reduced-motion:reduce){.progress span{transition:none}}
+.progress-row{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.row b{font-family:var(--display);font-size:1.25rem}
+.sep{border-top:1px solid var(--line)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper b{font-family:var(--display);font-size:1.6rem;min-width:3.4ch;text-align:center}
+.step{width:48px;height:48px;border-radius:12px;border:2px solid var(--sober);background:var(--surface);color:var(--ink);font-size:1.5rem;font-weight:800;line-height:1}
+.pct-off b{color:var(--warn)}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
+.srow > div:first-child{display:contents}
+.srow h2{grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .stepper{grid-column:2;grid-row:1;gap:6px}
+.srow .note{grid-column:1 / -1;grid-row:2}
+.srow .stepper b{font-size:1.35rem;min-width:4.2ch;white-space:nowrap}
+.srow .step{width:44px;height:44px}
+
+.list{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.itemMain{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit}
+.adj{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.adjb{min-width:72px;height:40px;border-radius:10px;border:2px solid var(--sober);background:var(--bg);color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.ecart{text-align:center;font-size:.85rem;font-weight:700;color:var(--warn)}
+.ecart.muted{color:var(--muted);font-weight:400}
+.item .tick{width:36px;height:36px;border-radius:50%;border:3px solid var(--straw);display:grid;place-items:center;font-weight:800;font-family:var(--display);color:var(--straw)}
+.item .name{font-weight:700;font-size:1.05rem;display:block}
+.item .sub{color:var(--muted);font-size:.85rem;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.item .qty{text-align:right;font-family:var(--display);font-weight:800;font-size:1.6rem;line-height:1.1}
+.item .qty span{display:block;font-family:var(--body);font-weight:700;font-size:.85rem;color:var(--muted)}
+.item .bass{display:block;font-family:var(--display);font-size:1.15rem;color:var(--ink)}
+.item.done{background:var(--done);border-color:var(--done)}
+.item.done .tick{background:var(--straw);color:var(--surface)}
+.item.done .name,.item.done .qty{opacity:.55}
+.item.water .tick{border-color:var(--green);color:var(--green)}
+.item.water.done .tick{background:var(--green)}
+.item.godet{border-color:var(--straw)}
+.pesee{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pesee .btn{min-height:42px;padding:8px 14px}
+.pval{background:none;border:0;padding:4px 0;color:inherit;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.pv-cible{font-size:.9rem}
+.pbtn{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:58px;padding:8px 14px;border-radius:12px;border:2px solid var(--sober);background:var(--bg);color:var(--ink);text-align:left}
+.pbtn.fait{border-color:var(--straw)}
+.pb-l,.pb-r{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pb-r{align-items:flex-end;text-align:right}
+.pb-t{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pb-c{font-size:.95rem}
+.pb-c b,.pb-s{font-family:var(--display);font-weight:800;font-size:1.1rem}
+.pv-cible b{font-family:var(--display);font-size:1.05rem}
+.pv-tap{font-size:.75rem;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
+.pesee .ecart b{color:var(--red)}
+.pdisp{font-family:var(--display);font-weight:800;font-size:3.4rem;text-align:center;line-height:1.1;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px;font-variant-numeric:tabular-nums}
+.pdisp small{font-size:1.2rem;color:var(--muted)}
+.prow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:stretch}
+.prow .btn{padding:8px 10px;font-size:.95rem}
+.prow .pdisp{font-size:2.8rem;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px}
+.pres{text-align:center;font-size:1.05rem;color:var(--muted);min-height:3em}
+.pres b{font-family:var(--display);font-size:1.5rem;color:var(--ink)}
+.pres.warn b{color:var(--red)}
+.pres.ok b{color:var(--green)}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pad button{height:62px;border-radius:12px;border:2px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--display);font-size:1.6rem;font-weight:800}
+.pad button:active{background:var(--done)}
+#pOk:disabled{opacity:.45}
+.msadj{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:8px;font-size:.88rem;color:var(--muted)}
+.msadj b{font-family:var(--display);font-size:1.15rem;color:var(--ink);min-width:3.6ch;text-align:center;white-space:nowrap}
+.step.sm{width:38px;height:38px;font-size:1.2rem}
+.timer{background:var(--surface);border:2px dashed var(--sober);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.timer.run{border-style:solid;border-color:var(--green);text-align:center}
+.timer.pause{border-style:solid;border-color:var(--straw);text-align:center}
+.etimer{display:flex;flex-direction:column;gap:8px;border-radius:10px;padding:10px 12px;background:var(--bg);text-align:center}
+.etimer b{font-family:var(--display);font-size:1.2rem}
+.etimer.run{outline:2px solid var(--green)}
+.etimer.pause{outline:2px solid var(--straw)}
+.etimer.fini{outline:2px solid var(--red);background:var(--crit-bg);animation:flash 1s steps(2) infinite}
+@media (prefers-reduced-motion:reduce){.etimer.fini{animation:none}}
+.item.locked{opacity:.45;border-style:dashed;padding:10px 14px}
+.item.locked .lrow{display:flex;justify-content:space-between;gap:12px;font-weight:700}
+.lockmsg{text-align:center;font-weight:700}
+.timer.fini{border-style:solid;border-color:var(--red);background:var(--crit-bg);text-align:center;animation:flash 1s steps(2) infinite}
+@keyframes flash{50%{border-color:var(--straw)}}
+@media (prefers-reduced-motion:reduce){.timer.fini{animation:none}}
+.timer .tname{font-family:var(--display);font-weight:600;font-size:1.05rem}
+.timer .tbig{font-family:var(--display);font-weight:800;font-size:3.2rem;line-height:1}
+.item.godet .tick{border-color:var(--rust);color:var(--rust)}
+.item.godet.done .tick{background:var(--rust)}
+.chip{font-size:.72rem;font-weight:700;background:var(--warn-bg);color:var(--warn);padding:2px 8px;border-radius:99px}
+.cumul{font-size:.8rem;color:var(--muted)}
+.switch{display:flex;gap:10px;align-items:flex-start;font-size:.9rem;color:var(--muted)}
+.switch input{width:22px;height:22px;flex:none;accent-color:var(--straw);margin-top:1px}
+.note{font-size:.85rem;color:var(--muted)}
+.status{font-size:.8rem;color:var(--muted);text-align:center;min-height:1.2em}
+
+/* Fenêtres de réglage */
+.backbar{display:flex;align-items:center;gap:12px}
+.menu{display:flex;flex-direction:column;gap:10px}
+.mcard{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:16px}
+.mcard b{font-family:var(--display);font-size:1.15rem}
+.mcard span{color:var(--muted);font-size:.9rem}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:14px}
+.card{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.card:first-child{border-top:0;padding-top:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.8rem;color:var(--muted);font-weight:700;min-width:0}
+input[type=number],input[type=text]{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.check{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted)}
+.check input{width:22px;height:22px;accent-color:var(--green)}
+.actions{display:flex;gap:10px}
+.actions .btn{flex:1}
+.calc{font-size:.85rem;color:var(--muted)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;font-weight:700}
+.seg button[aria-pressed="true"]{border-color:var(--green);background:var(--done)}
+
+.arrows{display:flex;flex-direction:column;gap:4px}
+.arr{width:40px;height:34px;border-radius:8px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-size:.9rem;line-height:1}
+.arr:disabled{opacity:.3;cursor:default}
+.arow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.arow.off{opacity:.6}
+.arow .open{background:none;border:0;padding:0;text-align:left;color:var(--ink);min-width:0}
+.arow .open b{display:block;font-size:1.05rem}
+.arow .open span{color:var(--muted);font-size:.85rem}
+.use{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.72rem;font-weight:700;color:var(--muted)}
+.use input{width:26px;height:26px;accent-color:var(--green)}
+
+.livebar{position:sticky;bottom:env(safe-area-inset-bottom,0px);background:var(--bar);color:var(--bar-ink);border-radius:14px;padding:12px 16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.livebar .big{font-family:var(--display);font-size:1.5rem;font-weight:800}
+.livebar .lbl{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;opacity:.8;display:block}
+.danger{display:flex;flex-direction:column;gap:8px}
+.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg3 button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 6px;font-weight:700;font-size:.82rem;line-height:1.2}
+.seg3.seg4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.seg3 button[aria-pressed="true"]{border-color:var(--green);background:var(--done)}
+.lotmat{font-size:.9rem;color:var(--muted)}
+.lotmat b{color:var(--ink);font-family:var(--display);font-size:1.1rem}
+.lotstats{display:flex;flex-direction:column;gap:10px}
+.lsrow{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.lsrow.off{opacity:.5}
+.lsname{min-width:0;display:flex;flex-direction:column}
+.lsname span,.lsval span{font-size:.8rem;color:var(--muted)}
+.lsval{text-align:right;display:flex;flex-direction:column}
+.lsval b{font-family:var(--display);font-size:1.25rem}
+.lbhead{display:flex;flex-direction:column}
+.lblots{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.9rem}
+.lblots .lbl{display:inline;margin-right:4px}
+.topbtns{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.topbtns .btn{min-height:40px;padding:8px 12px;font-size:.9rem}
+.refusbox{display:flex;flex-direction:column;gap:8px;background:var(--bg);border-radius:10px;padding:10px 12px}
+.refusin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.refusin input{font-size:1.2rem}
+select{font:inherit;font-size:1rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:1.4rem}
+.stat span{font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.brow{display:flex;flex-direction:column;gap:4px}
+.brow .row b{font-size:1.1rem}
+.track{height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.track span{display:block;height:100%;background:var(--straw)}
+.track.water span{background:var(--green)}
+.dayrow{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.dayrow:first-child{border-top:0;padding-top:0}
+.linkbtn{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px;font-size:.85rem}
+.alert{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 14px;font-weight:700;font-size:.95rem}
+.err{color:var(--red);font-weight:700;font-size:.9rem}
+.mini{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--bar);color:var(--bar-ink);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px}
+.mini-in{max-width:560px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mini b{font-family:var(--display);font-size:1.2rem}
+.mini .nxt{min-width:0;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini .prog{font-size:.85rem;opacity:.85;white-space:nowrap}
+.btn-red.ready{box-shadow:0 0 0 4px var(--straw-soft);outline:2px solid var(--straw)}
+.note.todo{color:var(--warn);font-weight:700}
+.repbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--surface);color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:14px 16px}
+.repbtn b{font-family:var(--display);font-size:1.25rem}
+.st{display:inline-block;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.st.ok{background:var(--done);color:var(--green)}
+.st.warn{background:var(--warn-bg);color:var(--warn)}
+.st.crit{background:var(--crit-bg);color:var(--red)}
+.ncard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.ncard.off{opacity:.55}
+.nhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.nhead b{font-family:var(--display);font-size:1.15rem}
+.nhead span{font-size:.85rem;color:var(--muted)}
+.ngrid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;font-size:.92rem}
+.ngrid .v{text-align:right;color:var(--muted);font-size:.85rem}
+.nsug{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:.9rem;display:flex;flex-direction:column;gap:4px}
+.nsug b{font-family:var(--display)}
+.btabw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.btab{border-collapse:collapse;font-size:13px}
+.btab td,.btab th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.btab th{font-size:12px;color:var(--muted)}
+.btab td:first-child,.btab th:first-child{position:sticky;left:0;background:var(--surface);z-index:1;text-align:left;white-space:normal;min-width:96px}
+.btab tr.sep td{border-top:3px solid var(--ink);padding-top:10px}
+.btab tr.sep td,.btab td.infotd{position:static;background:none}
+.btab div.info{position:sticky;left:6px;width:min(520px,calc(100vw - 70px));white-space:normal;text-align:left}
+.btab input{width:4em;padding:5px;font-size:15px}
+.btab small{font-size:11px}
+.btab .ok{color:var(--green)} .btab .warn{color:var(--warn);font-weight:700}
+/* titres des colonnes figés (Jack 26/11) : le tableau de la Ration défile dans son cadre, les titres restent en haut */
+#baseBox .btabw{max-height:68vh;overflow:auto}
+#baseBox .btab thead th{position:sticky;top:0;background:var(--surface);z-index:2;box-shadow:0 1px 0 var(--line)}
+#baseBox .btab thead th:first-child{z-index:3}
+.btab.bh td,.btab.bh th{padding:5px 4px;font-size:12px}.btab.bh td:first-child,.btab.bh th:first-child{min-width:70px}
+.btab tr.rouge td,.btab td.rouge{color:#c62828;font-weight:700}.btab tr.rouge input{border:2px solid #c62828;color:#c62828}
+</style>
+
+<!-- BANDEAU QUI SUIT LE DÉFILEMENT -->
+<div class="mini" id="mini" hidden aria-hidden="true"><div class="mini-in">
+  <b id="miniTotal">–</b><span class="nxt" id="miniNext">–</span><span class="prog" id="miniProg">–</span>
+</div></div>
+
+<!-- ÉCRAN PRINCIPAL -->
+<div class="wrap view" id="v-main">
+  <div class="top">
+    <div>
+      <div class="eyebrow" id="today">Chargement du jour</div>
+      <h1>Mélangeuse KEENAN</h1>
+    </div>
+    <div class="topbtns">
+      <button class="btn btn-sober" data-go="jour">Du jour</button>
+      <button class="btn btn-sober" id="openMenu">Réglages</button>
+      <button class="btn btn-sober" data-go="refus">Refus</button>
+      <button class="btn btn-green" data-go="base">Ration</button>
+    </div>
+  </div>
+
+  <section class="hero" aria-label="Total à charger">
+    <div class="eyebrow">Total mélange</div>
+    <div class="total" id="total">–</div>
+    <div class="note" id="reelLine" hidden></div>
+    <button class="lotline" id="lotline">–</button>
+    <div class="note" id="chgLine" hidden></div>
+    <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+    <div class="progress-row"><span id="progressTxt">–</span><button class="lotline" id="reset">Recommencer</button></div>
+    <div id="resetConfirm" hidden class="danger">
+      <span class="note">Effacer les coches et les écarts + / − saisis aujourd'hui ?</span>
+      <div class="actions"><button class="btn btn-rust" id="resetNo">Garder</button><button class="btn btn-red" id="resetYes">Effacer</button></div>
+    </div>
+  </section>
+  <div class="alert" id="capAlert" hidden></div>
+  <div class="alert" id="aliAlert" hidden></div>
+  <button class="repbtn" data-go="stock" id="stockAlert" hidden style="border-color:var(--red);background:var(--crit-bg)"><span id="stockAlertTxt">–</span><b aria-hidden="true">›</b></button>
+  <button class="repbtn" data-go="jour" id="jourResume" hidden><span><span class="eyebrow">Pâture aujourd'hui</span><br><span id="jourTxt">–</span></span><b aria-hidden="true">›</b></button>
+
+  <section class="panel" aria-label="Réglages du jour">
+    <div class="row srow" id="pctRow"><div><h2>Ration du jour</h2><span class="note">de la ration de base</span></div>
+      <div class="stepper">
+        <button type="button" class="step" id="pctMinus" aria-label="Baisser la ration">−</button>
+        <b id="pctVal">–</b>
+        <button type="button" class="step" id="pctPlus" aria-label="Monter la ration">+</button>
+      </div></div>
+    <div class="sep"></div>
+    <div class="row srow" id="joursRow"><div><h2>Mélange pour</h2><span class="note" id="joursNote">ration × jours, condiments à dose pleine</span></div>
+      <div class="stepper">
+        <button type="button" class="step" id="joursMinus" aria-label="Moins de jours">−</button>
+        <b id="joursVal">–</b>
+        <button type="button" class="step" id="joursPlus" aria-label="Plus de jours">+</button>
+      </div></div>
+    <div class="sep"></div>
+    <div class="row srow"><div><h2>Humidité visée</h2><span class="note" id="humSans">–</span></div>
+      <div class="stepper">
+        <button type="button" class="step" id="humMinus" aria-label="Baisser l'humidité">−</button>
+        <b id="humVal">–</b>
+        <button type="button" class="step" id="humPlus" aria-label="Monter l'humidité">+</button>
+      </div></div>
+  </section>
+
+  <section aria-label="Ordre de chargement"><div class="list" id="list"></div></section>
+
+  <label class="switch"><input type="checkbox" id="cumulToggle">
+    <span>Afficher le cumul pour la pesée de la mélangeuse (en cas de souci de pesée au chargeur)</span></label>
+
+  <section class="panel" aria-label="Enregistrer le chargement">
+    <button class="btn btn-red" id="saveDay">Enregistrer le chargement du jour</button>
+    <div class="note" id="saveNote">–</div>
+    <div id="saveChoice" hidden class="danger">
+      <span class="note" id="saveChoiceTxt">Le chargement d'aujourd'hui est déjà enregistré. Un seul enregistrement par jour.</span>
+      <div class="actions"><button class="btn btn-sober" id="replaceDay">Modifier celui d'aujourd'hui</button><button class="btn btn-green" id="addDay">Enregistrer pour demain</button></div>
+      <button class="btn btn-line" id="cancelDay">Annuler</button>
+    </div>
+  </section>
+
+  <button class="repbtn" data-go="bilan"><span><span class="eyebrow">Bilan de saison</span><br><span id="bilanBtnTxt">Quantités chargées par aliment</span></span><b aria-hidden="true">›</b></button>
+
+  <button class="repbtn" data-go="base"><span><span class="eyebrow">Ration</span><br>1 part = 1 brebis pleine · gestation, mères d’agneaux, traite (valeurs du technicien)</span><b aria-hidden="true">›</b></button>
+  <button class="repbtn" data-go="reperes"><span><span class="eyebrow">Bilan nutritionnel</span><br>Énergie, protéines et ingestion par lot</span><span id="repBtnVal">–</span></button>
+  <div class="status" id="status"></div>
+</div>
+
+<!-- RÉGLAGES DU JOUR : pâture, ration, jours, humidité -->
+<div class="wrap view" id="v-jour" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Réglages du jour</h1></div>
+  <section class="panel" aria-label="Pâture">
+    <h2>Pâture</h2>
+    <p class="note">Coche les lots qui sortent et le temps passé dehors. L'herbe broutée remplace des parts de mélange (minéraux et levures restent à dose pleine, ration de traite inchangée).</p>
+    <div id="patLots" class="list"></div>
+    <div class="sep"></div>
+    <div class="row srow"><div><h2>Herbe broutée</h2><span class="note">kg d'herbe brute par brebis et par heure</span></div>
+      <div class="stepper"><button type="button" class="step" data-pj="kgh" data-d="-0.1" aria-label="Moins">−</button><b id="patKgh">–</b><button type="button" class="step" data-pj="kgh" data-d="0.1" aria-label="Plus">+</button></div></div>
+    <div class="row srow"><div><h2>MS de l'herbe</h2><span class="note">15 à 20 % (herbe jeune : moins ; plus vieille : plus)</span></div>
+      <div class="stepper"><button type="button" class="step" data-pj="ms" data-d="-1" aria-label="Moins">−</button><b id="patMs">–</b><button type="button" class="step" data-pj="ms" data-d="1" aria-label="Plus">+</button></div></div>
+    <div class="note" id="patCalc"></div>
+  </section>
+  <section class="panel" aria-label="Ration du jour">
+    <div class="row srow"><div><h2>Ration du jour</h2><span class="note">de la ration de base (jusqu'à 200 %)</span></div>
+      <div class="stepper"><button type="button" class="step" data-pj="pct" data-d="-5" aria-label="Baisser">−</button><b id="jPct">–</b><button type="button" class="step" data-pj="pct" data-d="5" aria-label="Monter">+</button></div></div>
+    <div class="sep"></div>
+    <div class="row srow"><div><h2>Mélange pour</h2><span class="note">jours (minéraux et levures comptés pour chaque jour)</span></div>
+      <div class="stepper"><button type="button" class="step" data-pj="jours" data-d="-1" aria-label="Moins">−</button><b id="jJours">–</b><button type="button" class="step" data-pj="jours" data-d="1" aria-label="Plus">+</button></div></div>
+    <div class="sep"></div>
+    <div class="row srow"><div><h2>Humidité visée</h2><span class="note">du mélange</span></div>
+      <div class="stepper"><button type="button" class="step" data-pj="hum" data-d="-1" aria-label="Moins">−</button><b id="jHum">–</b><button type="button" class="step" data-pj="hum" data-d="1" aria-label="Plus">+</button></div></div>
+  </section>
+  <section class="hero"><div class="eyebrow">Total mélange</div><div class="total" id="jTotal">–</div><span class="note" id="jParts">–</span></section>
+  <button class="btn btn-red" data-back>Terminé</button>
+</div>
+
+<!-- REPÈRES RATION -->
+<div class="wrap view" id="v-reperes" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Bilan nutritionnel</h1></div>
+  <p class="note">Ration de base à 100 %, par animal et par jour. Besoins et ingestion selon les références INRA (version simplifiée, non validée par l'INRAE) : à confronter au calcul de ton technicien.</p>
+  <p class="note">Cibles : en lactation, 110 à 115 % des besoins en énergie et 125 à 130 % en PDI pour la brebis moyenne du lot (Institut de l’Élevage, Réussir Pâtre 2018). Autres stades : 95 à 110 % (énergie) et 95 à 115 % (PDI), bornes de départ sans référence vérifiée.</p>
+  <div id="nutri" class="list"></div>
+  <p class="note" id="nutriWarn"></p>
+  <section class="panel" aria-label="Ingestion observée">
+    <h2>Ce qu'elles mangent vraiment</h2>
+    <p class="note">Matière sèche chargée (mélangeuse, sans l'aliment traite) d'après les chargements enregistrés, moins les refus à l'auge.</p>
+    <button class="repbtn" data-go="refus"><span><span class="eyebrow">Refus retirés</span><br><span id="refusLien">–</span></span><b aria-hidden="true">›</b></button>
+    <div class="seg3 seg4" role="group" aria-label="Période">
+      <button type="button" data-ingj="1">Aujourd'hui</button>
+      <button type="button" data-ingj="7">7 jours</button>
+      <button type="button" data-ingj="14">14 jours</button>
+      <button type="button" data-ingj="30">30 jours</button>
+    </div>
+    <div id="ingObs"></div>
+    <button class="btn btn-green" id="ingKeep">Garder comme référence</button>
+    <div id="ingRefs"></div>
+  </section>
+  <section class="panel" aria-label="Repères ration">
+    <h2>Ration de base (100 %)</h2>
+    <div class="row"><span>Protéines ration complète<br><span class="note">mélange + ration traite, 1 part</span></span><b id="mat">–</b></div>
+    <div class="row"><span>Matière sèche ration complète</span><b id="msBase">–</b></div>
+    <div class="row note"><span>Mélange seul : protéines</span><span id="matMix">–</span></div>
+    <div class="row note"><span>Mélange seul : matière sèche par part</span><span id="msMix">–</span></div>
+    <div class="sep"></div>
+    <div class="eyebrow">Par lot · par animal et par jour</div>
+    <div id="lotStats" class="lotstats"></div>
+  </section>
+</div>
+
+<!-- MÉLANGE DE BASE (valeurs du technicien, ne change rien au chargement) -->
+<div class="wrap view" id="v-base" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Ration</h1></div>
+  <p class="note">1 part = la ration d’une brebis pleine.</p>
+  <p class="note">Valeurs : tables du technicien (fiches du contrôle laitier), ramenées au taux de MS et à la MAT réglés ici. <span id="rationEtat"></span></p>
+  <div id="baseBox"></div>
+  <section class="panel" id="baseAdd"></section>
+  <div id="baseMange"></div>
+  <section class="panel" id="rationLien"></section>
+  <section class="panel" id="rationHist"></section>
+</div>
+
+<!-- MENU RÉGLAGES -->
+<div class="wrap view" id="v-menu" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Réglages</h1></div>
+  <div class="menu">
+    <button class="mcard" data-go="lots"><b>Lots de brebis</b><span id="m-lots">Effectifs et coefficients de part</span></button>
+    <button class="mcard" data-go="alims"><b>Aliments de la ration</b><span id="m-alims">Ration sèche, taux de MS, protéines, bassines</span></button>
+    <button class="mcard" data-go="eau"><b>Mélangeuse, eau et journée</b><span id="m-eau">Capacité, débit du robinet, heure de début de journée</span></button>
+    <button class="mcard" data-go="reperes"><b>Bilan nutritionnel</b><span>Énergie (UFL), PDI, ingestion et protéines par lot, avec conseil de concentré</span></button>
+    <button class="mcard" data-go="bilan"><b>Bilan de saison</b><span id="m-bilan">Quantités chargées par aliment sur la saison</span></button>
+    <button class="mcard" data-go="stock"><b>Stock d’aliments</b><span id="m-stock">Cellules 26 et 17, date de commande</span></button>
+  </div>
+</div>
+
+<!-- BILAN DE SAISON -->
+<div class="wrap view" id="v-stock" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Stock d’aliments</h1></div>
+  <div class="list" id="stockBody"></div>
+</div>
+
+<div class="wrap view" id="v-bilan" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Bilan de saison</h1></div>
+  <section class="panel">
+    <div class="row"><button class="arr" id="seasonPrev" aria-label="Saison précédente">◀</button>
+      <h2 id="seasonLbl">–</h2>
+      <button class="arr" id="seasonNext" aria-label="Saison suivante">▶</button></div>
+    <label class="f" for="moisSaison">Mois de bascule de saison
+      <select id="moisSaison"></select></label>
+  </section>
+  <section class="panel" id="bilanSum"></section>
+  <section class="panel"><h2>Par aliment</h2><p class="note" id="bilanNorme"></p><div id="bilanAlims" class="list"></div></section>
+  <section class="panel"><h2>Refus à l'auge</h2><div id="bilanRefus"></div></section>
+  <section class="panel"><h2>Jours enregistrés</h2><div id="bilanDays" class="list"></div></section>
+</div>
+
+<!-- LOTS -->
+<div class="wrap view" id="v-lots" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Lots de brebis</h1></div>
+  <form id="lotsForm" class="box"></form>
+  <div class="actions"><button class="btn btn-rust" data-back>Annuler</button><button class="btn btn-red" id="lotsSave">Enregistrer</button></div>
+</div>
+
+<!-- LISTE DES ALIMENTS -->
+<div class="wrap view" id="v-alims" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Aliments</h1></div>
+  <section class="panel" aria-label="Base de saisie">
+    <h2>Ration saisie en</h2>
+    <div class="seg" role="group" aria-label="Base de saisie de la ration">
+      <button type="button" id="b100" aria-pressed="true">MS 100 %</button>
+      <button type="button" id="b86" aria-pressed="false">MS 86 % (aliment sec)</button>
+    </div>
+    <div class="note" id="baseNote">–</div>
+  </section>
+  <p class="note">Dans l'ordre de chargement. Touche un aliment pour le modifier, décoche « utilisé » pour le sortir de la ration sans perdre ses réglages.</p>
+  <div class="list" id="alimList"></div>
+  <button class="btn btn-green" id="addAlim">+ Ajouter un aliment</button>
+  <div class="livebar" id="bar-alims"></div>
+</div>
+
+<!-- FICHE ALIMENT -->
+<!-- REFUS À L'AUGE -->
+<div class="wrap view" id="v-refus" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Refus à l'auge</h1></div>
+  <section class="panel">
+    <div class="row"><div><h2>Refus par jour</h2><span class="note" id="refusNote">–</span></div><b id="refusVal">–</b></div>
+    <div class="refusbox" id="refusBox"></div>
+  </section>
+  <section class="panel" aria-label="Conseil de ration">
+    <h2>Et la ration ?</h2>
+    <div id="refusConseil"></div>
+  </section>
+</div>
+
+<!-- PESÉE D'UN FOURRAGE -->
+<div class="wrap view" id="v-pesee" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1 id="pTitle">Pesée</h1></div>
+  <div class="note" id="pInfo"></div>
+  <div class="prow">
+    <button class="btn btn-rust" data-back>Annuler</button>
+    <div class="pdisp"><span id="pDisp">0</span> <small>kg</small></div>
+    <button class="btn btn-red" id="pOk">Valider</button>
+  </div>
+  <div class="pres" id="pRes"></div>
+  <div class="pad" id="pPad">
+    <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+    <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+    <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+    <button data-k=",">,</button><button data-k="0">0</button><button data-k="del" aria-label="Effacer un chiffre">⌫</button>
+  </div>
+  <button class="linkbtn" id="pClear">Effacer la pesée de cette ligne</button>
+</div>
+
+<div class="wrap view" id="v-alim" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1 id="alimTitle">Aliment</h1></div>
+  <form id="alimForm" class="box">
+    <label class="f" for="a-nom">Nom<input type="text" id="a-nom"></label>
+    <label class="check"><input type="checkbox" id="a-actif"> Utilisé dans la ration</label>
+    <div class="seg" role="group" aria-label="Où est distribué l'aliment">
+      <button type="button" id="a-mel" aria-pressed="true">Mélangeuse</button>
+      <button type="button" id="a-tra" aria-pressed="false">À la traite</button>
+    </div>
+    <div class="seg" role="group" aria-label="Unité de saisie de la ration">
+      <button type="button" id="u-kg" aria-pressed="true">en kg / part</button>
+      <button type="button" id="u-g" aria-pressed="false">en grammes / part</button>
+    </div>
+    <div class="grid">
+      <label class="f" for="a-sec"><span id="a-secLbl">kg sec / part</span><input type="number" inputmode="decimal" step="any" min="0" id="a-sec"></label>
+      <label class="f" for="a-ms">% matière sèche<input type="number" inputmode="decimal" step="1" min="1" max="100" id="a-ms"></label>
+      <label class="f" for="a-mat">Protéines MAT %<input type="number" inputmode="decimal" step="0.1" min="0" id="a-mat"></label>
+      <label class="f" for="a-bass">Poids bassine (kg, 0 = pas au godet)<input type="number" inputmode="decimal" step="0.5" min="0" id="a-bass"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="a-ok"> Taux de MS vérifié</label>
+    <label class="check"><input type="checkbox" id="a-cond"> Condiment : dose pleine par animal et par jour, jamais réduite par le %</label>
+    <div class="sep"></div>
+    <h2>Valeur alimentaire (par kg de MS)</h2>
+    <div class="seg3" role="group" aria-label="Type d'aliment">
+      <button type="button" id="t-four" aria-pressed="true">Fourrage</button>
+      <button type="button" id="t-conc" aria-pressed="false">Concentré</button>
+      <button type="button" id="t-min" aria-pressed="false">Minéral</button>
+    </div>
+    <div class="grid">
+      <label class="f" for="a-ufl">UFL / kg MS<input type="number" inputmode="decimal" step="0.01" min="0" id="a-ufl"></label>
+      <label class="f" for="a-uem" id="a-uemL">Encombrement UEM / kg MS<input type="number" inputmode="decimal" step="0.01" min="0" id="a-uem"></label>
+      <label class="f" for="a-pdin">PDIN g / kg MS<input type="number" inputmode="decimal" step="1" min="0" id="a-pdin"></label>
+      <label class="f" for="a-pdie">PDIE g / kg MS<input type="number" inputmode="decimal" step="1" min="0" id="a-pdie"></label>
+    </div>
+    <label class="check"><input type="checkbox" id="a-vok"> Valeurs vérifiées (analyse ou fiche fabricant)</label>
+    <p class="note">Valeurs de départ : estimations types, à remplacer par ton analyse de fourrage ou la fiche du fabricant (sur MS, pas sur brut).</p>
+    <div class="calc" id="a-calc"></div>
+    <div class="err" id="a-err" hidden></div>
+  </form>
+  <div class="actions"><button class="btn btn-rust" data-back>Annuler</button><button class="btn btn-red" id="alimSave">Enregistrer</button></div>
+  <div class="danger" id="delZone">
+    <button class="btn btn-line" id="delAsk">Supprimer cet aliment</button>
+    <div id="delConfirm" hidden class="panel">
+      <span>Supprimer définitivement cet aliment et ses réglages ?</span>
+      <div class="actions"><button class="btn btn-rust" id="delNo">Garder</button><button class="btn btn-red" id="delYes">Supprimer</button></div>
+    </div>
+  </div>
+  <div class="livebar" id="bar-alim"></div>
+</div>
+
+<!-- EAU -->
+<div class="wrap view" id="v-eau" hidden>
+  <div class="backbar"><button class="btn btn-rust" data-back>← Retour</button><h1>Mélangeuse, eau et journée</h1></div>
+  <form id="eauForm" class="box">
+    <label class="f" for="capacite">Capacité de la KEENAN (kg de mélange, 0 = pas d'alerte)<input type="number" inputmode="numeric" step="10" min="0" id="capacite"></label>
+    <label class="f" for="debit">Débit du robinet (litres / minute)<input type="number" inputmode="decimal" step="0.5" min="0" id="debit"></label>
+    <label class="f" for="bascule">La journée commence à (heure, 0 à 12)<input type="number" inputmode="numeric" step="1" min="0" max="12" id="bascule"></label>
+    <p class="note">Un chargement fait avant cette heure compte pour la veille (coches, écarts et bilan).</p>
+    <div class="err" id="eauErr" hidden></div>
+    <p class="note">L'humidité visée et le pourcentage de ration se règlent directement sur l'écran de chargement.</p>
+  </form>
+  <div class="actions"><button class="btn btn-rust" data-back>Annuler</button><button class="btn btn-red" id="eauSave">Enregistrer</button></div>
+</div>
+
+<script>
+const DEFAULTS = {
+  debit: 13, humCible: 35, pct: 100, jours: 1, moisSaison: 9, capacite: 0, bascule: 4,
+  lots: [
+    {nom:"Béliers", effectif:0, coef:1, traite:0},
+    {nom:"Brebis pleines", effectif:0, coef:0.7, traite:0},
+    {nom:"Brebis agnelées", effectif:0, coef:1, traite:0.5},
+    {nom:"Brebis à la traite", effectif:0, coef:1, traite:1}
+  ],
+  aliments: [
+    {nom:"Enrubannée foin", sec:0, ms:0.55, msOk:false, mat:12, bassine:0, lieu:"melange", actif:true},
+    {nom:"Enrubannée regain", sec:1.3, ms:0.55, msOk:false, mat:14, bassine:0, lieu:"melange", actif:true},
+    {nom:"Luzerne", sec:1, ms:0.87, msOk:false, mat:20.3, bassine:0, lieu:"melange", actif:true},
+    {nom:"Maïs humide", sec:0, ms:0.65, msOk:true, mat:7, bassine:0, lieu:"melange", actif:true},
+    {nom:"Aliment 31 mélange", sec:0, ms:1, msOk:true, mat:31, bassine:9, lieu:"melange", actif:true},
+    {nom:"Aliment 17", sec:0.7, ms:1, msOk:true, mat:17, bassine:10, lieu:"melange", actif:true},
+    {nom:"Aliment 26", sec:0, ms:1, msOk:true, mat:26, bassine:10, lieu:"melange", actif:true},
+    {nom:"Aliment traite 26", sec:0.2, ms:1, msOk:true, mat:26, bassine:0, lieu:"traite", actif:true}
+  ]
+};
+const clone = o => JSON.parse(JSON.stringify(o));
+/* coefficient de part du jour : celui du lot, ou la moyenne calculée par OviLink (montée sur 10 jours après agnelage) */
+const cf = l => (l && l.coefAuto!=null && (+l.effectif||0)>0) ? +l.coefAuto : (+(l&&l.coef)||0);
+const $ = id => document.getElementById(id);
+const nf = (n,d=0) => (+n||0).toLocaleString("fr-FR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const num = v => parseFloat(String(v).replace(",", ".")) || 0;
+const kgTxt = kg => kg < 10 ? nf(kg,2) : nf(kg);
+const partTxt = kg => kg < 0.1 ? nf(kg*1000, kg*1000<10?1:0)+" g/part" : nf(kg,2)+" kg/part";
+/* La journée commence à cfg.bascule heures : un chargement à 0 h 30 compte pour la veille */
+const workDate = () => new Date(Date.now() - (+cfg.bascule||0)*3600e3);
+const dayKey = () => workDate().toLocaleDateString("fr-CA");
+function bassTxt(kg, b){
+  if(!(b>0)) return "";
+  const n = Math.floor((kg+1e-6)/b), rest = Math.round((kg - n*b)*10)/10;
+  if(n===0) return `${nf(rest, Number.isInteger(rest)?0:1)} kg (moins d'une bassine)`;
+  const bs = `${n} bassine${n>1?"s":""}`;
+  return rest>=0.1 ? `${bs} + ${nf(rest, Number.isInteger(rest)?0:1)} kg` : bs;
+}
+function store(k,v){try{localStorage.setItem("kn_"+k,JSON.stringify(v))}catch(e){}}
+function load(k){try{const v=localStorage.getItem("kn_"+k);return v?JSON.parse(v):null}catch(e){return null}}
+/* Estimations types par kg de MS (ordres de grandeur, pas des valeurs de table officielles) */
+function valeursTypes(a){
+  const n = a.nom||"", matMS = (+a.mat||0)/0.88*10; // MAT d'étiquette supposée sur brut, ramenée en g/kg MS
+  if(a.condiment || /min[ée]ra|levure|sel|cmv|bicarb/i.test(n)) return {type:"mineral", ufl:0, pdin:0, pdie:0, uem:0};
+  if(/regain/i.test(n)) return {type:"fourrage", ufl:0.78, pdin:95, pdie:80, uem:1.05};
+  if(/luzern/i.test(n)) return {type:"fourrage", ufl:0.65, pdin:115, pdie:85, uem:1.10};
+  if(/enrub/i.test(n)) return {type:"fourrage", ufl:0.70, pdin:80, pdie:72, uem:1.15};
+  if(/foin|paille|herbe/i.test(n)) return {type:"fourrage", ufl:0.65, pdin:70, pdie:72, uem:1.20};
+  if(/ma[iï]s|orge|bl[ée]|c[ée]r[ée]ale|triticale/i.test(n)) return {type:"concentre", ufl:1.15, pdin:75, pdie:95, uem:0};
+  if(/aliment|granul|concentr|tourteau|correcteur/i.test(n) || a.bassine>0 || a.lieu==="traite")
+    return {type:"concentre", ufl:1.05, pdin:Math.round(matMS*0.65), pdie:Math.round(60+matMS*0.28), uem:0};
+  return {type:"fourrage", ufl:0.70, pdin:80, pdie:75, uem:1.15};
+}
+function fill(c){
+  if(!(c.debit>0)) c.debit = DEFAULTS.debit;
+  if(!(c.humCible>=0)) c.humCible = DEFAULTS.humCible;
+  if(!(c.pct>0)) c.pct = 100;
+  if(!(c.refusKg>=0)) c.refusKg = 50;
+  if(!(c.minuteur>=1 && c.minuteur<=60)) c.minuteur = 10;
+  c.base = +c.base===0.86 ? 0.86 : 1;
+  if(!(c.jours>=1)) c.jours = 1;
+  if(!(c.moisSaison>=1 && c.moisSaison<=12)) c.moisSaison = DEFAULTS.moisSaison;
+  if(!(c.capacite>=0)) c.capacite = 0;
+  if(!(c.bascule>=0 && c.bascule<=12)) c.bascule = DEFAULTS.bascule;
+  c.lots.forEach(l=>{ l.effectif = Math.max(0, +l.effectif||0); l.coef = Math.max(0, +l.coef||0); });
+  c.aliments.forEach(a=>{ if(a.actif===undefined) a.actif = true; });
+  c.lots.forEach(l=>{ if(l.traite===true) l.traite = 1; else if(![0,0.5,1].includes(+l.traite)) l.traite = 0; else l.traite = +l.traite; });
+  // Bilan nutritionnel : données des lots
+  c.lots.forEach(l=>{
+    if(!["lactation","entretien","gestation"].includes(l.stade))
+      l.stade = l.traite>0 ? "lactation" : (/plein|gest/i.test(l.nom) ? "gestation" : "entretien");
+    if(!(l.pv>0)) l.pv = /b[ée]lier/i.test(l.nom) ? 90 : 75;
+    if(!(l.litres>=0)) l.litres = l.traite>=1 ? 2.6 : (l.traite>0 ? 2 : 0);
+    if(!(l.tb>0)) l.tb = 70;
+    if(!(l.tp>0)) l.tp = 54;
+  });
+  // Valeurs alimentaires de départ (estimations types, à remplacer par les analyses)
+  c.aliments.forEach(a=>{ if(a.ufl===undefined) Object.assign(a, valeursTypes(a), {vOk:false}); });
+  return c;
+}
+
+// 181e (24/12/2026) : appli vierge — la configuration de la ferme est dans le téléphone (kn_cfg, Firebase) ; ici seulement un départ neutre
+const CFG_DEPART = DEFAULTS;
+// 181e : le journal de la ferme (02/11 → 21/11/2026) n'est plus dans le code ; il est dans le téléphone et dans Firebase (kn_journal), vérifié identique jour par jour
+const JOURNAL_DEPART = {};
+let cfg = fill(clone(CFG_DEPART));
+const cached = load("cfg"); if (cached && cached.lots && cached.aliments) cfg = fill(cached);
+// Jack 23/12/2026 : la synchro avait mis des lots en double (« Brebis agnelées » ×3, « Brebis pleines » ×2) → total de la mélangeuse faux.
+// On ne garde qu'un lot (et un aliment) par nom ; la synchro fusionne maintenant les lots par leur nom.
+(()=>{ const un=L=>{ const vu=new Set(); return L.filter(x=>{ const k=String(x&&x.nom||'').trim().toLowerCase(); if(!k) return true; if(vu.has(k)) return false; vu.add(k); return true }) };
+  const nl=cfg.lots.length, na=cfg.aliments.length; cfg.lots=un(cfg.lots); cfg.aliments=un(cfg.aliments);
+  if(cfg.lots.length!==nl||cfg.aliments.length!==na){ try{ localStorage.setItem("kn_cfg",JSON.stringify(cfg)) }catch(e){} } })();
+let dbRef = null, canSave = true, pendingTimer = null;
+let done = load("done-"+dayKey()) || {};
+let cumulOn = !!load("cumul");
+$("cumulToggle").checked = cumulOn;
+
+function duree(litres, debit){
+  if(!(debit>0)) return "";
+  const s = Math.round(litres/debit*60), m = Math.floor(s/60), r = s%60;
+  return m===0 ? r+" s" : m+" min "+String(r).padStart(2,"0")+" s";
+}
+
+/* ---------- Base de saisie de la ration ----------
+   base 1    : la ration est saisie en kg de MS (100 %)
+   base 0,86 : la ration est saisie en kg d'aliment sec type (86 % de MS)
+   En interne, tout est ramené en kg de MS. Les condiments restent tels quels (dose fabricant). */
+const baseOf = c => (+c.base===0.86 ? 0.86 : 1);
+function effCfg(c){
+  if(c._eff) return c;
+  const B = baseOf(c);
+  return {...c, _eff:true, aliments: c.aliments.map(a => (B===1 || a.condiment) ? a : {...a, sec:(+a.sec||0)*B})};
+}
+const baseTxt = c => baseOf(c)===1 ? "kg de MS (100 %)" : "kg d'aliment sec (86 % de MS)";
+
+/* ---------- Calculs ---------- */
+function compute(c){
+  c = effCfg(c);
+  const jours = Math.max(1, +c.jours||1);
+  const k = (+c.pct||100)/100 * jours;
+  const pat = patCalc(c);
+  const parts = Math.max(0, c.lots.reduce((s,l)=>s+(+l.effectif||0)*cf(l),0) - pat.parts);
+  const brebis = c.lots.reduce((s,l)=>s+(+l.effectif||0),0);
+  const used = c.aliments.map((a,i)=>({...a,i})).filter(a=>a.actif && a.sec>0);
+  const mix = used.filter(a=>a.lieu==="melange").map(a=>{
+    const brutPart = a.ms>0 ? a.sec/a.ms : 0;
+    const total = a.condiment ? brutPart*brebis*jours : brutPart*parts*k;
+    return {...a, brutPart, total, bassines: a.bassine>0 ? total/a.bassine : null};
+  });
+  const traiteN = c.lots.reduce((s,l)=>s+(+l.traite||0)*(+l.effectif||0),0);
+  const tra = used.filter(a=>a.lieu==="traite").map(a=>({...a, total: (c.ration&&c.ration.on) ? c.lots.reduce((s,l)=>s+(+l.effectif||0)*salleKg(c,l),0) : (a.ms>0?a.sec/a.ms:0)*traiteN}));
+  const secAll = used.reduce((s,a)=>s+a.sec,0);
+  const secMix = mix.reduce((s,a)=>s+a.sec,0);
+  const conc = used.filter(a=>a.ms>=0.85 && a.bassine>0).reduce((s,a)=>s+a.sec,0);
+  const mat = secAll>0 ? used.reduce((s,a)=>s+a.sec*(+a.mat||0),0)/secAll : 0;
+  const brut = mix.reduce((s,a)=>s+a.total,0);
+  const secKg = mix.reduce((s,a)=>s+a.total*(a.ms||1),0);
+  const humSans = brut>0 ? (1-secKg/brut)*100 : 0;
+  const h = Math.min(Math.max(+c.humCible||0,0),90)/100;
+  const eau = Math.max(0, (secKg>0 ? secKg/(1-h) : 0) - brut);
+  const lotsStats = c.lots.map(l=>lotStat(c,l));
+  const mixMat = lotStat(c,{coef:1,traite:0}).mat;
+  const base = lotStat(c,{coef:1,traite:1});
+  return {parts,pat,brebis,jours,mix,tra,traiteN,secAll,secMix,mat:base.mat,secBase:base.sec,mixMat,lotsStats,humSans,eau,conc,totalMix:brut+eau};
+}
+/* ---------- Pâture ----------
+   herbe broutée (kg MS) = brebis × heures × kg d'herbe brute par heure × % MS de l'herbe ;
+   parts en moins = herbe (kg MS) ÷ matière sèche d'une part de mélange (sans les condiments), plafonnées à la part du lot */
+function patCalc(c){
+  c = effCfg(c);
+  const kgh = +c.patKgh>0 ? +c.patKgh : 1, ms = (+c.patMs>0 ? +c.patMs : 18)/100;
+  const partMS = c.aliments.filter(a=>a.actif && a.sec>0 && a.lieu==="melange" && !a.condiment).reduce((s,a)=>s+a.sec,0);
+  let parts = 0, msTot = 0; const lots = [];
+  c.lots.forEach(l=>{
+    const h = +l.patH||0, n = +l.effectif||0;
+    if(!l.pature || !(h>0) || !(n>0) || !(partMS>0)) return;
+    const msL = n*h*kgh*ms, pL = Math.min(n*cf(l), msL/partMS);
+    parts += pL; msTot += msL; lots.push({nom:l.nom, n, h, ms:msL, parts:pL, plafond: msL/partMS > n*cf(l)});
+  });
+  return {parts, ms:msTot, lots, partMS, kgh, msPct:ms*100};
+}
+/* Ration de base (100 %) d'un animal du lot : mélange × coef + condiments + part de ration traite */
+const TRAITE = [{v:0,t:"Pas de ration traite"},{v:0.5,t:"Demi ration traite"},{v:1,t:"Ration traite"}];
+const traiteTxt = v => (TRAITE.find(x=>x.v===+v)||TRAITE[0]).t;
+function lotStat(c,l){
+  c = effCfg(c);
+  const coef = cf(l), f = +l.traite||0;
+  let sec = 0, matg = 0;
+  c.aliments.filter(a=>a.actif && a.sec>0).forEach(a=>{
+    const q = a.lieu==="traite" ? ((c.ration&&c.ration.on) ? salleKg(c,l)*(+a.ms||0) : a.sec*f) : (a.condiment ? a.sec : a.sec*coef);
+    sec += q; matg += q*(+a.mat||0);
+  });
+  return {sec, mat: sec>0 ? matg/sec : 0};
+}
+
+/* ---------- Bilan nutritionnel (références INRA, version simplifiée) ----------
+   Besoins brebis laitières (INRA, repris dans INRA Productions Animales) :
+     entretien  UFL = 0,033 × PV^0,75   PDI = 2,5 × PV^0,75
+     lactation  + 0,7 UFL et + 80 g PDI par litre de lait standardisé
+     lait standardisé PLS = litres × (0,0071 × TB + 0,0043 × TP + 0,222)  (TB, TP en g/l)
+   Capacité d'ingestion en lactation (Bocquier et al., CIHEAM) : CI = 0,0255 × PV + 0,754 × PLS (UEM)
+     taux de substitution S = 0,958 − 0,374 × VEF ; encombrement du concentré = S × VEF par kg MS
+   Hors lactation : CI = 0,075 × PV^0,75 (fin de gestation : × 0,85, approximation)
+   Fin de gestation (6 dernières semaines) : UFL = 1,35 × entretien, PDI = 110 g par UFL (approximation)
+   Équilibre azoté INRA 2007 : (PDIN − PDIE) / UFL ≥ −12 (< 1 L), −6 (1 à 2 L), 0 (> 2 L) */
+const STADES = [{v:"lactation",t:"Lactation"},{v:"gestation",t:"Fin de gestation"},{v:"entretien",t:"Entretien"}];
+const stadeTxt = v => (STADES.find(s=>s.v===v)||STADES[2]).t;
+function apportsLot(c, l, coefOverride){
+  c = effCfg(c);
+  const coef = coefOverride!==undefined ? coefOverride : cf(l), f = +l.traite||0;
+  const r = {ufl:0, pdin:0, pdie:0, mat:0, ms:0, fMS:0, fUEM:0, cMS:0, mixU:0, condU:0, traU:0};
+  c.aliments.filter(a=>a.actif && a.sec>0).forEach(a=>{
+    const q = a.lieu==="traite" ? ((c.ration&&c.ration.on) ? salleKg(c,l)*(+a.ms||0) : a.sec*f) : (a.condiment ? a.sec : a.sec*coef);
+    r.ms += q; r.ufl += q*(+a.ufl||0); r.pdin += q*(+a.pdin||0); r.pdie += q*(+a.pdie||0); r.mat += q*(+a.mat||0);
+    if(a.type==="fourrage"){ r.fMS += q; r.fUEM += q*(+a.uem||0); }
+    else if(a.type==="concentre") r.cMS += q;
+    if(a.lieu==="traite") r.traU += a.sec*(+a.ufl||0);
+    else if(a.condiment) r.condU += q*(+a.ufl||0);
+    else r.mixU += a.sec*(+a.ufl||0);
+  });
+  const vef = r.fMS>0 ? r.fUEM/r.fMS : 1.1;
+  const S = Math.min(0.9, Math.max(0.2, 0.958 - 0.374*vef));
+  r.vef = vef; r.S = S;
+  r.fill = r.fUEM + S*vef*r.cMS;
+  r.pdi = Math.min(r.pdin, r.pdie);
+  r.matPct = r.ms>0 ? r.mat/r.ms : 0;
+  r.concPct = (r.fMS+r.cMS)>0 ? r.cMS/(r.fMS+r.cMS)*100 : 0;
+  return r;
+}
+function besoinsLot(l){
+  const pv = +l.pv||75, m = Math.pow(pv,0.75);
+  let ufl = 0.033*m, pdi = 2.5*m, ci = 0.075*m, pls = 0, seuil = -12;
+  if(l.stade==="lactation"){
+    pls = (+l.litres||0) * (0.0071*(+l.tb||70) + 0.0043*(+l.tp||54) + 0.222);
+    ufl += 0.7*pls; pdi += 80*pls;
+    ci = 0.0255*pv + 0.754*pls;
+    seuil = (+l.litres||0) < 1 ? -12 : (+l.litres||0) <= 2 ? -6 : 0;
+  } else if(l.stade==="gestation"){
+    ufl *= 1.35; pdi = 110*ufl; ci *= 0.85;
+  }
+  return {ufl, pdi, ci, pls, seuil};
+}
+function statut(pct, lo, hi){ // pct de couverture
+  if(pct>=lo && pct<=hi) return "ok";
+  if(pct>=lo-7 && pct<=hi+12) return "warn";
+  return "crit";
+}
+function bilanLot(c, l){
+  c = effCfg(c);
+  const a = apportsLot(c,l), b = besoinsLot(l);
+  const cU = b.ufl>0 ? a.ufl/b.ufl*100 : 0, cP = b.pdi>0 ? a.pdi/b.pdi*100 : 0, cI = b.ci>0 ? a.fill/b.ci*100 : 0;
+  const rmic = a.ufl>0 ? (a.pdin-a.pdie)/a.ufl : 0;
+  // cibles : lactation = 110-115 % des besoins en énergie et 125-130 % en PDI pour la brebis moyenne du lot
+  // (Institut de l'Élevage, Réussir Pâtre 2018) ; autres stades : 95-110 % et 95-115 % (bornes de départ, pas de référence vérifiée)
+  const lact = l.stade==="lactation", cib = lact ? {u:[110,115], p:[125,130]} : {u:[95,110], p:[95,115]};
+  const st = {
+    ufl: statut(cU, cib.u[0], cib.u[1]), pdi: statut(cP, cib.p[0], cib.p[1]),
+    ing: cI<=100 ? "ok" : cI<=106 ? "warn" : "crit",
+    rmic: rmic>=b.seuil ? "ok" : rmic>=b.seuil-6 ? "warn" : "crit",
+    conc: a.concPct<=55 ? "ok" : a.concPct<=60 ? "warn" : "crit"
+  };
+  // Conseils
+  const sug = [];
+  const uCible = b.ufl*(lact ? 1.125 : 1), dU = uCible - a.ufl;
+  if(st.ufl!=="ok" && Math.abs(dU) > b.ufl*0.03){
+    const T = c.aliments.find(x=>x.actif && x.lieu==="traite" && x.sec>0 && x.ufl>0);
+    if(l.traite>0 && T){
+      const dMS = dU / T.ufl, dBrut = dMS/(T.ms||1), now = T.sec*l.traite/(T.ms||1);
+      const cible = Math.max(0, now + dBrut);
+      sug.push(`Ration traite : ${dBrut>0?"+":"−"}${nf(Math.abs(dBrut)*1000)} g brut de ${esc(T.nom)} par brebis, soit environ ${nf(cible*1000)} g au lieu de ${nf(now*1000)} g.`);
+    }
+    if(a.mixU>0){
+      const coefOk = Math.max(0, (uCible - a.condU - (+l.traite||0)*a.traU) / a.mixU);
+      const aOk = apportsLot(c, l, coefOk), ingOk = b.ci>0 ? aOk.fill/b.ci*100 : 0;
+      sug.push(`Ou coefficient de part ${nf(coefOk,2)} au lieu de ${nf(cf(l),2)}` + (ingOk>100 ? ` : attention, ingestion à ${nf(ingOk)} % de la capacité, la brebis ne pourra pas tout manger.` : "."));
+    }
+  }
+  if(cP>cib.p[1]+15 && st.ufl!=="crit") sug.push(`PDI couverts à ${nf(cP)} % : on peut réduire l'aliment le plus azoté et économiser du concentré.`);
+  if(st.pdi!=="ok" && cP<cib.p[0] && st.ufl!=="crit") sug.push("PDI insuffisants : remplacer une partie de l'aliment le moins azoté par un aliment plus riche (ex. 26 à la place du 17).");
+  if(st.rmic!=="ok") sug.push("Azote dégradable insuffisant pour le rumen : ajouter une source d'azote (luzerne, aliment azoté).");
+  if(st.ing==="crit" && dU>0) sug.push("Ration trop encombrante : un fourrage plus riche ou plus de concentré dans la même quantité de MS.");
+  if(st.conc!=="ok") sug.push("Plus de 55 à 60 % de concentré dans la MS : risque d'acidose et de baisse du TB.");
+  const worst = Object.values(st).includes("crit") ? "crit" : Object.values(st).includes("warn") ? "warn" : "ok";
+  return {a, b, cU, cP, cI, rmic, st, sug, worst};
+}
+const ST_TXT = {ok:"OK", warn:"À surveiller", crit:"À corriger"};
+/* ---------- Ingestion observée ----------
+   kg de MS chargés ÷ (parts × jours nourris), sur les chargements enregistrés de la période.
+   Pour un lot : × coefficient de part (+ condiments par animal). Les références sont gardées dans les réglages. */
+/* MS des refus (Jack 26/11) : les aliments (granulés) sont mangés, les refus sont des tiges des fourrages un peu humides,
+   qui sèchent un peu au tapis → MS des fourrages du mélange avec leur part d'eau ajoutée, + 5 points (sans dépasser la MS des fourrages secs). */
+function msRefus(){ const r=compute(cfg), F=r.mix.filter(a=>!a.condiment&&a.type==="fourrage"), B=r.mix.reduce((s,a)=>s+a.total,0);
+  const Bf=F.reduce((s,a)=>s+a.total,0), Mf=F.reduce((s,a)=>s+a.total*(a.ms||1),0); if(!(Bf>0)||!(B>0)) return 0.7;
+  const mouille=Mf/(Bf+r.eau*Bf/B); return Math.min(Mf/Bf, mouille+0.05); }
+let ingJours = 1, ingDelAsk = null;
+function ingestionObservee(nbJours){
+  const fin = dayKey(), d0 = new Date(workDate()); d0.setDate(d0.getDate() - (nbJours-1));
+  const debut = d0.toLocaleDateString("fr-CA");
+  const msDe = a => a.ms>0 ? a.ms : ((cfg.aliments.find(x=>x.nom===a.nom)||{}).ms || 1);
+  let ms = 0, msCond = 0, partJours = 0, brebisJours = 0, jours = 0, nb = 0;
+  Object.keys(journal).filter(d=>d>=debut && d<=fin).forEach(d=>journal[d].forEach(l=>{
+    const j = Math.max(1, +l.jours||1);
+    (l.aliments||[]).forEach(a=>{ const m = (+a.kg||0)*msDe(a); if(a.cond) msCond += m; else ms += m; });
+    partJours += (+l.parts||0)*j; brebisJours += (+l.brebis||0)*j; jours += j; nb++;
+  }));
+  if(!(partJours>0)) return null;
+  // Refus : kg brut par jour de grossier laissé à l'auge, au % de MS du fourrage principal
+  const refusMs = msRefus(), refusMS = (+cfg.refusKg||0)*refusMs*jours;
+  return {debut, fin, nb, jours, refusMs, refusMS, msPart: Math.max(0, ms-refusMS)/partJours, condAnimal: brebisJours>0 ? msCond/brebisJours : 0};
+}
+/* Pesée des refus : on vide l'auge (date de départ), puis au vidage suivant on pèse le tas ;
+   refus par jour = poids pesé ÷ nombre de jours. Le résultat remplace le réglage « Refus à l'auge ». */
+function joursEntre(a, b){ return Math.max(1, Math.round((new Date(b+"T12:00:00") - new Date(a+"T12:00:00"))/86400000)); }
+function renderRefusBox(){
+  const deb = cfg.refusDebut, auj = dayKey(), hist = cfg.refusPesees || [];
+  const der = hist.length ? hist[hist.length-1] : null;
+  let h = "";
+  if(deb){
+    const j = joursEntre(deb, auj);
+    h += `<span class="note">Refus sortis la dernière fois le <b>${deb.split("-").reverse().join("/")}</b>${deb===auj ? " (aujourd'hui)" : ` · ${j} jour${j>1?"s":""} depuis`}. Quand tu les sors, pèse-les et tape le poids :</span>
+      <div class="refusin"><input type="number" inputmode="decimal" min="0" step="1" id="refusPoids" placeholder="kg pesés"><button class="btn btn-red" id="refusOk">Valider</button></div>`;
+  } else {
+    h += `<span class="note">Pour mesurer les vrais refus : vide l'auge, appuie ici, puis pèse le tas au prochain vidage.</span>`;
+  }
+  h += deb ? `<button class="linkbtn" id="refusStart">Auge vidée sans peser : repartir d'aujourd'hui</button>` : `<button class="btn btn-sober" id="refusStart">J'ai vidé l'auge aujourd'hui</button>`;
+  if(der) h += `<span class="note">Dernière pesée : ${nf(der.kg)} kg sur ${der.jours} jour${der.jours>1?"s":""} (du ${der.debut.split("-").reverse().join("/")} au ${der.fin.split("-").reverse().join("/")}), soit <b>${nf(der.parJour,1)} kg par jour</b>.</span>`;
+  $("refusBox").innerHTML = h;
+}
+document.addEventListener("click",e=>{
+  if(e.target.closest("#refusStart")){
+    cfg.refusDebut = dayKey(); commit(); renderRefus(); $("status").textContent = "Auge vidée : début de la mesure des refus";
+  }
+  if(e.target.closest("#refusOk")){
+    const kg = num($("refusPoids").value), deb = cfg.refusDebut, auj = dayKey();
+    if(!(kg>=0) || !deb || $("refusPoids").value==="") return;
+    const jours = joursEntre(deb, auj), parJour = Math.round(kg/jours*10)/10;
+    cfg.refusPesees = [...(cfg.refusPesees||[]), {debut:deb, fin:auj, kg, jours, parJour}];
+    cfg.refusKg = parJour; cfg.refusDebut = auj; // nouvelle période qui démarre au vidage
+    commit(); renderRefus(); $("status").textContent = `Refus : ${nf(parJour,1)} kg par jour`;
+  }
+});
+/* Fenêtre « Refus à l'auge » : réglage, pesée entre deux vidages et conseil sur le % de ration.
+   Repère courant : 5 à 10 % de refus du mélange distribué, preuve que les brebis mangent à volonté sans trop de gaspillage. */
+function refusPct(){
+  const hist = cfg.refusPesees || [], der = hist.length ? hist[hist.length-1] : null;
+  let debut, fin;
+  if(der){ debut = der.debut; fin = der.fin; } else { const d0 = new Date(workDate()); d0.setDate(d0.getDate()-6); debut = d0.toLocaleDateString("fr-CA"); fin = dayKey(); }
+  let kg = 0, jours = 0;
+  Object.keys(journal).filter(d=>d>=debut && d<=fin).forEach(d=>journal[d].forEach(l=>{
+    kg += (l.aliments||[]).reduce((t,a)=>t+(+a.kg||0),0) + (+l.eau||0); jours += Math.max(1,+l.jours||1);
+  }));
+  return jours>0 ? {pct: (+cfg.refusKg||0)/(kg/jours)*100, parJour: kg/jours, debut, fin} : null;
+}
+function renderRefus(){
+  renderRefusBox();
+  { const four = cfg.aliments.filter(a=>a.actif && a.type==="fourrage" && a.sec>0).sort((a,b)=>b.sec-a.sec)[0];
+    $("refusVal").textContent = nf(cfg.refusKg, Number.isInteger(+cfg.refusKg)?0:1)+" kg";
+    $("refusNote").textContent = `${(cfg.refusPesees||[]).length ? "dernière pesée" : "estimation, en attendant la première pesée"} · retiré de l'ingestion (≈ ${nf(cfg.refusKg*msRefus(),1)} kg MS à ${nf(msRefus()*100)} % : tiges des fourrages un peu humides)`; }
+  const R = refusPct(), c = $("refusConseil");
+  if(!R){ c.innerHTML = `<p class="note">Pas encore assez de chargements enregistrés pour comparer.</p>`; return; }
+  const p = R.pct, pctAct = +cfg.pct||100;
+  let txt, propose = null;
+  if(p > 10){ propose = Math.max(50, Math.round(pctAct*(1-(p-7)/100)/5)*5); txt = `<span class="st warn">${nf(p,1)} % de refus</span> C'est beaucoup : au-delà de 10 %, une partie de la ration est gaspillée.`; }
+  else if(p < 5 && p >= 4) txt = `<span class="st ok">${nf(p,1)} % de refus</span> Un peu sous la plage habituelle de 5 à 10 % : elles mangent presque tout. On peut augmenter un peu la ration.`;
+  else if(p < 4){ propose = Math.round(pctAct*(1+(6-p)/100)/5)*5; txt = `<span class="st warn">${nf(p,1)} % de refus</span> C'est peu : les brebis risquent de manquer, ou de manger aussi le plus grossier.`; }
+  else txt = `<span class="st ok">${nf(p,1)} % de refus</span> Dans la plage habituelle de 5 à 10 % : elles mangent à volonté et laissent le plus grossier. Rien à changer.`;
+  c.innerHTML = `<p>${txt}</p><p class="note">${nf(cfg.refusKg,0)} kg de refus sur ${nf(R.parJour)} kg distribués par jour en moyenne (eau comprise).</p>`
+    + (propose!==null && propose!==pctAct ? `<p>Proposition : ration du jour à <b>${propose} %</b> au lieu de ${pctAct} %.</p><button class="btn btn-red" id="refusAppli" data-p="${propose}">Passer la ration à ${propose} %</button>` : "");
+}
+document.addEventListener("click",e=>{
+  const b = e.target.closest("#refusAppli"); if(!b) return;
+  cfg.pct = +b.dataset.p; commit(); renderRefus(); $("status").textContent = `Ration du jour à ${cfg.pct} %`;
+});
+function renderIngestion(){
+  $("refusLien").textContent = `${nf(cfg.refusKg, Number.isInteger(+cfg.refusKg)?0:1)} kg brut par jour · toucher pour peser les refus`;
+  document.querySelectorAll("[data-ingj]").forEach(b=>b.setAttribute("aria-pressed", +b.dataset.ingj===ingJours));
+  const o = ingestionObservee(ingJours);
+  if(!o){ $("ingObs").innerHTML = `<p class="note">Aucun chargement enregistré sur cette période.</p>`; $("ingKeep").hidden = true; }
+  else {
+    $("ingKeep").hidden = false;
+    const lots = cfg.lots.filter(l=>(+l.effectif||0)>0);
+    $("ingObs").innerHTML = `<div class="row"><span>Par part et par jour<br><span class="note">${o.nb} chargement${o.nb>1?"s":""}, ${o.jours} jour${o.jours>1?"s nourris":" nourri"}</span></span><b>${nf(o.msPart,2)} kg MS</b></div>`
+      + lots.map(l=>{
+          const kg = o.msPart*cf(l) + o.condAnimal, b = besoinsLot(l);
+          return `<div class="row"><span>${esc(l.nom)} <span class="note">· coef ${nf(cf(l),2)} · ${stadeTxt(l.stade).toLowerCase()} · ${nf(l.pv)} kg</span></span><b>${nf(kg,2)} kg MS</b></div>
+            <div class="note">soit ${nf(kg/(+l.pv||75)*100,1)} % du poids vif · capacité INRA estimée ${nf(b.ci,2)} UEM</div>`;
+        }).join("");
+  }
+  const refs = cfg.refsIngestion || [];
+  $("ingRefs").innerHTML = refs.length ? `<div class="sep"></div><h2>Références gardées</h2>` + refs.slice().reverse().map((r,k)=>{
+    const i = refs.length-1-k;
+    return `<div class="dayrow"><div class="row"><span><b>${esc(r.titre)}</b><br><span class="note">${r.debut.split("-").reverse().join("/")} au ${r.fin.split("-").reverse().join("/")} · ${r.jours} jour${r.jours>1?"s":""}${r.refusKg!==undefined?` · refus ${nf(r.refusKg)} kg/j retirés`:""}</span></span><b>${nf(r.msPart,2)} kg MS/part</b></div>
+      ${(r.lots||[]).map(l=>`<span class="note">${esc(l.nom)} (${esc(l.stade)}, coef ${nf(cf(l),2)}) : <b>${nf(l.kg,2)} kg MS</b> par animal et par jour</span>`).join("<br>")}
+      ${ingDelAsk===i ? `<div class="actions"><button class="btn btn-rust" data-refkeep="${i}">Garder</button><button class="btn btn-red" data-refdel="${i}">Supprimer</button></div>` : `<button class="linkbtn" data-refask="${i}">Supprimer cette référence</button>`}</div>`;
+  }).join("") : "";
+}
+document.addEventListener("click",e=>{
+  const t = e.target.closest("[data-ingj],[data-refask],[data-refkeep],[data-refdel],[data-refus],#ingKeep"); if(!t) return;
+  if(t.dataset.ingj){ ingJours = +t.dataset.ingj; }
+  else if(t.dataset.refus){ cfg.refusKg = Math.max(0, Math.min(500, (+cfg.refusKg||0) + (+t.dataset.refus))); store("cfg",cfg); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); renderRefus(); }
+  else if(t.id==="ingKeep"){
+    const o = ingestionObservee(ingJours); if(!o) return;
+    const m = +o.fin.slice(5,7), y = +o.fin.slice(0,4);
+    const saisonTxt = m>=9 && m<=11 ? "Automne" : (m===12 || m<=2) ? "Hiver" : m<=5 ? "Printemps" : "Été";
+    const lots = cfg.lots.filter(l=>(+l.effectif||0)>0).map(l=>({nom:l.nom, stade:stadeTxt(l.stade).toLowerCase(), coef:cf(l), pv:+l.pv||75, kg:Math.round((o.msPart*cf(l)+o.condAnimal)*100)/100}));
+    cfg.refsIngestion = [...(cfg.refsIngestion||[]), {titre:`${saisonTxt} ${y}`, debut:o.debut, fin:o.fin, jours:o.jours, refusKg:+cfg.refusKg||0, msPart:Math.round(o.msPart*100)/100, lots}];
+    commit(); $("status").textContent = "Référence d'ingestion gardée";
+  }
+  else if(t.dataset.refask!==undefined){ ingDelAsk = +t.dataset.refask; }
+  else if(t.dataset.refkeep!==undefined){ ingDelAsk = null; }
+  else if(t.dataset.refdel!==undefined){ cfg.refsIngestion.splice(+t.dataset.refdel,1); ingDelAsk = null; commit(); }
+  renderIngestion();
+});
+function renderNutri(){
+  const cards = cfg.lots.map(l=>{
+    const B = bilanLot(cfg, l), a = B.a, b = B.b, off = !((+l.effectif||0)>0);
+    const row = (lbl, val, pct, st) => `<span>${lbl}</span><span class="v">${val}</span><span class="st ${st}">${nf(pct)} %</span>`;
+    return `<div class="ncard${off?" off":""}">
+      <div class="nhead"><b>${esc(l.nom)}</b><span>${nf(l.effectif)} · ${stadeTxt(l.stade)}${l.stade==="lactation"?` · ${nf(l.litres,1)} L`:""} · ${nf(l.pv)} kg</span>${off ? `<span class="st warn">Lot vide</span>` : `<span class="st ${B.worst}">${ST_TXT[B.worst]}</span>`}</div>
+      <div class="ngrid">
+        ${row("Énergie", `${nf(a.ufl,2)} / ${nf(b.ufl,2)} UFL`, B.cU, B.st.ufl)}
+        ${row("PDI", `${nf(a.pdi)} / ${nf(b.pdi)} g`, B.cP, B.st.pdi)}
+        ${row("Ingestion", `${nf(a.fill,2)} / ${nf(b.ci,2)} UEM`, B.cI, B.st.ing)}
+        <span>Concentré dans la MS</span><span class="v">${nf(a.cMS,2)} kg</span><span class="st ${B.st.conc}">${nf(a.concPct)} %</span>
+        <span>Équilibre azoté rumen</span><span class="v">seuil ${nf(b.seuil)}</span><span class="st ${B.st.rmic}">${B.rmic>=0?"+":""}${nf(B.rmic,1)}</span>
+        <span>Protéines (MAT) · MS</span><span class="v">${nf(a.ms,2)} kg MS</span><span class="st ok">${nf(a.matPct,1)} %</span>
+      </div>
+      ${B.sug.length && !off ? `<div class="nsug"><b>Conseil</b>${B.sug.map(s=>`<span>${s}</span>`).join("")}</div>` : ""}
+    </div>`;
+  });
+  $("nutri").innerHTML = cards.join("");
+  const nv = cfg.aliments.filter(a=>a.actif && a.sec>0 && !a.vOk && a.type!=="mineral").map(a=>esc(a.nom));
+  renderIngestion();
+  $("nutriWarn").innerHTML = nv.length ? `<span class="st warn">Valeurs estimées</span> ${nv.join(", ")} : remplace les UFL, PDIN, PDIE et UEM par tes analyses dans Réglages › Aliments.` : "";
+}
+function pireStatut(){
+  const act = cfg.lots.filter(l=>(+l.effectif||0)>0).map(l=>bilanLot(cfg,l).worst);
+  return act.includes("crit") ? "crit" : act.includes("warn") ? "warn" : "ok";
+}
+
+/* ---------- Écran principal ---------- */
+/* « Depuis la dernière fois » (Jack 27/11 14 h 50) : on compare le total et ce qui le fait bouger
+   (effectifs et parts de chaque lot, réglages de l'onglet Ration, MS du jour, % du jour, jours, humidité)
+   à l'état laissé à la fin de la dernière ouverture de KEENAN. */
+const SNAP_REF = load("snap");
+const MONTEE_J = 20;   // Jack 13/12 13 h 51 : retour à 20 jours « pour voir » (elles calaient) ; 27/11 → 13/12 : 14 jours
+function snapNow(r,L){ const B=(typeof BB!=="undefined")?BB:{};
+  return {t:Date.now(), p:1, total:Math.round(L.totalPlan), parts:Math.round(r.parts*10)/10,
+    lots:cfg.lots.map(l=>({n:l.nom, e:+l.effectif||0, c:Math.round(cf(l)*1000)/1000})),
+    al:cfg.aliments.filter(a=>a.actif).map(a=>({n:a.nom, ms:Math.round((+a.ms||0)*100), q:Math.round((+a.sec||0)*1000)/1000})),
+    cible:B.cible, ingTr:B.ingTr, pct:cfg.pct, jours:r.jours, hum:cfg.humCible}; }
+function chgMaj(r,L){ const N=snapNow(r,L), R=SNAP_REF, el=$("chgLine"); store("snap",N);
+  if(!el) return; if(!R||R.total==null||!R.p){ el.hidden=true; return; }   // ancienne référence (avec corrections de pesée) : on attend la suivante
+  const d=N.total-R.total, why=[], f2=v=>nf(v,2);
+  const kgPart = N.parts>0 ? N.total/N.parts : 0;
+  N.lots.forEach(l=>{ const o=(R.lots||[]).find(x=>x.n===l.n); if(!o||(!o.e&&!l.e)) return;
+    if(o.e!==l.e) why.push(`${l.n} : ${o.e} → ${l.e}`);
+    else if(Math.abs(o.c-l.c)>=0.005) why.push(`${l.n} : part ${f2(o.c)} → ${f2(l.c)}${/agnel/i.test(l.n)?" (montée après l'agnelage)":""}`); });
+  if(R.cible!=null&&Math.abs((R.cible||0)-(N.cible||0))>=0.005) why.push(`Pleine = 1 part : ${f2(R.cible)} → ${f2(N.cible)} kg MS`);
+  if(R.ingTr!=null&&Math.abs((R.ingTr||0)-(N.ingTr||0))>=0.005) why.push(`Brebis à la traite : ${f2(R.ingTr)} → ${f2(N.ingTr)} kg MS`);
+  N.al.forEach(a=>{ const o=(R.al||[]).find(x=>x.n===a.n); if(!o){ why.push(`${a.n} ajouté`); return; }
+    if(o.ms!==a.ms) why.push(`MS ${a.n} : ${o.ms} → ${a.ms} %`); else if(Math.abs(o.q-a.q)>=0.005) why.push(`${a.n} : ${f2(o.q)} → ${f2(a.q)} kg MS par part`); });
+  (R.al||[]).forEach(o=>{ if(!N.al.find(a=>a.n===o.n)) why.push(`${o.n} retiré`); });
+  if(R.pct!==N.pct) why.push(`Ration du jour : ${nf(R.pct)} → ${nf(N.pct)} %`);
+  if(R.jours!==N.jours) why.push(`Mélange pour : ${R.jours} → ${N.jours} j`);
+  if(R.hum!==N.hum) why.push(`Humidité visée : ${nf(R.hum)} → ${nf(N.hum)} %`);
+  if(Math.abs(d)<1 && !why.length){ el.hidden=true; return; }
+  const dp=Math.round((N.parts-(R.parts||0))*10)/10;
+  el.hidden=false;
+  el.innerHTML = `<b>Depuis la dernière fois (${new Date(R.t).toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit"})} ${new Date(R.t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}) : ${d>0?"+":""}${nf(d)} kg</b>`
+    + (dp? `<br>Parts : ${nf(R.parts,1)} → ${nf(N.parts,1)} (${dp>0?"+":""}${nf(dp,1)}, ≈ ${dp>0?"+":""}${nf(dp*kgPart)} kg)` : "")
+    + (why.length? why.map(w=>"<br>· "+esc(w)).join("") : "<br>· aucune cause trouvée (à signaler à Claude)"); }
+function render(){
+  const r = compute(cfg);
+  try{ stockAlerte(r); }catch(e){}
+  $("today").textContent = "Chargement du " + workDate().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+  renderJourResume(r);
+  $("lotline").textContent = nf(r.brebis)+" brebis · "+nf(r.parts,1)+" parts"+(r.pat.parts>0?" (pâture −"+nf(r.pat.parts,1)+")":"")+(baseOf(cfg)===1?"":" · ration base 86 % MS")+" — modifier les lots";
+  $("pctVal").textContent = nf(cfg.pct)+" %";
+  $("pctRow").classList.toggle("pct-off", +cfg.pct !== 100);
+  $("joursVal").textContent = r.jours+" j";
+  $("joursRow").classList.toggle("pct-off", r.jours !== 1);
+  $("joursNote").textContent = r.jours>1
+    ? `${nf(cfg.pct)} % × ${r.jours} jours = ${nf(cfg.pct*r.jours)} % de la ration ; condiments × ${r.jours}`
+    : "ration × jours, condiments à dose pleine";
+  $("humVal").textContent = nf(cfg.humCible)+" %";
+  $("humSans").textContent = r.eau>0 ? `sans eau : ${nf(r.humSans,1)} %` : `sans eau : ${nf(r.humSans,1)} %, pas d'eau à mettre`;
+
+  const L = loadItems(r);
+  // Jack 16/12 : le gros chiffre = toujours le calcul juste (prévu) ; le poids réel pesé est écrit en petit dessous
+  $("total").innerHTML = nf(L.totalPlan)+' <small>kg</small>';
+  try{ chgMaj(r,L); }catch(e){}
+  let cum = 0;
+  // Minuteur de mélange : placé juste après le dernier fourrage
+  let lastFour = -1;
+  L.items.forEach((it,i)=>{ if(!it.water && !it.godet && !it.membre && it.a && it.a.type==="fourrage") lastFour = i; });
+  // Tant que le minuteur n'a pas été lancé, les aliments après le dernier fourrage restent fermés
+  const locked = lastFour>=0 && !(done.tm || timerEnd>0 || timerPause>0);
+  const html = L.items.map((it,idx)=>{
+    const h = (locked && idx>lastFour) ? lockedHtml(it) : itemHtml(it);
+    return idx===lastFour ? h + timerHtml() + (locked && lastFour<L.items.length-1 ? `<p class="note lockmsg">Aliments, minéraux et condiments s'ouvrent quand tu lances le minuteur.</p>` : "") : h;
+  }).join("");
+  function lockedHtml(it){
+    const nom = it.godet ? "Godet aliments" : esc(it.a.nom);
+    return `<div class="item locked" aria-disabled="true"><div class="lrow"><span>${nom}</span><span>${kgTxt(it.membre ? it.planned : it.act)} kg</span></div></div>`;
+  }
+  function itemHtml(it){
+    const d = !!done[it.key];
+    if(it.godet){
+      cum += it.act;
+      return `<div class="item godet${d?" done":""}">
+      <button class="itemMain" data-i="g" aria-pressed="${d}">
+        <span class="tick">${d?"✓":""}</span>
+        <span><span class="name">Godet aliments</span><span class="sub">${it.n} aliments en bassines et condiments${cumulOn?` <span class="cumul">Pesée mélangeuse : ${nf(cum)} kg</span>`:""}</span></span>
+        <span class="qty">${kgTxt(it.planned)}<span>kg au godet</span></span>
+      </button>
+      ${peseeLigne(it, L.items)}
+      ${it.adj ? `<span class="note">Écart réparti sur les ${it.n} aliments du godet</span>` : ""}</div>`;
+    }
+    if(!it.membre) cum += it.act;
+    const sub = it.water
+      ? `(${duree(it.act,cfg.debit)} de robinet)`
+      : (it.a.condiment ? partTxt(it.a.brutPart).replace("/part","/animal")+` × ${nf(r.brebis)}`+(r.jours>1?` × ${r.jours} j`:"") : partTxt(it.a.brutPart*cfg.pct/100*r.jours))
+        + (!it.a.msOk?' <span class="chip">taux MS à vérifier</span>':"");
+    const isF = !it.water && !it.membre && it.a.type==="fourrage";
+    const show = it.planned; // on affiche l'objectif ; le poids lu et le manque sont sur le bouton « Poids mélangeuse »
+    const bass = !it.water && it.a.bassine>0 ? `<span class="bass">${bassTxt(show,it.a.bassine)}</span>` : "";
+    return `<div class="item${it.water?" water":""}${d?" done":""}">
+      <button class="itemMain" data-i="${it.key}" aria-pressed="${d}">
+        <span class="tick">${d?"✓":""}</span>
+        <span><span class="name">${it.water?"Eau":esc(it.a.nom)}</span><span class="sub">${sub}${cumulOn && !it.membre?` <span class="cumul">Pesée mélangeuse : ${nf(cum)} kg</span>`:""}${it.membre?` <span class="cumul">→ godet</span>`:""}</span></span>
+        <span class="qty">${it.water?nf(show):kgTxt(show)}<span>${it.water?"litres":"kg"}</span>${bass}</span>
+      </button>
+      ${it.membre ? (it.adj ? `<span class="ecart">réel après pesée du godet : ${kgTxt(it.act)} kg (${it.adj>0?"+":"−"}${kgTxt(Math.abs(it.adj))})</span>` : "") : peseeLigne(it, L.items)}${it.water ? eauTimerHtml(it) : ""}${(!it.water && !it.membre && it.a.type==="fourrage") ? `<div class="msadj">
+        <span style="display:flex;align-items:center;gap:6px"><button type="button" class="arr" data-ordi="${it.a.i}" data-d="-1" aria-label="Charger ${esc(it.a.nom)} plus tôt" ${fourPrem(it.a.i)?"disabled":""}>▲</button><button type="button" class="arr" data-ordi="${it.a.i}" data-d="1" aria-label="Charger ${esc(it.a.nom)} plus tard" ${fourDern(it.a.i)?"disabled":""}>▼</button>Taux de MS</span>
+        <div class="stepper"><button type="button" class="step sm" data-msi="${it.a.i}" data-d="-1" aria-label="Baisser le taux de MS de ${esc(it.a.nom)}">−</button>
+        <b>${nf(it.a.ms*100)} %</b>
+        <button type="button" class="step sm" data-msi="${it.a.i}" data-d="1" aria-label="Monter le taux de MS de ${esc(it.a.nom)}">+</button></div></div>` : ""}${(!it.water && it.a && it.a.condiment) ? `<div class="msadj">
+        <span>Dose par brebis</span>
+        <div class="stepper"><button type="button" class="step sm" data-dosei="${it.a.i}" data-d="-1" aria-label="Baisser la dose de ${esc(it.a.nom)}">−</button>
+        <b>${nf(Math.round((+it.a.sec||0)*1000))} g</b>
+        <button type="button" class="step sm" data-dosei="${it.a.i}" data-d="1" aria-label="Monter la dose de ${esc(it.a.nom)}">+</button></div></div>` : ""}</div>`;   /* Jack 16/12 : minéraux, levures (condiments) : dose en grammes par brebis réglée sur la ligne de chargement */
+  }
+  $("list").innerHTML = html || `<p class="note">Aucun aliment dans la mélangeuse. Ouvre les réglages pour saisir la ration.</p>`;
+  tickTimer();
+  const n = L.items.length;
+  const k = L.items.filter(it=>done[it.key]).length;
+  $("bar").style.width = n ? (k/n*100)+"%" : "0";
+  const allDone = n>0 && k===n;
+  { const ec = Math.round(L.totalAct)-Math.round(L.totalPlan), el = $("reelLine");   // écart entre les chiffres affichés, pour que l'addition tombe juste
+    el.hidden = ec===0;
+    el.textContent = `${allDone ? "Réellement chargé" : "Avec les pesées déjà saisies"} : ${nf(L.totalAct)} kg (${ec>0?"+":"−"}${nf(Math.abs(ec))})`; }
+  $("progressTxt").textContent = allDone ? "Mélangeuse chargée" : `${k} / ${n} chargés`;
+  // Alerte capacité
+  const cap = +cfg.capacite||0;
+  $("capAlert").hidden = !(cap>0 && L.totalAct>cap);
+  { const al = aliAlerte(); $("aliAlert").hidden = !al; if(al) $("aliAlert").innerHTML = al; }
+  if(cap>0 && L.totalAct>cap) $("capAlert").textContent = `Attention : ${nf(L.totalAct)} kg à charger, au-dessus de la capacité de la KEENAN (${nf(cap)} kg). Vérifie la ration, le % ou le nombre de jours.`;
+  // Bandeau qui suit le défilement
+  const next = L.items.find(it=>!done[it.key]);
+  $("miniTotal").textContent = nf(L.totalPlan)+" kg";
+  $("miniNext").textContent = next ? `→ ${next.water?"Eau":next.godet?"Godet aliments":next.a.nom} : ${next.water?nf(next.act)+" L":kgTxt(next.act)+" kg"}` : "Mélangeuse chargée";
+  $("miniProg").textContent = `${k}/${n}`;
+  // Enregistrement du jour
+  const saved = (journal[dayKey()]||[]).length>0;
+  $("saveDay").classList.toggle("ready", allDone && !saved);
+  $("saveDay").textContent = saved ? "Modifier ou enregistrer pour demain" : allDone ? "Tout est chargé : enregistrer le chargement" : "Enregistrer le chargement du jour";
+  refreshSaveNote(k>0);
+  { const sb = seasonBounds(0), nj = Object.keys(journal).filter(d=>d>=sb.start && d<sb.end).reduce((s,d)=>s+journal[d].reduce((t,l)=>t+Math.max(1,+l.jours||1),0),0);
+    $("bilanBtnTxt").textContent = `${sb.label} · ${nj} jour${nj>1?"s":""} nourri${nj>1?"s":""}`; }
+  const ps = pireStatut();
+  $("repBtnVal").innerHTML = `<span class="st ${ps}">${ST_TXT[ps]}</span>`;
+  if(current==="reperes") renderNutri();
+  $("mat").textContent = nf(r.mat,1)+" %";
+  $("msMix").textContent = nf(r.secMix,2)+" kg";
+  $("msBase").textContent = nf(r.secBase,2)+" kg";
+  $("matMix").textContent = nf(r.mixMat,1)+" %";
+  $("lotStats").innerHTML = lotStatsHtml(cfg, r);
+}
+
+/* ---------- Minuteur de mélange ----------
+   Lancé après le dernier fourrage ; compte à rebours, heure de fin, alarme sonore et vibration.
+   L'heure de fin est gardée sur le téléphone : le minuteur reste juste même si la page est rechargée. */
+let timerEnd = +load("timerEnd") || 0, timerPause = +load("timerPause") || 0, timerRang = false, audioCtx = null, alarmTimer = null, wakeLock = null;
+const hhmm = t => new Date(t).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":"," h ");
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
+function timerHtml(){
+  const now = Date.now(), run = timerEnd>0 && now<timerEnd, fini = timerEnd>0 && now>=timerEnd;
+  if(timerPause>0) return `<div class="timer pause" id="timerBox">
+    <div class="tname">Minuteur en pause</div>
+    <div class="tbig">${mmss(timerPause)}</div>
+    <div class="note">Reprise maintenant : fin à ${hhmm(now+timerPause)}</div>
+    <div class="actions"><button class="btn btn-green" data-timer="resume">Reprendre</button><button class="btn btn-rust" data-timer="stop">Arrêter</button></div></div>`;
+  if(fini) return `<div class="timer fini" id="timerBox">
+    <div class="tname">Mélange terminé</div>
+    <div class="tbig">0:00</div>
+    <div class="note">Fin prévue à ${hhmm(timerEnd)}</div>
+    <button class="btn btn-red" data-timer="stop">OK, arrêter l'alarme</button></div>`;
+  if(run) return `<div class="timer run" id="timerBox">
+    <div class="tname">Minuteur de mélange</div>
+    <div class="tbig" id="tLeft">${mmss(timerEnd-now)}</div>
+    <div class="note">Fin du mélange à <b id="tEnd">${hhmm(timerEnd)}</b></div>
+    <div class="actions"><button class="btn btn-sober" data-timer="pause">Pause</button><button class="btn btn-sober" data-timer="plus">+ 1 min</button><button class="btn btn-rust" data-timer="stop">Arrêter</button></div></div>`;
+  return `<div class="timer" id="timerBox">
+    <div class="row srow"><div><h2>Minuteur</h2><span class="note">À lancer une fois le dernier fourrage posé</span></div>
+      <div class="stepper">
+        <button type="button" class="step" data-timer="moins" aria-label="Une minute de moins">−</button>
+        <b>${cfg.minuteur} min</b>
+        <button type="button" class="step" data-timer="plusreg" aria-label="Une minute de plus">+</button>
+      </div></div>
+    <button class="btn btn-green" data-timer="go">Lancer : fin à ${hhmm(Date.now()+cfg.minuteur*60000)}</button></div>`;
+}
+function bip(){
+  try{
+    if(!audioCtx) return;
+    const t0 = audioCtx.currentTime;
+    [0,0.35,0.7].forEach(dt=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "square"; o.frequency.value = 1760;
+      g.gain.setValueAtTime(0.0001, t0+dt); g.gain.exponentialRampToValueAtTime(0.6, t0+dt+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+dt+0.25);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t0+dt); o.stop(t0+dt+0.3);
+    });
+  }catch(e){}
+  try{ navigator.vibrate && navigator.vibrate([400,150,400,150,400]); }catch(e){}
+}
+function startAlarm(){
+  if(alarmTimer) return;
+  bip(); let n = 0;
+  alarmTimer = setInterval(()=>{ bip(); if(++n>=40) stopAlarmSound(); }, 1500); // environ 1 minute
+}
+function stopAlarmSound(){ clearInterval(alarmTimer); alarmTimer = null; try{ navigator.vibrate && navigator.vibrate(0); }catch(e){} }
+async function lockScreen(){ try{ if(navigator.wakeLock) wakeLock = await navigator.wakeLock.request("screen"); }catch(e){} }
+function unlockScreen(){ try{ wakeLock && wakeLock.release(); }catch(e){} wakeLock = null; }
+/* Jack 01/12 : l'écran reste allumé tant que KEENAN est ouvert (verrou permanent, en plus de celui des minuteurs) */
+let ecranK=null; async function ecranAllume(){ try{ if(navigator.wakeLock&&document.visibilityState==="visible"&&(!ecranK||ecranK.released)) ecranK=await navigator.wakeLock.request("screen"); }catch(e){} }
+document.addEventListener("visibilitychange",ecranAllume); ["pointerdown","keydown"].forEach(t=>document.addEventListener(t,ecranAllume,{passive:true})); ecranAllume();
+/* Pré-alerte une minute avant la fin : deux bips courts + une vibration */
+function preBip(){
+  try{
+    if(audioCtx){
+      const t0 = audioCtx.currentTime;
+      [0,0.25].forEach(dt=>{
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = 1320;
+        g.gain.setValueAtTime(0.0001, t0+dt); g.gain.exponentialRampToValueAtTime(0.5, t0+dt+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0+dt+0.18);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t0+dt); o.stop(t0+dt+0.2);
+      });
+    }
+  }catch(e){}
+  try{ navigator.vibrate && navigator.vibrate([250,120,250]); }catch(e){}
+}
+let timerPre = false, eauPre = false;
+/* Minuteur du robinet (ligne Eau) : durée = litres à mettre ÷ débit */
+let eauEnd = +load("eauEnd") || 0, eauPause = +load("eauPause") || 0, eauRang = false;
+if(eauEnd>0 && Date.now()>=eauEnd) eauRang = true;
+if(timerEnd>0 && timerEnd-Date.now()<=60000) timerPre = true;
+if(eauEnd>0 && eauEnd-Date.now()<=60000) eauPre = true;
+function eauTimerHtml(it){
+  const now = Date.now(), dur = cfg.debit>0 ? it.act/cfg.debit*60000 : 0;
+  if(!(dur>0)) return "";
+  if(eauPause>0) return `<div class="etimer pause"><span>Robinet en pause · <b>${mmss(eauPause)}</b></span>
+    <div class="actions"><button class="btn btn-green" data-timer="eauresume">Reprendre</button><button class="btn btn-rust" data-timer="eaustop">Arrêter</button></div></div>`;
+  if(eauEnd>0 && now>=eauEnd) return `<div class="etimer fini"><span class="tname">Fermer le robinet !</span>
+    <button class="btn btn-red" data-timer="eaudone">Robinet fermé</button></div>`;
+  if(eauEnd>0) return `<div class="etimer run"><span>Robinet ouvert · <b id="eLeft">${mmss(eauEnd-now)}</b> · fermer à <b>${hhmm(eauEnd)}</b></span>
+    <div class="actions"><button class="btn btn-sober" data-timer="eaupause">Pause</button><button class="btn btn-rust" data-timer="eaustop">Arrêter</button></div></div>`;
+  return `<button class="btn btn-green" data-timer="eaugo" data-ms="${Math.round(dur)}">Ouvrir le robinet : minuteur ${duree(it.act,cfg.debit)}</button>`;
+}
+function tickTimer(){
+  const now = Date.now();
+  if(timerEnd>0){
+    const left = timerEnd - now;
+    if(left>0){
+      const el = $("tLeft"); if(el) el.textContent = mmss(left);
+      if(left<=60000 && !timerPre){ timerPre = true; preBip(); }
+    } else if(!timerRang){
+      timerRang = true; startAlarm();
+      if(current==="main") render();
+    }
+  }
+  if(eauEnd>0){
+    const left = eauEnd - now;
+    if(left>0){
+      const el = $("eLeft"); if(el) el.textContent = mmss(left);
+      if(left<=60000 && !eauPre){ eauPre = true; preBip(); }
+    } else if(!eauRang){
+      eauRang = true; startAlarm();
+      if(current==="main") render();
+    }
+  }
+}
+setInterval(tickTimer, 1000);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ tickTimer(); if((timerEnd>0 && Date.now()<timerEnd) || (eauEnd>0 && Date.now()<eauEnd)) lockScreen(); } });
+const unlockAudio = () => { try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){} };
+$("list").addEventListener("click",e=>{
+  const t = e.target.closest("[data-timer]"); if(!t) return;
+  e.stopPropagation();
+  const act = t.dataset.timer;
+  if(act==="go"){
+    try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){}
+    timerEnd = Date.now() + cfg.minuteur*60000; timerRang = false; timerPre = cfg.minuteur*60000<=60000; store("timerEnd", timerEnd); lockScreen();
+    done.tm = true; store("done-"+dayKey(), done);
+  } else if(act==="pause"){
+    timerPause = Math.max(1000, timerEnd - Date.now()); timerEnd = 0; store("timerPause", timerPause); store("timerEnd", 0); unlockScreen();
+  } else if(act==="resume"){
+    try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume(); }catch(e){}
+    timerEnd = Date.now() + timerPause; timerPre = timerPause<=60000; timerPause = 0; timerRang = false; store("timerEnd", timerEnd); store("timerPause", 0); lockScreen();
+  } else if(act==="plus"){
+    timerEnd += 60000; if(timerEnd-Date.now()>60000) timerPre = false; store("timerEnd", timerEnd);
+  } else if(act==="eaugo"){
+    unlockAudio();
+    const ms = +t.dataset.ms||0; eauEnd = Date.now() + ms; eauRang = false; eauPre = ms<=60000; store("eauEnd", eauEnd); lockScreen();
+  } else if(act==="eaupause"){
+    eauPause = Math.max(1000, eauEnd - Date.now()); eauEnd = 0; store("eauPause", eauPause); store("eauEnd", 0);
+  } else if(act==="eauresume"){
+    unlockAudio();
+    eauEnd = Date.now() + eauPause; eauPre = eauPause<=60000; eauPause = 0; eauRang = false; store("eauEnd", eauEnd); store("eauPause", 0); lockScreen();
+  } else if(act==="eaustop" || act==="eaudone"){
+    eauEnd = 0; eauPause = 0; eauRang = false; store("eauEnd", 0); store("eauPause", 0); stopAlarmSound();
+    if(act==="eaudone"){ done.w = true; store("done-"+dayKey(), done); }
+  } else if(act==="stop"){
+    timerEnd = 0; timerPause = 0; timerRang = false; store("timerEnd", 0); store("timerPause", 0); stopAlarmSound(); unlockScreen();
+  } else if(act==="moins" || act==="plusreg"){
+    cfg.minuteur = Math.min(60, Math.max(1, cfg.minuteur + (act==="moins"?-1:1)));
+    store("cfg",cfg); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500);
+  }
+  render();
+}, true);
+// Au rechargement, si le minuteur était déjà fini, on n'affiche que l'écran « terminé » (pas d'alarme sans geste)
+if(timerEnd>0 && Date.now()>=timerEnd) timerRang = true;
+
+/* ---------- Pesée des fourrages ----------
+   On tape le poids réellement chargé (pesée du chargeur ou de la mélangeuse) ; l'appli affiche le manque.
+   Le réel est gardé comme écart au prévu dans adj[clé] (0 compris : « pesé, c'est juste »). */
+/* Poids déjà dans la mélangeuse avant cette ligne (eau, fourrages et godet déjà chargés, au réel) */
+function cumAvant(items, key){
+  let c = 0;
+  for(const it of items){ if(it.key===key) break; if(!it.membre) c += it.act; }
+  return c;
+}
+const nomItem = it => it.water ? "Eau" : it.godet ? "Godet aliments" : it.a.nom;
+function peseeLigne(it, items){
+  const avant = cumAvant(items, it.key), cible = avant + it.planned, lu = avant + it.act;
+  const pese = Object.prototype.hasOwnProperty.call(adj, it.key), diff = it.act - it.planned;
+  const etat = !pese ? `<span class="pb-s">Saisir ›</span>`
+    : diff < -0.5 ? `<span class="pb-s">Lu ${nf(lu)} kg</span><span class="st warn">manque ${nf(-diff)} kg</span>`
+    : diff > 0.5 ? `<span class="pb-s">Lu ${nf(lu)} kg</span><span class="st warn">+ ${nf(diff)} kg</span>`
+    : `<span class="pb-s">Lu ${nf(lu)} kg</span><span class="st ok">juste</span>`;
+  return `<button class="pbtn${pese?" fait":""}" data-pesee="${it.key}" aria-label="Poids lu sur la mélangeuse pour ${esc(nomItem(it))}">
+      <span class="pb-l"><span class="pb-t">Mélangeuse</span><span class="pb-c">viser <b>${nf(cible)} kg</b></span></span>
+      <span class="pb-r">${etat}</span>
+    </button>`;
+}
+let pKey = null, pStr = "", pMode = "total";
+function peseeItem(){ return loadItems(compute(cfg)).items.find(x=>x.key===pKey); }
+function openPesee(key){
+  pKey = key; pStr = "";
+  pMode = "total";
+  renderPesee(); show("pesee");
+}
+function peseeCtx(){
+  const L = loadItems(compute(cfg)), it = L.items.find(x=>x.key===pKey);
+  return it ? {it, avant: cumAvant(L.items, pKey)} : null;
+}
+function renderPesee(){
+  const c = peseeCtx(); if(!c) return;
+  const {it, avant} = c, cible = avant + it.planned;
+  const pese = Object.prototype.hasOwnProperty.call(adj, pKey);
+  $("pTitle").textContent = nomItem(it);
+  $("pInfo").innerHTML = `Après ${it.water?"l'eau":esc(nomItem(it))}, la mélangeuse doit afficher <b>${nf(cible)} kg</b><br>(déjà dedans avant : ${nf(avant)} kg · prévu : ${kgTxt(it.planned)} kg)`;
+  $("pDisp").textContent = pStr || "0";
+  const lu = num(pStr), diff = lu - cible;
+  const r = $("pRes");
+  if(!pStr){ r.className = "pres"; r.innerHTML = pese ? `Dernier poids lu : ${nf(avant + it.act)} kg` : "Tape le poids affiché par la mélangeuse."; }
+  else if(diff < -0.5){ r.className = "pres warn"; r.innerHTML = `<b>Manque ${nf(-diff)} kg</b><br>${it.water?"d'eau":"de "+esc(nomItem(it))}`; }
+  else if(diff > 0.5){ r.className = "pres"; r.innerHTML = `<b>${nf(diff)} kg de plus</b><br>que prévu`; }
+  else { r.className = "pres ok"; r.innerHTML = `<b>C'est juste</b>`; }
+  $("pOk").disabled = !pStr;
+  $("pClear").hidden = !pese;
+}
+$("pPad").addEventListener("click",e=>{
+  const k = e.target.closest("[data-k]"); if(!k) return;
+  const c = k.dataset.k;
+  if(c==="del") pStr = pStr.slice(0,-1);
+  else if(c===","){ if(!pStr.includes(",")) pStr = (pStr||"0") + ","; }
+  else if(pStr.replace(",","").length < 6) pStr = (pStr==="0" ? "" : pStr) + c;
+  renderPesee();
+});
+$("pOk").addEventListener("click",()=>{
+  const c = peseeCtx(); if(!c || !pStr) return;
+  // poids lu sur la mélangeuse − ce qu'il y avait déjà = ce fourrage réellement chargé
+  adj[pKey] = Math.round((num(pStr) - c.avant - c.it.planned)*10)/10;
+  store("adj-"+dayKey(), adj); back();
+});
+$("pClear").addEventListener("click",()=>{ delete adj[pKey]; store("adj-"+dayKey(), adj); back(); });
+
+/* Ajustements du chargé réel (par jour, sur cet appareil) */
+let adj = load("adj-"+dayKey()) || {};
+const stepFor = planned => planned < 5 ? 0.1 : planned < 50 ? 1 : 5;
+/* Godet aliments : aliments comptés en bassines et condiments pesés, versés ensemble dans un godet pesé complet.
+   L'écart +/− sur le godet se répartit sur les aliments en bassines seulement, au prorata du prévu :
+   minéraux, levures et condiments sont pesés juste à la petite balance, ils ne prennent pas d'écart. */
+const enGodet = a => a.type!=="fourrage" && (a.bassine>0 || a.condiment);
+function loadItems(r){
+  const items = [];
+  if(r.eau > 0) items.push({key:"w", water:true, planned:r.eau});
+  r.mix.forEach(a=>items.push({key:String(a.i), a, planned:a.total, membre: enGodet(a)}));
+  const membres = items.filter(it=>it.membre);
+  const gPlanned = membres.reduce((s,it)=>s+it.planned,0);
+  const gAdj = membres.length ? (+adj.g||0) : 0;
+  const repart = membres.filter(it=>!it.a.condiment), rPlanned = repart.reduce((s,it)=>s+it.planned,0);
+  items.forEach(it=>{
+    if(it.membre){
+      it.adj = (!it.a.condiment && rPlanned>0) ? gAdj*it.planned/rPlanned : 0;
+      it.act = Math.max(0, it.planned + it.adj);
+    } else {
+      it.adj = +adj[it.key] || 0;
+      it.act = Math.max(0, it.planned + it.adj);
+    }
+    it.step = stepFor(it.planned);
+  });
+  const totalAct = items.reduce((s,it)=>s+it.act,0);
+  const totalPlan = items.reduce((s,it)=>s+it.planned,0), totalAdj = totalAct-totalPlan;   // Jack 01/12 : « depuis la dernière fois » compare le prévu au prévu (sans les corrections de pesée)
+  if(membres.length){
+    const last = items.lastIndexOf(membres[membres.length-1]);
+    items.splice(last+1, 0, {key:"g", godet:true, planned:gPlanned, adj:gAdj, act:Math.max(0,gPlanned+gAdj), step:5, n:repart.length});
+  }
+  return {items, totalAct, totalPlan, totalAdj};
+}
+$("list").addEventListener("click",e=>{
+  const a = e.target.closest("[data-adj]");
+  if(a){
+    const k = a.dataset.adj, it = loadItems(compute(cfg)).items.find(x=>x.key===k); if(!it) return;
+    let v = Math.round(((+adj[k]||0) + (+a.dataset.d)*it.step)*100)/100;
+    if(it.planned + v < 0) v = -it.planned;
+    if(Math.abs(v) < 1e-9) delete adj[k]; else adj[k] = v;
+    store("adj-"+dayKey(),adj); render(); return;
+  }
+  const oz = e.target.closest("[data-ordi]");
+  if(oz){ const F = fourIdx(), k = F.indexOf(+oz.dataset.ordi), j = F[k + (+oz.dataset.d)], i = F[k]; if(j==null || i==null) return;
+    [cfg.aliments[i], cfg.aliments[j]] = [cfg.aliments[j], cfg.aliments[i]];
+    // les coches et pesées du jour suivent l'aliment (clé = sa place dans la liste)
+    [done, adj].forEach(o=>{ const a1 = o[String(i)], a2 = o[String(j)]; delete o[String(i)]; delete o[String(j)]; if(a2!==undefined) o[String(i)] = a2; if(a1!==undefined) o[String(j)] = a1; });
+    store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); store("cfg",cfg); render(); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); return; }
+  const dz = e.target.closest("[data-dosei]");
+  if(dz){ const A = cfg.aliments[+dz.dataset.dosei]; if(!A) return;
+    A.sec = Math.max(0, Math.min(0.2, Math.round((+A.sec||0)*1000 + (+dz.dataset.d))/1000)); A.unite = "g";
+    store("cfg",cfg); render(); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); return; }
+  const m = e.target.closest("[data-msi]");
+  if(m){
+    // Taux de MS modifié directement sur la ligne du fourrage : le poids à charger et l'eau se recalculent
+    const A = cfg.aliments[+m.dataset.msi]; if(!A) return;
+    const msAv = A.ms;
+    A.ms = Math.min(1, Math.max(0.2, Math.round(A.ms*100 + (+m.dataset.d))/100));
+    A.msOk = true;
+    if(cfg.ration && cfg.ration.on){ const id = Object.keys(RMAP).find(k=>RMAP[k]===A.nom); if(id){
+      /* Jack 03/12 : la MS du jour change le poids à charger pour TOUS les fourrages (luzerne, regain, enrubannée).
+         La ration garde les mêmes kg de MS par part : kg brut de l'onglet Ration × MS avant ÷ MS nouvelle.
+         (L'enrubannée en calcul automatique se recalcule déjà toute seule.) */
+      const fourrage = id==="enrb" ? BB.q.enrb!=null : estF(id);
+      if(fourrage && msAv>0 && A.ms>0 && BB.q[id]!=null) BB.q[id] = Math.round((+BB.q[id]||0)*msAv/A.ms*10000)/10000;
+      BB.ms[id] = A.ms; store("baseCdeo",BB); rationSync(); } }
+    store("cfg",cfg); render();
+    clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500);
+    return;
+  }
+  const pz = e.target.closest("[data-pesee]");
+  if(pz){ openPesee(pz.dataset.pesee); return; }
+  const b = e.target.closest("[data-i]"); if(!b) return;
+  const i = b.dataset.i; done[i] = !done[i]; store("done-"+dayKey(),done); render();
+});
+/* Jack 16/12 : ▲ ▼ sur chaque fourrage pour choisir l'ordre de chargement (les aliments vont ensemble dans le godet) */
+const fourIdx = () => cfg.aliments.map((a,i)=>[a,i]).filter(([a])=>a.actif && a.sec>0 && a.lieu==="melange" && a.type==="fourrage" && !a.condiment).map(([a,i])=>i);
+const fourPrem = i => fourIdx()[0]===i, fourDern = i => { const F=fourIdx(); return F[F.length-1]===i; };
+function doReset(){ done={}; adj={}; store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); $("resetConfirm").hidden = true; render(); }
+$("reset").addEventListener("click",()=>{
+  if(Object.keys(adj).length || Object.values(done).some(Boolean)) $("resetConfirm").hidden = false;
+  else doReset();
+});
+$("resetNo").addEventListener("click",()=>{ $("resetConfirm").hidden = true; });
+$("resetYes").addEventListener("click",doReset);
+/* Changement de journée pendant que la page est ouverte */
+let curDay = dayKey();
+function checkDay(){
+  if(dayKey()===curDay) return;
+  curDay = dayKey();
+  done = load("done-"+curDay) || {}; adj = load("adj-"+curDay) || {};
+  if(current==="main") render();
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) checkDay(); });
+setInterval(checkDay, 60000);
+/* Bandeau : visible quand le haut de l'écran de chargement n'est plus à l'écran */
+try{
+  new IntersectionObserver(es=>{ $("mini").hidden = es[0].isIntersecting || current!=="main"; }).observe(document.querySelector(".hero"));
+}catch(e){}
+$("cumulToggle").addEventListener("change",e=>{cumulOn=e.target.checked;store("cumul",cumulOn);render();});
+function bump(key,d,min,max){
+  cfg[key] = Math.min(max, Math.max(min, Math.round((+cfg[key]||0)+d)));
+  store("cfg",cfg); render();
+  clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500);
+}
+$("pctMinus").addEventListener("click",()=>bump("pct",-5,5,200));
+$("pctPlus").addEventListener("click",()=>bump("pct",5,5,200));
+$("joursMinus").addEventListener("click",()=>bump("jours",-1,1,4));
+$("joursPlus").addEventListener("click",()=>bump("jours",1,1,4));
+$("humMinus").addEventListener("click",()=>bump("humCible",-1,0,90));
+$("humPlus").addEventListener("click",()=>bump("humCible",1,0,90));
+
+/* ---------- Réglages du jour ---------- */
+function renderJourResume(r){
+  const L = r.pat.lots; $("jourResume").hidden = !L.length;
+  if(L.length) $("jourTxt").textContent = L.map(x=>`${x.nom} ${nf(x.h,1)} h`).join(" · ") + ` → −${nf(r.pat.parts,1)} parts de mélange`;
+}
+function renderJour(){
+  const r = compute(cfg), P = r.pat;
+  $("patLots").innerHTML = cfg.lots.map((l,i)=>{
+    const x = P.lots.find(y=>y.nom===l.nom);
+    return `<div class="item${l.pature?"":" off"}" style="gap:6px">
+      <label class="check" style="color:var(--ink);font-weight:700"><input type="checkbox" data-patck="${i}"${l.pature?" checked":""}> ${esc(l.nom)} <span class="note">· ${nf(l.effectif)} brebis</span></label>
+      ${l.pature?`<div class="row srow"><div><h2 style="font-size:1rem">Temps dehors</h2><span class="note">${x?`${nf(x.ms)} kg MS d'herbe · −${nf(x.parts,1)} parts`+(x.plafond?" (toute leur part)":""):"pas sorties"}</span></div>
+        <div class="stepper"><button type="button" class="step" data-path="${i}" data-d="-0.5" aria-label="Moins">−</button><b>${nf(+l.patH||0,1)} h</b><button type="button" class="step" data-path="${i}" data-d="0.5" aria-label="Plus">+</button></div></div>`:""}
+    </div>`;}).join("");
+  $("patKgh").textContent = nf(P.kgh,1)+" kg"; $("patMs").textContent = nf(P.msPct)+" %";
+  $("patCalc").textContent = P.parts>0 ? `Herbe : ${nf(P.ms)} kg de MS → ${nf(P.parts,1)} parts de mélange en moins (une part = ${nf(P.partMS,2)} kg MS).` : "Aucun lot dehors aujourd'hui.";
+  $("jPct").textContent = nf(cfg.pct)+" %"; $("jJours").textContent = nf(cfg.jours)+" j"; $("jHum").textContent = nf(cfg.humCible)+" %";
+  $("jTotal").innerHTML = nf(r.totalMix)+" <small>kg</small>"; $("jParts").textContent = nf(r.brebis)+" brebis · "+nf(r.parts,1)+" parts de mélange";
+}
+function jourSave(){ store("cfg",cfg); clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500); renderJour(); }
+$("v-jour").addEventListener("change",e=>{ const t = e.target; if(t.dataset.patck!==undefined){ cfg.lots[+t.dataset.patck].pature = t.checked; jourSave(); } });
+$("v-jour").addEventListener("click",e=>{
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.path!==undefined){ const l = cfg.lots[+t.dataset.path]; l.patH = Math.min(12, Math.max(0, Math.round(((+l.patH||0)+(+t.dataset.d))*2)/2)); jourSave(); }
+  else if(t.dataset.pj){ const d = +t.dataset.d, k = t.dataset.pj;
+    if(k==="kgh") cfg.patKgh = Math.min(3, Math.max(0.1, Math.round(((+cfg.patKgh||1)+d)*10)/10));
+    if(k==="ms") cfg.patMs = Math.min(35, Math.max(10, Math.round((+cfg.patMs||18)+d)));
+    if(k==="pct") cfg.pct = Math.min(200, Math.max(5, Math.round((+cfg.pct||100)+d)));
+    if(k==="jours") cfg.jours = Math.min(4, Math.max(1, Math.round((+cfg.jours||1)+d)));
+    if(k==="hum") cfg.humCible = Math.min(90, Math.max(0, Math.round((+cfg.humCible||0)+d)));
+    jourSave(); }
+});
+
+
+/* ---------- Mélange de base (Jack 25/11) : onglet à part, ne modifie pas la configuration de KEENAN ----------
+   1 part = la ration d'une brebis pleine. 17 (max 500 g) et luzerne (max 700 g) en kg brut, un peu de 26 si besoin ;
+   l'enrubannée complète jusqu'au besoin en énergie des pleines, sans dépasser leur place (capacité UEM).
+   Valeurs des aliments par kg BRUT : fiches du contrôle laitier (CDEO, 25/11/2026), ramenées au taux de MS réglé.
+   Mères d'agneaux et traite : même mélange, mangé à 90 % de leur place (réglable). Besoins : fiches du contrôleur. */
+const BT={enrb:{nom:"Foin enrubanné",ms:.75,ufl:.53,pdin:60,pdie:56,uem:1.01,p:2.3,ca:4.9,mat:94},
+  luz:{nom:"Luzerne",ms:.93,ufl:.61,pdin:110,pdie:90,uem:.90,p:2.3,ca:14,mat:177,max:.7},
+  reg:{nom:"Regain enrubanné",ms:.70,ufl:.63,pdin:74,pdie:74,uem:.94 /* Jack 25/11 : comme le foin par kg de MS (fiche : 1,22, sûrement une erreur) */,p:3.0,ca:5.3,mat:95},
+  a17:{nom:"17 (Mélovigest NT)",ms:.87,ufl:.99,pdin:119,pdie:105,uem:0,p:7,ca:7,mat:170,max:.5},
+  a26:{nom:"26 (Ovipro 26 NT)",ms:.87,ufl:.90,pdin:185,pdie:132,uem:0,p:8,ca:9,mat:260}};
+// 1 part = ce que mange une pleine d'après le contrôleur : 1,66 kg de MS (Jack 25/11). Mères d'agneaux et traite : rapport des MS des fiches.
+const BB0={q:{luz:.7,a17:.4,a26:.1},plus:[],ms:{},mat:{},cible:1.66,ingAg:2.60,ingTr:2.95,salle:{al:"a26",q:.15,qt:.10,pt:2}};   // Jack 16/12 : agnelées 0,15 × 1 passage ; traite 0,10 × 2 passages (réglables)
+const BBES={fg:{ufl:1.68,pdi:162,p:8,ca:16.6,uem:1.80,ms:1.66},agx:{ufl:2.28,pdi:290,p:8.925,ca:18.1,uem:2.87,ms:2.60},tr:{ufl:2.80,pdi:372,p:10.85,ca:23,uem:3.08,ms:2.95}};
+const BCOL=[["ms","kg MS",2],["ufl","UFL",2],["pdin","PDIN",0],["pdie","PDIE",0],["mat","MAT g",0],["uem","UEM",2],["p","P",1],["ca","Ca",1]];
+let BB=Object.assign(clone(BB0), load("baseCdeo")||{}); if(!BB.salle) BB.salle=clone(BB0.salle); if(BB.salle.qt==null) BB.salle.qt=.10; if(![1,2].includes(+BB.salle.pt)) BB.salle.pt=2; if(!(BB.cible>0)) BB.cible=1.66; if(!(BB.ingAg>0)) BB.ingAg=2.60; if(!(BB.ingTr>0)) BB.ingTr=2.95;
+function bVal(id){const a=BT[id], ms=BB.ms[id]!=null?BB.ms[id]:a.ms, f=ms/a.ms, v={ms};
+  ["ufl","pdin","pdie","uem","p","ca"].forEach(k=>v[k]=a[k]*f); v.matTable=a.mat*f/10; v.matPct=BB.mat[id]!=null?BB.mat[id]:v.matTable; v.mat=v.matPct*10; return v}
+function bCalcul(){const L=[], fix={}; BCOL.forEach(([k])=>fix[k]=0);
+  lignesRation().forEach(id=>{const v=bVal(id), q=+BB.q[id]||0; L.push({id,q,v}); BCOL.forEach(([k])=>fix[k]+=q*v[k])});
+  // enrubannée : complète la part jusqu'à la MS d'une pleine (1,66 kg)
+  const e=bVal("enrb"), xe=Math.max(0,(BB.cible-fix.ms)/e.ms);
+  const man=BB.q.enrb!=null; L.unshift({id:"enrb",q:man?+BB.q.enrb||0:xe,v:e,man,auto:xe});
+  const part={}; BCOL.forEach(([k])=>part[k]=L.reduce((s,l)=>s+l.q*l.v[k],0));
+  const alimKg=aliPartKg();
+  // salle de traite : aliment par passage ; pleines 0 passage, mères d'agneaux 1, brebis à traire 2 (Jack 25/11)
+  const sv=bVal(BB.salle.al), sq=+BB.salle.q||0, sal={}; BCOL.forEach(([c])=>sal[c]=sq*sv[c]); sal.uem=0;
+  const sqt=+BB.salle.qt||0, pt=+BB.salle.pt||2;
+  const st=(key,np,q)=>{const b=BBES[key], k=key==="fg"?1:(key==="agx"?BB.ingAg:BB.ingTr)/BB.cible, ap={}, f=sq>0?q/sq:0; BCOL.forEach(([c])=>ap[c]=part[c]*k+np*f*sal[c]);
+    const manque=b.ufl-ap.ufl; return {b,k,np,ap,alimMel:alimKg*k,alimSalle:np*q,alim:alimKg*k+np*q,manque,parPassage:np&&manque>0?manque/np/sv.ufl:0}};
+  return {L,part,sal,sv,sq,sqt,pt,fg:st("fg",0,0),agx:st("agx",1,sq),tr:st("tr",pt,sqt),trop:part.ms>BB.cible+0.005}}
+function renderMelBase(){const C=bCalcul(), n=BCOL.length+4, R=C.trop?' class="rouge"':"";
+  const cells=(o,rg)=>BCOL.map(([k,,d])=>`<td${rg&&k==="ms"?' class="rouge"':""}>${nf(o[k],d)}</td>`).join("");
+  const ligne=(titre,key,S,info)=>{const b=S.b, ref=k=>k==="pdin"||k==="pdie"?b.pdi:b[k];
+    return `<tr class="sep"><td colspan="${n}"><div class="info"><b>${titre}</b><br><span class="note">${info}</span></div></td></tr>
+    <tr><td>Apports</td><td>${nf(S.k,2)} part</td><td></td><td>${nf(S.ap.mat/S.ap.ms/10,1)} % MS</td>${cells(S.ap,C.trop)}</tr>
+    <tr><td>Besoins</td><td></td><td></td><td></td>${BCOL.map(([k,,d])=>`<td>${k==="mat"?"":nf(ref(k),d)}</td>`).join("")}</tr>
+    <tr><td>Variation</td><td></td><td></td><td></td>${BCOL.map(([k,,d])=>{ if(k==="mat") return "<td></td>"; const x=S.ap[k]-ref(k), pc=S.ap[k]/ref(k)*100, cv=k==="ufl"||k==="pdin"||k==="pdie";
+      const bad=cv?(pc<95||pc>130):(k==="uem"&&x>0.01); return `<td class="${k==="ms"&&C.trop?"rouge":bad?"warn":"ok"}">${x>=0?"+":""}${nf(x,d)}${cv?`<br><small>${nf(pc)} %</small>`:""}</td>`}).join("")}</tr>
+    <tr><td colspan="${n}" class="infotd"><div class="info note">Aliment : ${nf(S.alimMel,2)} kg dans le mélange${S.np?` + ${nf(S.alimSalle,2)} kg en salle (${S.np} passage${S.np>1?"s":""})`:""} = <b class="${S.alim>1.0001?"warn":""}">${nf(S.alim,2)} kg brut</b>${S.alim>1.0001?' <b class="warn">(plus de 1 kg)</b>':""}<br>${S.manque>0.005?`Il manque ${nf(S.manque,2)} UFL${S.np?` · environ + ${nf(S.parPassage,2)} kg brut de ${esc(court(BB.salle.al))} par passage pour couvrir l’énergie`:""}`:"Énergie couverte"}</div></td></tr>`};
+  document.getElementById("baseBox").innerHTML = `<div class="btabw"><table class="btab"><thead><tr><th>Aliment</th><th>kg brut</th><th>MS %</th><th>MAT % brut</th>${BCOL.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>
+    ${C.L.map(l=>{const a=BT[l.id], v=l.v, t={}; BCOL.forEach(([k])=>t[k]=l.q*v[k]);
+      return `<tr${R}><td>${esc(a.nom)}${l.id==="enrb"?(l.man?`<br><small class="note">réglé à la main (calcul : ${nf(l.auto,2)})</small><br><button type="button" class="linkbtn" data-bauto="1">↺ calcul automatique</button>`:`<br><small class="note">calculé pour 1 part = ${nf(BB.cible,2)} kg MS, modifiable</small>`):a.max?`<br><small class="${l.q>a.max+1e-9?"warn":"note"}">max conseillé ${nf(a.max*1000)} g</small>`:""}${(a.manque||[]).length?`<br><small class="warn">⚠ à compléter : ${a.manque.join(", ")}</small>`:""}${BT0[l.id]?"":`<br><button type="button" class="linkbtn" data-bmoins="${l.id}">${MOINS_ASK===l.id?"Confirmer : enlever":"Enlever de la ration"}</button>`}</td>
+      <td><input data-bq="${l.id}" inputmode="decimal" value="${bRaw("bq",l.id,nf(l.q,2))}"></td>
+      <td><input data-bms="${l.id}" inputmode="decimal" value="${bRaw("bms",l.id,nf(v.ms*100))}"></td>
+      <td><input data-bmat="${l.id}" inputmode="decimal" value="${bRaw("bmat",l.id,nf(v.matPct,1))}">${Math.abs(v.matPct-v.matTable)>v.matTable*.1?'<br><small class="warn">≠ table</small>':""}</td>${cells(t)}</tr>`}).join("")}
+    <tr${R}><td><b>1 part</b></td><td>${nf(C.L.reduce((s,l)=>s+l.q,0),2)}</td><td></td><td>${nf(C.part.mat/C.part.ms/10,1)} % MS</td>${cells(C.part,C.trop)}</tr>
+    <tr${R}><td colspan="${n}" class="infotd"><div class="info">${C.trop?`<b>⚠ 1 part = ${nf(C.part.ms,2)} kg de MS : plus que ce que mange une pleine (${nf(BB.cible,2)} kg). Diminuer l’enrubannée, la luzerne ou l’aliment.</b>`:`<span class="note">1 part = ${nf(C.part.ms,2)} kg de MS · ce que mange une pleine d’après le contrôleur : ${nf(BB.cible,2)} kg</span>`}</div></td></tr>
+    <tr class="sep"><td><b>Salle : agnelées</b><br><small class="note">kg par passage · agnelées (mères d’agneaux) : 1 passage · pleines 0</small><br><select data-bsal="al" style="font:inherit;font-size:14px;padding:4px;margin-top:4px"><option value="a26"${BB.salle.al==="a26"?" selected":""}>26 (Ovipro)</option><option value="a17"${BB.salle.al==="a17"?" selected":""}>17 (Mélovigest)</option>${catPerso().filter(id=>!estF(id)&&(!CAT[id].off||BB.salle.al===id)).map(id=>`<option value="${id}"${BB.salle.al===id?" selected":""}>${esc(CAT[id].nom)}</option>`).join("")}</select></td>
+      <td><input data-bq="salle" inputmode="decimal" value="${bRaw("bq","salle",nf(C.sq,2))}"></td><td class="note">${nf(C.sv.ms*100)}</td><td class="note">${nf(C.sv.matPct,1)}</td>${cells(C.sal)}</tr>
+    <tr><td><b>Salle : brebis à la traite</b><br><small class="note">kg par passage</small><br><span class="note">Passages par jour :</span> ${[1,2].map(k=>`<button type="button" class="btn ${C.pt===k?"btn-green":"btn-line"}" data-bpt="${k}" style="min-height:32px;padding:2px 12px">${k}</button>`).join(" ")}</td>
+      <td><input data-bq="salleT" inputmode="decimal" value="${bRaw("bq","salleT",nf(C.sqt,2))}"></td><td colspan="${n-2}" class="note" style="text-align:left">= ${nf(C.sqt*C.pt,2)} kg par jour (${C.pt} passage${C.pt>1?"s":""})</td></tr>
+    <tr><td colspan="${n}" class="infotd"><div class="info note">MS et MAT de l’aliment de salle : ceux de sa ligne plus haut, ou de ses valeurs dans Stock d’aliments. En salle, l’aliment ne compte pas dans la place (comme sur les fiches).</div></td></tr>
+    ${ligne("Gestation","fg",C.fg,"les pleines mangent 1 part (besoins : fin de gestation, 75 kg, 1,6 agneau)")}
+    ${ligne("Mères d’agneaux","agx",C.agx,`mangent ${nf(BB.ingAg,2)} kg MS = ${nf(C.agx.k,2)} part (${nf(BB.ingAg,2)} ÷ ${nf(BB.cible,2)}) ; atteint pendant la montée vers la traite ; besoins : 65 kg, 1,9 L`)}
+    ${ligne("Brebis à traire","tr",C.tr,`mangent ${nf(BB.ingTr,2)} kg MS = ${nf(C.tr.k,2)} part (${nf(BB.ingTr,2)} ÷ ${nf(BB.cible,2)}) ; besoins : 65 kg, 2,6 L`)}
+  </tbody></table></div>`;
+  document.getElementById("baseMange").innerHTML = `<section class="panel"><h2>Ce que mange une brebis</h2><p class="note">kg de matière sèche par brebis et par jour. 1 part = ce que mange une pleine ; les parts des autres se calculent toutes seules.</p><div class="grid">
+    <label class="f">Pleine = 1 part (contrôleur : 1,66)<input data-bset="cible" inputmode="decimal" value="${bRaw("bset","cible",nf(BB.cible,2))}"></label>
+    <label class="f">Mère d’agneaux (contrôleur : 2,60) → ${nf(BB.ingAg/BB.cible,2)} part<input data-bset="ingAg" inputmode="decimal" value="${bRaw("bset","ingAg",nf(BB.ingAg,2))}"></label>
+    <label class="f">Brebis à la traite (contrôleur : 2,95) → ${nf(BB.ingTr/BB.cible,2)} part<input data-bset="ingTr" inputmode="decimal" value="${bRaw("bset","ingTr",nf(BB.ingTr,2))}"></label></div>
+    <p class="note">Montée après l’agnelage : de 1 part au niveau des brebis à la traite en ${MONTEE_J} jours. Béliers 0,90 part ; brebis de 1 an : 90 % au 1er octobre + 1 % par mois.</p>
+    <p class="note">Faire glisser le tableau vers la gauche pour voir toutes les colonnes.</p>
+    <p class="note">Concentrés comptés à 0 en encombrement, comme sur les fiches du contrôleur. Si la MAT diffère de la table, PDIN et PDIE restent ceux de la table.</p>
+    <button class="btn btn-line" id="baseReset">Revenir aux valeurs du technicien</button></section>`;
+  renderRationLien(); renderHist(); if(!(AF&&AF.ctx==="base")) renderBaseAdd();
+}
+function baseMaj(){store("baseCdeo",BB); if(cfg.ration&&cfg.ration.on){ rationSync(); oviSync(true); store("cfg",cfg); clearTimeout(pendingTimer); pendingTimer=setTimeout(saveRemote,1500); } const el=document.activeElement, k=el&&el.dataset?Object.keys(el.dataset)[0]:null, v=k?el.dataset[k]:null;
+  renderMelBase(); if(k){const nd=document.querySelector(`#v-base [data-${k.replace(/[A-Z]/g,m=>"-"+m.toLowerCase())}="${v}"]`); if(nd){nd.focus(); try{const L=nd.value.length; nd.setSelectionRange(L,L)}catch(e){}}}}
+/* ce qui est en train d'être tapé (ex. « 0, ») reste tel quel dans la case pendant la saisie */
+let BRAW={}; const bRaw=(t,id,def)=>{const k=t+":"+id; return BRAW[k]!=null?esc(BRAW[k]):def};
+document.getElementById("v-base").addEventListener("focusout",e=>{const d=e.target.dataset||{}; const t=["bq","bms","bmat","bset"].find(x=>d[x]!=null); if(t) delete BRAW[t+":"+d[t]]});
+document.getElementById("v-base").addEventListener("input",e=>{const d=e.target.dataset, s=e.target.value.trim(); const t=["bq","bms","bmat","bset"].find(x=>d[x]!=null); if(!t) return;
+  BRAW[t+":"+d[t]]=e.target.value; if(s===""||s==="-"||!/\d/.test(s)) return; const x=num(s);
+  if(d.bq){ if(x>=0&&x<20){ if(d.bq==="salle") BB.salle.q=x; else if(d.bq==="salleT") BB.salle.qt=x; else BB.q[d.bq]=x; baseMaj();} }
+  else if(d.bms){ if(x>5&&x<=100){BB.ms[d.bms]=x/100; baseMaj();} }
+  else if(d.bmat){ if(x>=0&&x<60){BB.mat[d.bmat]=x; baseMaj();} }
+  else if(d.bset){ if(x>0.5&&x<=4){BB[d.bset]=x; baseMaj();} }});
+document.getElementById("v-base").addEventListener("change",e=>{ const d=e.target.dataset||{}; if(d.bsal){BB.salle.al=e.target.value; baseMaj();} });
+document.getElementById("v-base").addEventListener("click",e=>{ const mo=e.target.closest("[data-bmoins]"); if(mo){ const id=mo.dataset.bmoins; if(MOINS_ASK!==id){ MOINS_ASK=id; setTimeout(()=>{ if(MOINS_ASK===id){ MOINS_ASK=null; if(current==="base") renderMelBase(); } },5000); renderMelBase(); return }
+    MOINS_ASK=null; BB.plus=BB.plus.filter(x=>x!==id); delete BB.q[id]; delete BB.ms[id]; delete BB.mat[id]; baseMaj(); return }
+  const pb=e.target.closest("[data-bpt]"); if(pb){ BB.salle.pt=+pb.dataset.bpt; baseMaj(); return } if(e.target.closest("#baseReset")){BB=clone(BB0); BRAW={}; baseMaj();}
+  if(e.target.closest("[data-bauto]")){delete BB.q.enrb; delete BRAW["bq:enrb"]; baseMaj();} });
+
+
+/* ---------- KEENAN charge la ration de l'onglet « Ration » (Jack 25/11, « vas-y ») ----------
+   1 part = 1 pleine = 1,66 kg MS. Lignes chargées = lignes de la Ration (kg brut × MS du jour → kg MS par part, base 100 %).
+   Coefficients : béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 %/mois · agnelées de 1 au niveau traite en MONTEE_J jours · traite.
+   Salle : aliment par passage (agnelées 1, traite 2), réduit tout seul pour ne pas dépasser 1 kg d'aliment par brebis. */
+const RMAP={enrb:"Enrubannée foin",luz:"Luzerne",reg:"Enrubannée regain",a17:"Aliment 17",a26:"Aliment 26"};
+
+/* ---------- Catalogue des aliments et fourrages (Jack 17/12) ----------
+   Les valeurs saisies dans Stock d'aliments (ou depuis la Ration) servent partout où l'aliment est utilisé : ration, salle de traite, bilan.
+   CAT[id] = {nom, type, u:"brut"|"ms", v:{ms,mat,ufl,pdin,pdie,uem,p,ca}, noms:[anciens noms], bass, off}. Identifiants : ceux du technicien (enrb, luz, reg, a17, a26) ou x… (ajoutés par Jack).
+   Une valeur vide reste vide (comptée 0 et signalée « à compléter »), jamais devinée. */
+const BT0=clone(BT), CHV=[["ufl","UFL",3],["pdin","PDIN (g)",1],["pdie","PDIE (g)",1],["uem","Encombrement UEM",3],["p","Phosphore P (g)",2],["ca","Calcium Ca (g)",2]];
+let CAT=load("cat")||{}, AF=null, MOINS_ASK=null, RET_ASK=null;
+const estF = id => { const T=BT[id]||{}; return T.type ? T.type==="fourrage" : T.uem>0; };
+const catPerso = () => Object.keys(CAT).filter(id=>!BT0[id]);
+const court = id => id==="a17" ? "17" : id==="a26" ? "26" : ((CAT[id]||BT[id]||{}).nom||"?");
+const sansAli = n => String(n).trim().replace(/^aliment\s+/i,"");
+const nomTraiteN = n => "Aliment traite "+sansAli(n);
+const nomTraite = id => nomTraiteN(BT0[id] ? court(id) : CAT[id].nom);
+function catMaj(){
+  Object.keys(BT).forEach(id=>{ if(!BT0[id]){ delete BT[id]; delete RMAP[id]; } else BT[id]=clone(BT0[id]); });
+  Object.keys(CAT).forEach(id=>{ const c=CAT[id], v=c.v; if(!v) return; const base=!!BT0[id];
+    const four = base ? BT0[id].uem>0 : c.type==="fourrage", k = c.u==="ms" ? v.ms : 1, T = base ? BT[id] : (BT[id]={nom:c.nom});
+    T.type = four?"fourrage":"concentre"; T.ms=v.ms; T.mat=(+v.mat||0)*10*k; CHV.forEach(([f])=>T[f]=(f==="uem"&&!four)?0:(+v[f]||0)*k);
+    T.manque = [["mat","MAT"]].concat(CHV).filter(([f])=>v[f]==null && !(f==="uem"&&!four)).map(x=>x[1].replace(/ \(g\)/,""));
+    if(!base) RMAP[id]=c.nom; }); }
+catMaj();
+/* lignes de la Ration : fourrages puis aliments ; l'enrubannée (qui complète la part) est ajoutée en tête par bCalcul */
+function lignesRation(){ const P=(BB.plus||[]).filter(id=>BT[id]&&!BT0[id]); return ["luz","reg",...P.filter(estF),"a17","a26",...P.filter(id=>!estF(id))]; }
+const aliPartKg = () => lignesRation().filter(id=>!estF(id)).reduce((s,id)=>s+(+BB.q[id]||0),0);
+/* photo de la ration pour l'historique : avec les valeurs du moment */
+function snapBB(){ const S=clone(BB); S.al={}; Object.keys(CAT).forEach(id=>{ if(CAT[id].v && (BT0[id]||(BB.plus||[]).includes(id)||BB.salle.al===id)) S.al[id]=clone(CAT[id]); }); return S; }
+/* les coches et pesées du jour sont rangées par place dans la liste : elles suivent quand une ligne est ajoutée ou retirée */
+function alimDecale(i,d){ [done,adj].forEach(o=>{ const c={}; Object.keys(o).forEach(k=>{ if(/^\d+$/.test(k)&&+k>=i){ c[+k+d]=o[k]; delete o[k]; } }); Object.assign(o,c); }); store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); }
+function alimInsere(a,four){ const A=cfg.aliments, der=f=>{ let r=-1; A.forEach((x,i)=>{ if(x.lieu==="melange"&&!x.condiment&&x.actif&&f(x)) r=i; }); return r; };
+  let i = four ? der(x=>x.type==="fourrage")+1 : der(x=>x.type!=="fourrage")+1;   // un fourrage se charge avec les fourrages (avant le minuteur), un aliment avec les aliments du godet
+  if(!four && i===0){ i=A.findIndex(x=>x.lieu==="traite"||x.condiment); if(i<0) i=A.length; }
+  A.splice(i,0,a); alimDecale(i,1); }
+function rationMaj(){ store("baseCdeo",BB); if(cfg.ration&&cfg.ration.on){ rationSync(); oviSync(true); store("cfg",cfg); clearTimeout(pendingTimer); pendingTimer=setTimeout(saveRemote,1500); } }
+/* --- fiche des valeurs (la même dans Stock d'aliments et dans la Ration) --- */
+const fVal = (x,d) => x==null ? "" : String(+(+x).toFixed(d)).replace(".",",");
+function valEff(id,u){ if(!id) return {}; const v=bVal(id), k=u==="ms"?1/v.ms:1, vide=(CAT[id]&&CAT[id].v)||null, o={ms:v.ms*100, mat:(vide&&vide.mat==null&&BB.mat[id]==null)?null:v.matPct*k};
+  CHV.forEach(([f])=>o[f]=(vide&&vide[f]==null)?null:v[f]*k); return o; }
+function valHtml(){ const id=AF.id, base=id&&BT0[id], four=AF.type==="fourrage", V=valEff(id,AF.u);
+  const ch=(f,t,d)=>`<label class="f"${f==="uem"&&!four?" hidden":""} id="vl-${f}">${t}<input type="text" inputmode="decimal" id="v-${f}" data-dec="${d}" data-def="${fVal(V[f],d)}" value="${fVal(V[f],d)}"></label>`;
+  return `<div class="panel" style="border-color:var(--straw)" id="valForm">
+    ${base?"":`<label class="f">Nom<input type="text" id="v-nom" value="${esc(id?CAT[id].nom:"")}" placeholder="ex. Aliment 21"></label>`}
+    ${id?"":`<div class="seg"><button type="button" data-vtype="concentre" aria-pressed="${!four}">Aliment</button><button type="button" data-vtype="fourrage" aria-pressed="${four}">Fourrage</button></div>`}
+    <div class="note">Valeurs données :</div>
+    <div class="seg"><button type="button" data-vu="brut" aria-pressed="${AF.u!=="ms"}">par kg brut</button><button type="button" data-vu="ms" aria-pressed="${AF.u==="ms"}">par kg de MS</button></div>
+    <div class="grid">${ch("ms","Matière sèche %",1)}${ch("mat","Protéines MAT %",2)}${CHV.map(x=>ch(...x)).join("")}
+    ${base?"":`<label class="f"${four?" hidden":""} id="vl-bass">Poids d’une bassine (kg)<input type="text" inputmode="decimal" id="v-bass" value="${fVal(id&&CAT[id].bass!=null?CAT[id].bass:null,1)}"></label>`}</div>
+    <p class="note">Case vide = valeur pas connue : comptée 0 et signalée dans la Ration.</p>
+    <div class="err" id="v-err" hidden></div>
+    <div class="actions"><button type="button" class="btn btn-rust" data-vx="1">Annuler</button><button type="button" class="btn btn-red" data-vok="1">Enregistrer</button></div>
+    ${base&&CAT[id]&&CAT[id].v?`<button type="button" class="linkbtn" data-vtech="1">Revenir aux valeurs du technicien</button>`:""}
+    ${id&&AF.ctx==="stock"&&(!base||!estF(id))?`<button type="button" class="linkbtn" data-vret="1">${RET_ASK===id?"Confirmer : retirer de la liste":"Retirer cet aliment de la liste"}</button>`:""}</div>`; }
+function valOuvre(id,ctx){ AF={id, ctx, type:id?(estF(id)?"fourrage":"concentre"):"concentre", u:(id&&CAT[id]&&CAT[id].u)||"brut"}; RET_ASK=null; valRendu(); const f=$("valForm"); if(f) f.scrollIntoView({block:"nearest"}); }
+function valRendu(){ if(current==="stock") renderStock(); else if(current==="base"){ renderMelBase(); renderBaseAdd(); } }
+function renderBaseAdd(){ const el=$("baseAdd"); if(!el) return;
+  if(AF&&AF.ctx==="base"){ el.innerHTML=`<h2>Nouvel aliment ou fourrage</h2>`+valHtml(); return; }
+  const L=catPerso().filter(id=>!CAT[id].off&&!(BB.plus||[]).includes(id));
+  el.innerHTML=`<h2>Ajouter une ligne à la ration</h2>${L.map(id=>`<button type="button" class="btn btn-line" data-bplus="${id}">＋ ${esc(CAT[id].nom)}</button>`).join("")}<button type="button" class="btn btn-green" data-vnew="base">＋ Nouvel aliment ou fourrage</button>`; }
+function nomPris(nom,id){ const n=sansAli(nom).toLowerCase(), L=["17","26"]; Object.keys(BT0).forEach(k=>L.push(BT0[k].nom,RMAP[k])); cfg.aliments.filter(a=>a.lieu==="traite"||a.condiment).forEach(a=>L.push(a.nom));
+  catPerso().filter(k=>k!==id).forEach(k=>L.push(CAT[k].nom,...(CAT[k].noms||[]))); return L.some(x=>sansAli(x).toLowerCase()===n); }
+function valEnregistre(){ const id0=AF.id, base=id0&&BT0[id0], four=AF.type==="fourrage", err=t=>{ $("v-err").textContent=t; $("v-err").hidden=false; $("v-err").scrollIntoView({block:"nearest"}); };
+  const eff=valEff(id0,AF.u), v={}; let faux="";
+  const lit=(f,t)=>{ if(f==="uem"&&!four){ v[f]=null; return; } const el=$("v-"+f), x=el.value.trim(); if(x==="") v[f]=null; else if(id0&&x===el.dataset.def) v[f]=eff[f]; else if(/^\d+([.,]\d+)?$/.test(x)) v[f]=num(x); else faux=faux||t; };
+  lit("ms","Matière sèche"); lit("mat","Protéines MAT"); CHV.forEach(([f,t])=>lit(f,t));
+  const nom=base?BT0[id0].nom:$("v-nom").value.trim().replace(/\s+/g," ");
+  if(!nom) return err("Donne un nom à cet aliment.");
+  if(!base&&nomPris(nom,id0)) return err("Ce nom existe déjà : ouvre ses valeurs pour les changer, ou choisis un autre nom (ex. « "+sansAli(nom)+" bis »).");
+  if(faux) return err("Chiffre à vérifier : "+faux+".");
+  if(!(v.ms>=5&&v.ms<=100)) return err("La matière sèche (entre 5 et 100 %) est nécessaire pour calculer le poids à charger.");
+  if(v.mat>60) return err("Protéines MAT au-dessus de 60 % : vérifie la saisie.");
+  if(v.ufl>1.5) return err("Plus de 1,5 UFL par kg : vérifie la virgule.");
+  if(v.pdin>400||v.pdie>400) return err("PDIN ou PDIE au-dessus de 400 g par kg : vérifie la saisie.");
+  if(v.uem>3) return err("Encombrement au-dessus de 3 UEM par kg : vérifie la virgule.");
+  let bass=null; if(!base&&!four){ const x=$("v-bass").value.trim(); if(x!==""&&!/^\d+([.,]\d+)?$/.test(x)) return err("Chiffre à vérifier : Poids d’une bassine."); bass=x===""?null:num(x); }
+  v.ms=v.ms/100; const id=id0||"x"+Date.now(), c=CAT[id]||(CAT[id]={nom,type:AF.type,noms:[]}), ctx=AF.ctx;
+  if(!base){ if(c.nom!==nom){ const a=cfg.aliments.find(x=>x.nom===c.nom); if(a) a.nom=nom; c.noms=[...new Set([...(c.noms||[]),c.nom])].filter(x=>x!==nom); c.nom=nom; } c.bass=bass; }
+  c.u=AF.u; c.v=v; delete BB.ms[id]; delete BB.mat[id]; store("cat",CAT); catMaj(); stkCellules();
+  if(!id0&&ctx==="base"){ BB.plus=[...(BB.plus||[]),id]; BB.q[id]=0; }
+  AF=null; rationMaj(); if(current==="base"){ renderMelBase(); renderBaseAdd(); const q=document.querySelector(`#baseBox [data-bq="${id}"]`); if(q&&!id0){ q.focus(); q.select(); } } else { renderStock(); render(); } }
+const alUtilise = id => (BB.plus||[]).includes(id) || (BT0[id]&&+BB.q[id]>0) || BB.salle.al===id;
+function valRetire(){ const id=AF.id; if(alUtilise(id)){ $("v-err").textContent="Encore utilisé : enlève-le d’abord de la Ration (mélange ou salle de traite)."; $("v-err").hidden=false; return; }
+  if(RET_ASK!==id){ RET_ASK=id; document.querySelector("[data-vret]").textContent="Confirmer : retirer de la liste"; return; }
+  RET_ASK=null; AF=null; const cel=STK.c.find(c=>c.al===id), re=cel&&stkRe(cel);
+  const servi=!!BT0[id] || (cel&&STK.mv.some(m=>m.c===cel.id)) || cfg.aliments.some(a=>a.nom===CAT[id].nom) || (re&&Object.values(journal).some(L=>L.some(e=>[...(e.aliments||[]),...(e.traite||[])].some(a=>re.test(a.nom)))));
+  if(servi) CAT[id]={...(CAT[id]||{}),off:true}; else { delete CAT[id]; STK.c=STK.c.filter(c=>c.al!==id); stkSave(); }   // jamais servi (erreur de saisie) : effacé ; sinon gardé dans « Aliments retirés »
+  store("cat",CAT); catMaj(); renderStock(); render(); }
+document.addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const d=b.dataset;
+  if(d.vnew){ valOuvre(null,d.vnew); return; }
+  if(d.vouvre){ if(AF&&AF.id===d.vouvre){ AF=null; valRendu(); } else valOuvre(d.vouvre,"stock"); return; }
+  if(d.bplus){ BB.plus=[...(BB.plus||[]),d.bplus]; if(BB.q[d.bplus]==null) BB.q[d.bplus]=0; rationMaj(); renderMelBase(); const q=document.querySelector(`#baseBox [data-bq="${d.bplus}"]`); if(q){ q.focus(); q.select(); } return; }
+  if(d.vremet){ delete CAT[d.vremet].off; if(!Object.keys(CAT[d.vremet]).length) delete CAT[d.vremet]; store("cat",CAT); renderStock(); render(); return; }
+  if(!AF) return;
+  if(d.vtype){ AF.type=d.vtype; document.querySelectorAll("[data-vtype]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.vtype===AF.type)); $("vl-uem").hidden=AF.type!=="fourrage"; $("vl-bass").hidden=AF.type==="fourrage"; return; }
+  if(d.vu){ AF.u=d.vu; document.querySelectorAll("[data-vu]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.vu===AF.u));
+    if(AF.id){ const V=valEff(AF.id,AF.u); ["mat",...CHV.map(x=>x[0])].forEach(f=>{ const el=$("v-"+f), n=fVal(V[f],+el.dataset.dec); if(el.value===el.dataset.def) el.value=n; el.dataset.def=n; }); } return; }   // les cases pas touchées sont converties, les chiffres tapés restent
+  if(d.vx){ AF=null; valRendu(); return; }
+  if(d.vok){ valEnregistre(); return; }
+  if(d.vret){ valRetire(); return; }
+  if(d.vtech){ const id=AF.id; delete CAT[id].v; delete CAT[id].u; if(!Object.keys(CAT[id]).some(k=>k==="off")) delete CAT[id]; delete BB.ms[id]; delete BB.mat[id]; store("cat",CAT); catMaj(); AF=null; rationMaj(); valRendu(); return; } });
+/* Jack 16/12 : la salle = ce que Jack règle (plus de réduction automatique à 1 kg ; l'alerte reste à titre indicatif).
+   Agnelées : 1 passage × quantité agnelées ; brebis à la traite : 1 ou 2 passages × quantité traite. */
+function salleKg(c,l){ const R=c.ration||{}, tr=KN_CAT(l)==="traite"||(+l.traite||0)>=1, pas=(+l.traite||0)>0?(tr?(+R.salleP||2):1):0, q=tr?(R.salleQT!=null?+R.salleQT:+R.salleQ||0):(+R.salleQ||0); if(!(pas>0)||!(q>0)) return 0;
+  // Jack 10/12 : les agnelées encore avec les pleines (lot « …pleines… » dans OviLink) ne passent pas en salle → moyenne du lot × part de celles qui y passent
+  const f = (l.salleF!=null && l.salleF>=0 && l.salleF<=1) ? +l.salleF : 1;
+  return f * pas * q; }
+function rationSync(){ if(!(cfg.ration&&cfg.ration.on)) return false; const C=bCalcul(); cfg.base=1;
+  C.L.forEach(l=>{ const nom=RMAP[l.id], T=BT[l.id]; let a=cfg.aliments.find(x=>x.nom===nom);
+    if(!a){ a={nom,bassine:0,lieu:"melange",actif:true,condiment:false,unite:"kg"}; alimInsere(a,estF(l.id)); }
+    if(CAT[l.id]&&!BT0[l.id]) a.bassine=estF(l.id)?0:(+CAT[l.id].bass||10);   // sans poids de bassine saisi : 10 kg, comme le 17 et le 26
+    Object.assign(a,{ms:l.v.ms,msOk:true,sec:Math.round(l.q*l.v.ms*10000)/10000,actif:l.q>0,lieu:"melange",condiment:false,
+      type:estF(l.id)?"fourrage":"concentre",ufl:T.ufl/T.ms,pdin:T.pdin/T.ms,pdie:T.pdie/T.ms,uem:T.uem/T.ms,mat:Math.round(l.v.matPct/l.v.ms*10)/10,vOk:!(T.manque||[]).length}); });
+  catPerso().forEach(id=>{ if(!C.L.some(l=>l.id===id)){ const a=cfg.aliments.find(x=>x.nom===CAT[id].nom&&x.lieu==="melange"); if(a) a.actif=false; } });
+  const S=cfg.aliments.find(x=>x.lieu==="traite"), T=BT[BB.salle.al], sv=bVal(BB.salle.al), q=+BB.salle.q||0;
+  if(S) Object.assign(S,{nom:nomTraite(BB.salle.al),ms:sv.ms,msOk:true,sec:Math.round(2*q*sv.ms*10000)/10000,actif:true,
+    type:"concentre",ufl:T.ufl/T.ms,pdin:T.pdin/T.ms,pdie:T.pdie/T.ms,uem:0,mat:Math.round(sv.matPct/sv.ms*10)/10,vOk:!(T.manque||[]).length});
+  cfg.ration.salleQ=q; cfg.ration.salleQT=+BB.salle.qt||0; cfg.ration.salleP=+BB.salle.pt||2; cfg.ration.aliPart=aliPartKg();
+  const kt=Math.round(BB.ingTr/BB.cible*1000)/1000;
+  cfg.lots.forEach(l=>{ const k=KN_CAT(l); if(k==="beliers") l.coef=0.9; else if(k==="pleines"||k==="antenaises") l.coef=1; else if(k==="agnelees"||k==="traite") l.coef=kt; });
+  return true; }
+function rationActiver(){ store("cfgAvantRation",clone(cfg));
+  cfg.ration={on:true,depuis:dayKey()};
+  cfg.lots.forEach(l=>{ const k=KN_CAT(l);
+    if(k==="antenaises") l.nom="Brebis de 1 an pleines"; else if(k==="agnelees") l.traite=0.5; else if(k==="traite") l.traite=1; });
+  rationSync(); oviSync(true); commit(); }
+function rationDesactiver(){ const old=load("cfgAvantRation"); if(old&&old.lots){ cfg=fill(old); } else { cfg.ration={on:false}; }
+  if(cfg.ration) cfg.ration.on=false; oviSync(true); commit(); }
+function sansBatAlerte(){ let o=null; try{ o=JSON.parse(localStorage.getItem("cb_keenan")||"null"); }catch(e){} const S=o&&o.sansBat; if(!S) return "";
+  const L=Object.entries(S).filter(([l,n])=>n>0); if(!L.length) return "";
+  return `<span style="font-weight:400">${L.map(([l,n])=>esc(l)+" ("+n+")").join(" · ")} : lot sans bâtiment, compté comme en bergerie. Si ces brebis sont dehors : OviLink → Lots → le lot → choisir le bâtiment.</span>`; }
+function aliAlerte(){ const sb=sansBatAlerte(); const r=aliAlerte0(); return [sb,r].filter(Boolean).join("<br><br>"); }
+function aliAlerte0(){ if(!(cfg.ration&&cfg.ration.on)) return ""; const R=cfg.ration, msg=[];
+  cfg.lots.forEach(l=>{ const n=+l.effectif||0; if(!n||!((+l.traite||0)>0)) return;
+    const mel=cf(l)*(+R.aliPart||0), sal=salleKg(cfg,l)/((l.salleF!=null&&l.salleF>0)?l.salleF:1);
+    if(mel+sal>1.0001) msg.push(`<b>${esc(l.nom)}</b> (indicatif) : ${nf(mel,2)} kg d'aliment dans le mélange + ${nf(sal,2)} kg en salle = <b>${nf(mel+sal,2)} kg</b> par brebis, plus de 1 kg.`); });
+  return msg.length ? msg.join("<br>")+`<br>Quand elles sont nombreuses : dans « Ration », baisser le 17 et le remplacer par du regain ou de la luzerne.` : ""; }
+function renderRationLien(){ const el=document.getElementById("rationLien"); if(!el) return; const on=cfg.ration&&cfg.ration.on;
+  { const s=document.getElementById("rationEtat"); if(s) s.textContent = on ? "KEENAN charge cette ration : chaque changement ici change le chargement." : "Pour l'instant, cet écran ne change rien au chargement de KEENAN."; }
+  el.innerHTML = on ? `<h2>Chargement de KEENAN</h2><p class="note">Cette ration est chargée par KEENAN depuis le ${String(cfg.ration.depuis||"").split("-").reverse().join("/")}.</p>
+    <p class="note">Parts : béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 % par mois · agnelées de 1 à ${nf(BB.ingTr/BB.cible,2)} en ${MONTEE_J} jours · traite ${nf(BB.ingTr/BB.cible,2)} (cases « Ce que mange une brebis »).</p>
+    <p class="note">Salle : agnelées ${nf(BB.salle.q,2)} kg × 1 passage · brebis à la traite ${nf(BB.salle.qt,2)} kg × ${BB.salle.pt} passage${BB.salle.pt>1?"s":""}. Au-delà de 1 kg d'aliment par brebis : alerte, à titre indicatif.</p>
+    ${rationAsk?`<div class="actions"><button class="btn btn-rust" data-rgarde="1">Garder</button><button class="btn btn-red" data-roff="1">Revenir à l'ancien chargement</button></div>`:`<button class="linkbtn" data-roffask="1">Revenir à l'ancien chargement</button>`}`
+  : `<h2>Chargement de KEENAN</h2><p class="note">Aujourd'hui, KEENAN charge encore son ancienne ration.</p>
+    <p class="note">En passant sur cette ration : mêmes lignes de chargement, parts par lot calculées avec OviLink (béliers 0,90 · pleines 1 · brebis de 1 an 90 % + 1 %/mois · agnelées de 1 à ${nf(BB.ingTr/BB.cible,2)} en ${MONTEE_J} jours · traite ${nf(BB.ingTr/BB.cible,2)}), salle limitée à 1 kg d'aliment par brebis. L'ancienne ration est gardée : on peut revenir en arrière.</p>
+    ${rationAsk?`<div class="actions"><button class="btn btn-rust" data-rgarde="1">Annuler</button><button class="btn btn-red" data-ron="1">Confirmer</button></div>`:`<button class="btn btn-red" data-ronask="1">Charger cette ration dans KEENAN</button>`}`; }
+let rationAsk=false;
+document.getElementById("rationLien").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.ronask||b.dataset.roffask){ rationAsk=true; renderRationLien(); return; }
+  if(b.dataset.rgarde){ rationAsk=false; renderRationLien(); return; }
+  if(b.dataset.ron){ rationAsk=false; rationActiver(); renderMelBase(); $("status").textContent="KEENAN charge maintenant la Ration"; return; }
+  if(b.dataset.roff){ rationAsk=false; rationDesactiver(); renderMelBase(); $("status").textContent="KEENAN est revenu à l'ancien chargement"; return; } });
+
+
+/* ---------- Historique des rations (Jack 26/11) ----------
+   Chaque chargement enregistré en mode Ration compte un jour pour la ration en cours (quantités réglées dans l'onglet Ration, sans la MS du jour).
+   Ration servie moins de 3 jours : pas gardée (retouches) · 3 à 6 jours : « transition » · 7 jours et plus : « ration » · la plus longue de la saison : « ration type ». */
+function rationSig(R){ const q={}; Object.keys(R.q||{}).sort().forEach(k=>{ if(R.q[k]!=null && (BT0[k]||+R.q[k]>0)) q[k]=Math.round(R.q[k]*100)/100; });
+  return JSON.stringify({q, cible:Math.round(R.cible*100)/100, ag:Math.round((R.ingAg||2.6)*100)/100, tr:Math.round((R.ingTr||2.95)*100)/100, sal:[R.salle.al, Math.round(R.salle.q*100)/100].concat(R.salle.qt!=null&&(Math.round(R.salle.qt*100)!==10||(R.salle.pt||2)!==2)?[Math.round(R.salle.qt*100)/100, R.salle.pt||2]:[])}); }   /* réglages traite par défaut (0,10 × 2) : même signature qu'avant */
+function rationJour(key){ const H = cfg.rationHist = cfg.rationHist || {list:[]}; const sig = rationSig(BB);
+  if(H.cur && H.cur.sig===sig){ if(!H.cur.dates.includes(key)) H.cur.dates.push(key); H.cur.snap = snapBB(); return; }
+  if(H.cur){ H.cur.dates = H.cur.dates.filter(d=>d!==key); // jour ré-enregistré avec une autre ration : il passe à la nouvelle
+    if(H.cur.dates.length>=3){ const D=H.cur.dates.slice().sort(); H.list.push({debut:D[0], fin:D[D.length-1], jours:D.length, snap:H.cur.snap}); } }
+  H.cur = {sig, snap:snapBB(), dates:[key]}; }
+const SAISONS = d => { const m=+d.slice(5,7), y=+d.slice(0,4); return m>=9&&m<=11 ? {k:y+"-3", t:"Automne "+y} : m===12 ? {k:y+"-4", t:"Hiver "+y+"-"+(y+1)} : m<=2 ? {k:(y-1)+"-4", t:"Hiver "+(y-1)+"-"+y} : m<=5 ? {k:y+"-1", t:"Printemps "+y} : {k:y+"-2", t:"Été "+y}; };
+let histAsk = null;
+function rationResume(snap){ const keep=BB, keepC=CAT; CAT={}; Object.keys(keepC).forEach(id=>{ if(!BT0[id]) CAT[id]=keepC[id]; }); Object.assign(CAT,snap.al||{}); catMaj(); BB=Object.assign(clone(BB0), clone(snap)); if(!BB.salle) BB.salle=clone(BB0.salle); if(BB.salle.qt==null){ BB.salle.qt=BB.salle.q; BB.salle.pt=2 } let C; try{ C=bCalcul(); C.L.forEach(l=>l.nom=BT[l.id].nom); } finally { BB=keep; CAT=keepC; catMaj(); } return C; }
+function renderHist(){ const el=document.getElementById("rationHist"); if(!el) return; const H=cfg.rationHist||{list:[]};
+  const L = H.list.map((x,i)=>({...x, i}));
+  if(H.cur && H.cur.dates.length){ const D=H.cur.dates.slice().sort(); L.push({debut:D[0], fin:D[D.length-1], jours:D.length, snap:H.cur.snap, enCours:true, i:"cur"}); }
+  if(!L.length){ el.innerHTML = `<h2>Historique des rations</h2><p class="note">Chaque ration servie au moins 3 jours (chargements enregistrés) sera gardée ici, rangée par saison, pour la retrouver les autres années.</p>`; return; }
+  const G = {}; L.forEach(x=>{ const s=SAISONS(x.debut); (G[s.k]=G[s.k]||{t:s.t, L:[]}).L.push(x); });
+  const fr = d => d.split("-").reverse().join("/");
+  el.innerHTML = `<h2>Historique des rations</h2><p class="note">Rations servies au moins 3 jours. Moins de 7 jours : transition. La plus longue de la saison : ration type.</p>` +
+    Object.keys(G).sort().reverse().map(k=>{ const g=G[k], max=Math.max(...g.L.filter(x=>x.jours>=7).map(x=>x.jours), 0);
+      return `<h3 style="margin:10px 0 4px">${g.t}</h3>` + g.L.sort((a,b)=>b.debut.localeCompare(a.debut)).map(x=>{
+        const C = rationResume(x.snap), S=x.snap, typ = x.jours>=7 && x.jours===max ? "Ration type" : x.jours>=7 ? "Ration" : x.enCours && x.jours<3 ? "En cours" : "Transition";
+        const comp = C.L.filter(l=>l.q>0).map(l=>`${esc(l.nom)} ${nf(l.q,2)}`).join(" · ");
+        const row = (t,Sx,k) => `<tr><td>${t}</td><td>${nf(k,2)}</td><td>${nf(Sx.ap.ufl/Sx.b.ufl*100)} %</td><td>${nf(Sx.ap.pdie/Sx.b.pdi*100)} %</td><td>${nf(Sx.ap.uem/Sx.b.uem*100)} %</td><td>${nf(Sx.alim,2)}</td></tr>`;
+        return `<div class="dayrow"><div><b>${typ}</b>${x.enCours?' <span class="st ok">en cours</span>':''}<br><span class="note">du ${fr(x.debut)} au ${fr(x.fin)} · ${x.jours} jour${x.jours>1?"s":""} servi${x.jours>1?"s":""}</span></div>
+          <span class="note">Par part (kg brut) : ${comp} · salle ${esc(S.al&&S.al[S.salle.al]&&!BT0[S.salle.al]?S.al[S.salle.al].nom:court(S.salle.al))} agnelées ${nf(S.salle.q,2)} · traite ${nf(S.salle.qt!=null?S.salle.qt:S.salle.q,2)} × ${S.salle.pt||2} · 1 part = ${nf(S.cible,2)} kg MS</span>
+          <div class="btabw"><table class="btab bh"><thead><tr><th>Stade</th><th>Part</th><th>Énerg.</th><th>PDIE</th><th>Place</th><th>Alim. kg</th></tr></thead><tbody>
+          ${row("Brebis pleines",C.fg,1)}${row("Brebis agnelées",C.agx,C.agx.k)}${row("Brebis à la traite",C.tr,C.tr.k)}</tbody></table></div>
+          ${histAsk===x.i ? `<div class="actions"><button class="btn btn-rust" data-hno="1">Garder la ration actuelle</button><button class="btn btn-red" data-hok="${x.i}">Reprendre celle-ci</button></div>` : `<button class="linkbtn" data-hask="${x.i}">Reprendre cette ration</button>`}</div>`; }).join(""); }).join("");
+}
+document.getElementById("rationHist").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const H=cfg.rationHist||{list:[]};
+  if(b.dataset.hask!=null){ histAsk = b.dataset.hask==="cur" ? "cur" : +b.dataset.hask; renderHist(); return; }
+  if(b.dataset.hno){ histAsk=null; renderHist(); return; }
+  if(b.dataset.hok!=null){ const x = b.dataset.hok==="cur" ? H.cur : H.list[+b.dataset.hok]; histAsk=null; if(!x) return;
+    BB = Object.assign(clone(BB0), clone(x.snap)); BRAW={};
+    const al=BB.al||{}; delete BB.al; [...BB.plus,BB.salle.al].forEach(id=>{ if(BT0[id]) return; if(!CAT[id]&&al[id]) CAT[id]=al[id]; if(CAT[id]) delete CAT[id].off; });   // les valeurs d'aujourd'hui sont gardées ; un aliment retiré revient dans la liste
+    BB.plus=BB.plus.filter(id=>CAT[id]); store("cat",CAT); catMaj(); stkCellules(); baseMaj(); window.scrollTo(0,0); $("status").textContent="Ration reprise : ajuste-la aux fourrages de l'année"; } });
+
+/* ---------- Navigation : une seule fenêtre ouverte ---------- */
+const parent = {base:"main", jour:"main", menu:"main", lots:"menu", alims:"menu", alim:"alims", eau:"menu", bilan:"menu", reperes:"main", pesee:"main", refus:"main", stock:"menu"};
+let current = "main", mainScroll = 0;
+/* Bouton retour du téléphone : chaque fenêtre ouverte ajoute une étape à l'historique,
+   pour que le geste « retour » ferme la fenêtre au lieu de quitter l'appli. */
+let navDepth = 0, navBack = false;
+function show(v){
+  if(!navBack && v!=="main" && v!==current){
+    try{ const n = history.length; history.pushState({rv:v}, ""); if(history.length>n || n>=50) navDepth++; }catch(e){}
+  }
+  if(current==="main") mainScroll = window.scrollY;
+  document.querySelectorAll(".view").forEach(el=>el.hidden = el.id !== "v-"+v);
+  current = v;
+  if(v!=="main") $("mini").hidden = true;
+  if(v==="main"){ render(); window.scrollTo(0,mainScroll); } else window.scrollTo(0,0);
+}
+function doBack(){ navBack = true; show(parent[current]||"main"); navBack = false; if(current==="menu") renderMenu(); if(current==="alims") renderAlims(); }
+function back(){
+  if(navDepth>0){ try{ history.back(); return; }catch(e){} }
+  doBack();
+}
+window.addEventListener("popstate",()=>{
+  if(navDepth>0) navDepth--;
+  if(current!=="main") doBack();
+});
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-back]")){ e.preventDefault(); back(); }
+  const g = e.target.closest("[data-go]"); if(g) open(g.dataset.go);
+});
+function open(v){
+  if(v==="lots") buildLots();
+  if(v==="jour") renderJour();
+  if(v==="alims") renderAlims();
+  if(v==="eau"){ $("debit").value = cfg.debit; $("capacite").value = cfg.capacite; $("bascule").value = cfg.bascule; $("eauErr").hidden = true; }
+  if(v==="reperes"){ parent.reperes = current==="menu" ? "menu" : "main"; render(); renderNutri(); }
+  if(v==="bilan"){ parent.bilan = current==="main" ? "main" : "menu"; seasonOffset = 0; renderBilan(); }
+  if(v==="menu") renderMenu();
+  if(v==="stock"){ parent.stock = current==="main" ? "main" : "menu"; STK_F=null; AF=null; renderStock(); }
+  if(v==="base"){ AF=null; renderMelBase(); }
+  if(v==="refus"){ parent.refus = current==="reperes" ? "reperes" : "main"; show(v); renderRefus(); return; }
+  show(v);
+}
+$("openMenu").addEventListener("click",()=>open("menu"));
+$("lotline").addEventListener("click",()=>{ open("lots"); parent.lots = "main"; });
+
+function renderMenu(){
+  const r = compute(cfg);
+  $("m-lots").textContent = `${nf(r.brebis)} brebis · ${nf(r.parts,1)} parts`;
+  const n = cfg.aliments.filter(a=>a.actif && a.sec>0).length;
+  $("m-alims").textContent = `${n} aliment${n>1?"s":""} utilisé${n>1?"s":""} · protéines ${nf(r.mat,1)} %`;
+  try{ $("m-stock").textContent = stockResume(); }catch(e){}
+  $("m-eau").textContent = `${+cfg.capacite>0 ? "Capacité "+nf(cfg.capacite)+" kg" : "Capacité non réglée"} · ${nf(cfg.debit,1)} L/min · journée à ${cfg.bascule} h`;
+}
+
+/* ---------- Lots ---------- */
+let draftLots = [], delLot = null;
+function buildLots(fromDraft){
+  if(!fromDraft){ parent.lots = "menu"; draftLots = clone(cfg.lots); delLot = null; }
+  $("lotsForm").innerHTML = draftLots.map((l,i)=>`<div class="card">
+    <label class="f" for="lot-${i}-nom">Lot<input type="text" id="lot-${i}-nom" value="${esc(l.nom)}"></label>
+    <div class="grid">
+      <label class="f" for="lot-${i}-eff">Effectif${KN_CAT(l)&&l.auto!==false?' (OviLink)':''}<input type="number" inputmode="numeric" step="1" min="0" id="lot-${i}-eff" value="${l.effectif}"${KN_CAT(l)&&l.auto!==false?' readonly':''}></label>
+      <label class="f" for="lot-${i}-coef">${KN_CAT(l)==='agnelees'?(cfg.ration&&cfg.ration.on?'Coefficient cible après '+MONTEE_J+' jours':'Coefficient cible après 10 jours'):'Coefficient (part)'}${cfg.ration&&cfg.ration.on&&KN_CAT(l)?' · calculé (onglet Ration)':''}<input type="number" inputmode="decimal" step="0.05" min="0" id="lot-${i}-coef" value="${l.coef}"${cfg.ration&&cfg.ration.on&&KN_CAT(l)?' readonly':''}></label>
+    </div>
+    <div class="seg3" role="group" aria-label="Ration traite du lot ${esc(l.nom)}">
+      ${TRAITE.map(t=>`<button type="button" data-lot="${i}" data-tr="${t.v}" aria-pressed="${+l.traite===t.v}">${t.t}</button>`).join("")}
+    </div>
+    <div class="seg3" role="group" aria-label="Stade du lot ${esc(l.nom)}">
+      ${STADES.map(t=>`<button type="button" data-lot="${i}" data-stade="${t.v}" aria-pressed="${l.stade===t.v}">${t.t}</button>`).join("")}
+    </div>
+    <div class="grid">
+      <label class="f" for="lot-${i}-pv">Poids vif moyen (kg)<input type="number" inputmode="decimal" step="1" min="0" id="lot-${i}-pv" value="${l.pv}"></label>
+      ${l.stade==="lactation" ? `<label class="f" for="lot-${i}-l">Lait par brebis (L/jour)<input type="number" inputmode="decimal" step="0.1" min="0" id="lot-${i}-l" value="${l.litres}"></label>
+      <label class="f" for="lot-${i}-tb">TB (g/l)<input type="number" inputmode="decimal" step="1" min="0" id="lot-${i}-tb" value="${l.tb}"></label>
+      <label class="f" for="lot-${i}-tp">TP (g/l)<input type="number" inputmode="decimal" step="1" min="0" id="lot-${i}-tp" value="${l.tp}"></label>` : ""}
+    </div>
+    ${KN_CAT(l)?`<label class="check"><input type="checkbox" id="lot-${i}-auto"${l.auto!==false?' checked':''}> Effectif automatique depuis OviLink (bergerie seulement)</label>`:''}
+    ${l.coefAuto!=null&&l.auto!==false&&(+l.effectif||0)>0?`<p class="note">Coefficient du jour : <b>${nf(l.coefAuto,2)}</b> ${KN_CAT(l)==='agnelees'?`(montée sur ${cfg.ration&&cfg.ration.on?MONTEE_J:10} jours après l'agnelage, de la part des pleines à ${nf(l.coef,2)})`:KN_CAT(l)==='traite'?'(brebis de 1 an comptées à leur %)':'(90 % + 1 % par mois depuis le 1er octobre)'}</p>`:''}
+    <div class="lotmat" id="lot-${i}-mat"></div>
+    ${delLot===i
+      ? `<div class="actions"><button type="button" class="btn btn-rust" data-lotkeep="${i}">Garder</button><button type="button" class="btn btn-red" data-lotdel="${i}">Supprimer ce lot</button></div>`
+      : `<button type="button" class="linkbtn" data-lotask="${i}">Supprimer ce lot</button>`}
+  </div>`).join("") + `<button type="button" class="btn btn-green" id="addLot">+ Ajouter un lot</button>`;
+  updateLotMats();
+}
+function readLots(){
+  draftLots.forEach((l,i)=>{
+    l.nom = $(`lot-${i}-nom`).value.trim() || l.nom;
+    l.effectif = Math.max(0, num($(`lot-${i}-eff`).value)); l.coef = Math.max(0, num($(`lot-${i}-coef`).value));
+    l.pv = num($(`lot-${i}-pv`).value) || l.pv;
+    if($(`lot-${i}-auto`)){ l.auto = $(`lot-${i}-auto`).checked; if(!l.auto) l.coefAuto = null; }
+    if($(`lot-${i}-l`)){ l.litres = Math.max(0, num($(`lot-${i}-l`).value)); l.tb = num($(`lot-${i}-tb`).value) || l.tb; l.tp = num($(`lot-${i}-tp`).value) || l.tp; }
+  });
+}
+function updateLotMats(){
+  readLots();
+  const c = {...cfg, lots: draftLots};
+  draftLots.forEach((l,i)=>{
+    const s = lotStat(c,l), B = bilanLot(c,l);
+    $(`lot-${i}-mat`).innerHTML = `Protéines <b>${nf(s.mat,1)} %</b> · ${nf(s.sec,2)} kg MS par animal et par jour<br>Énergie <span class="st ${B.st.ufl}">${nf(B.cU)} %</span> · PDI <span class="st ${B.st.pdi}">${nf(B.cP)} %</span> · Ingestion <span class="st ${B.st.ing}">${nf(B.cI)} %</span>`;
+  });
+}
+$("lotsForm").addEventListener("input",updateLotMats);
+$("lotsForm").addEventListener("change",e=>{ if(/-auto$/.test(e.target.id||"")){ readLots(); const c = cfg; cfg = {...cfg, lots: draftLots}; oviSync(true); cfg = c; buildLots(true); } });
+$("lotsForm").addEventListener("click",e=>{
+  const t = e.target.closest("button"); if(!t) return;
+  readLots();
+  if(false){}
+  else if(t.dataset.tr!==undefined){ draftLots[+t.dataset.lot].traite = +t.dataset.tr; buildLots(true); }
+  else if(t.dataset.stade!==undefined){ const L = draftLots[+t.dataset.lot]; L.stade = t.dataset.stade; if(L.stade==="lactation" && !(L.litres>0)) L.litres = 2.6; buildLots(true); }
+  else if(t.id==="addLot"){ draftLots.push({nom:"Nouveau lot", effectif:0, coef:1, traite:0, stade:"entretien", pv:75, litres:0, tb:70, tp:54}); buildLots(true); }
+  else if(t.dataset.lotask!==undefined){ delLot = +t.dataset.lotask; buildLots(true); }
+  else if(t.dataset.lotkeep!==undefined){ delLot = null; buildLots(true); }
+  else if(t.dataset.lotdel!==undefined){ draftLots.splice(+t.dataset.lotdel,1); delLot = null; buildLots(true); }
+});
+$("lotsSave").addEventListener("click",()=>{
+  readLots(); cfg.lots = clone(draftLots); oviSync(true);
+  commit(); back();
+});
+
+/* ---------- Eau ---------- */
+$("eauSave").addEventListener("click",()=>{
+  const d = num($("debit").value), cap = num($("capacite").value), b = num($("bascule").value);
+  const err = !(d>0) ? "Le débit du robinet doit être supérieur à 0." :
+    cap<0 ? "La capacité ne peut pas être négative." :
+    !(b>=0 && b<=12 && Number.isInteger(b)) ? "L'heure de début de journée doit être un nombre entier entre 0 et 12." : "";
+  if(err){ $("eauErr").textContent = err; $("eauErr").hidden = false; return; }
+  cfg.debit = d; cfg.capacite = cap; cfg.bascule = b;
+  commit(); checkDay(); back();
+});
+
+/* ---------- Aliments ---------- */
+function lotStatsHtml(c, r){
+  return c.lots.map((l,i)=>{
+    const s = r.lotsStats[i];
+    return `<div class="lsrow${(+l.effectif||0)>0?"":" off"}"><div class="lsname"><b>${esc(l.nom)}</b><span>${nf(l.effectif)} · coef ${nf(cf(l),2)} · ${traiteTxt(l.traite).toLowerCase()}</span></div>
+      <div class="lsval"><b>${nf(s.mat,1)} %</b><span>${nf(s.sec,2)} kg MS</span></div></div>`;
+  }).join("");
+}
+function liveBar(el, c){
+  const r = compute(c);
+  el.innerHTML = `<div class="lbhead"><span class="lbl">Protéines ration complète (mélange + traite)</span><span class="big">${nf(r.mat,1)} %</span></div>
+    <div class="lblots">${c.lots.map((l,i)=>`<span><span class="lbl">${esc(l.nom)}</span><b>${nf(r.lotsStats[i].mat,1)} %</b></span>`).join("")}</div>`;
+}
+function renderAlims(){
+  const last = cfg.aliments.length-1;
+  $("alimList").innerHTML = cfg.aliments.map((a,i)=>`<div class="arow${a.actif?"":" off"}">
+    <div class="arrows">
+      <button class="arr" data-move="${i}" data-dir="-1" aria-label="Monter ${esc(a.nom)}" ${i===0?"disabled":""}>▲</button>
+      <button class="arr" data-move="${i}" data-dir="1" aria-label="Descendre ${esc(a.nom)}" ${i===last?"disabled":""}>▼</button>
+    </div>
+    <button class="open" data-edit="${i}"><b>${esc(a.nom)}</b>
+      <span>${a.lieu==="traite"?"À la traite · ":""}${a.unite==="g" ? nf(a.sec*1000,1)+" g" : nf(a.sec,2)+" kg"}${a.condiment?"":(baseOf(cfg)===1?" MS":" à 86 %")} · MS ${nf(a.ms*100)} % · MAT ${nf(a.mat,1)} %${a.bassine>0?` · bassine ${nf(a.bassine,1)} kg`:""}</span></button>
+    <label class="use"><input type="checkbox" data-use="${i}" ${a.actif?"checked":""}>utilisé</label></div>`).join("");
+  liveBar($("bar-alims"), cfg);
+  renderBase();
+}
+function renderBase(){
+  const B = baseOf(cfg);
+  $("b100").setAttribute("aria-pressed", B===1); $("b86").setAttribute("aria-pressed", B===0.86);
+  const t100 = compute({...cfg, base:1}).totalMix, t86 = compute({...cfg, base:0.86}).totalMix;
+  $("baseNote").innerHTML = (B===1
+    ? "Les quantités saisies sont des kg de matière sèche pure, comme dans les tables INRA et les rations de technicien."
+    : "Les quantités saisies sont des kg d'aliment sec type à 86 % de MS : pour un foin ou un granulé, ce que tu écris est à peu près ce que tu charges.")
+    + ` Avec les mêmes chiffres : <b>${nf(t100)} kg</b> à charger en base 100 %, <b>${nf(t86)} kg</b> en base 86 %. Les condiments restent tels quels.`;
+}
+function setBase(B){
+  if(baseOf(cfg)===B) return;
+  cfg.base = B; done = {}; adj = {}; store("done-"+dayKey(),done); store("adj-"+dayKey(),adj);
+  commit(); renderAlims();
+}
+$("b100").addEventListener("click",()=>setBase(1));
+$("b86").addEventListener("click",()=>setBase(0.86));
+$("alimList").addEventListener("click",e=>{
+  const m = e.target.closest("[data-move]");
+  if(m){
+    const i = +m.dataset.move, j = i + (+m.dataset.dir);
+    if(j<0 || j>=cfg.aliments.length) return;
+    [cfg.aliments[i], cfg.aliments[j]] = [cfg.aliments[j], cfg.aliments[i]];
+    done = {}; adj = {}; store("done-"+dayKey(),done); store("adj-"+dayKey(),adj);
+    store("cfg",cfg); renderAlims();
+    clearTimeout(pendingTimer); pendingTimer = setTimeout(saveRemote, 1500);
+    return;
+  }
+  const b = e.target.closest("[data-edit]"); if(b) editAlim(+b.dataset.edit);
+});
+$("alimList").addEventListener("change",e=>{
+  const c = e.target.closest("[data-use]"); if(!c) return;
+  cfg.aliments[+c.dataset.use].actif = c.checked; commit(); renderAlims();
+});
+
+let editIdx = null, draftLieu = "melange", draftUnit = "kg", draftType = "fourrage";
+function setType(t){
+  draftType = t;
+  $("t-four").setAttribute("aria-pressed", t==="fourrage"); $("t-conc").setAttribute("aria-pressed", t==="concentre"); $("t-min").setAttribute("aria-pressed", t==="mineral");
+  $("a-uemL").hidden = t!=="fourrage";
+}
+$("t-four").addEventListener("click",()=>{ setType("fourrage"); updateAlimCalc(); });
+$("t-conc").addEventListener("click",()=>{ setType("concentre"); updateAlimCalc(); });
+$("t-min").addEventListener("click",()=>{ setType("mineral"); updateAlimCalc(); });
+function setUnit(u, convert){
+  if(convert && u !== draftUnit){
+    const v = num($("a-sec").value);
+    $("a-sec").value = u==="g" ? Math.round(v*1000*10)/10 : Math.round(v/1000*100000)/100000;
+  }
+  draftUnit = u;
+  $("u-kg").setAttribute("aria-pressed", u==="kg"); $("u-g").setAttribute("aria-pressed", u==="g");
+  $("a-secLbl").textContent = u==="g" ? "grammes sec / part" : "kg sec / part";
+  updateAlimCalc();
+}
+$("u-kg").addEventListener("click",()=>setUnit("kg",true));
+$("u-g").addEventListener("click",()=>setUnit("g",true));
+function setLieu(l){ draftLieu = l; $("a-mel").setAttribute("aria-pressed", l==="melange"); $("a-tra").setAttribute("aria-pressed", l==="traite"); updateAlimCalc(); }
+$("a-mel").addEventListener("click",()=>setLieu("melange"));
+$("a-tra").addEventListener("click",()=>setLieu("traite"));
+function editAlim(i){
+  editIdx = i;
+  const a = i===null ? {nom:"", sec:0, ms:1, msOk:true, mat:0, bassine:10, lieu:"melange", actif:true} : cfg.aliments[i];
+  $("alimTitle").textContent = i===null ? "Nouvel aliment" : a.nom;
+  $("a-nom").value = a.nom; $("a-actif").checked = a.actif;
+  draftUnit = a.unite==="g" ? "g" : "kg";
+  $("a-sec").value = draftUnit==="g" ? Math.round(a.sec*1000*10)/10 : a.sec; $("a-ms").value = Math.round(a.ms*1000)/10; $("a-mat").value = a.mat;
+  $("a-bass").value = a.bassine; $("a-ok").checked = a.msOk; $("a-cond").checked = !!a.condiment;
+  const v = a.ufl===undefined ? valeursTypes(a) : a;
+  $("a-ufl").value = v.ufl; $("a-pdin").value = v.pdin; $("a-pdie").value = v.pdie; $("a-uem").value = v.uem; $("a-vok").checked = !!a.vOk;
+  setType(v.type||"fourrage");
+  $("delZone").hidden = i===null; $("delConfirm").hidden = true; $("delAsk").hidden = false; $("a-err").hidden = true;
+  setLieu(a.lieu); setUnit(draftUnit,false);
+  show("alim");
+}
+function readAlim(){
+  return {nom: $("a-nom").value.trim() || "Aliment", actif: $("a-actif").checked, lieu: draftLieu,
+    unite: draftUnit, sec: Math.max(0, draftUnit==="g" ? num($("a-sec").value)/1000 : num($("a-sec").value)), ms: num($("a-ms").value)/100, mat: Math.max(0, num($("a-mat").value)),
+    bassine: num($("a-bass").value), msOk: $("a-ok").checked, condiment: $("a-cond").checked,
+    type: draftType, ufl: Math.max(0, num($("a-ufl").value)), pdin: Math.max(0, num($("a-pdin").value)), pdie: Math.max(0, num($("a-pdie").value)),
+    uem: draftType==="fourrage" ? Math.max(0, num($("a-uem").value)) : 0, vOk: $("a-vok").checked};
+}
+function draftCfg(){ const c = clone(cfg), a = readAlim(); if(editIdx===null) c.aliments.push(a); else c.aliments[editIdx] = a; return c; }
+function updateAlimCalc(){
+  const a = readAlim(), c = draftCfg(), r = compute(c);
+  $("a-secLbl").textContent = (draftUnit==="g" ? "grammes" : "kg") + (a.condiment ? " tels quels / animal / jour" : (baseOf(cfg)===1 ? " de MS / part" : " à 86 % MS / part"));
+  const brut = a.ms>0 ? a.sec*(a.condiment?1:baseOf(cfg))/a.ms : 0;
+  $("a-calc").textContent = !(a.ms>0) ? "Saisis le % de matière sèche." : !a.actif ? "Non utilisé : sorti de la ration." :
+    a.sec<=0 ? "Rien à distribuer." :
+    a.lieu==="traite" ? `Compté dans la ration, donné à la traite (pas dans la mélangeuse).` :
+    a.condiment ? `→ ${partTxt(brut).replace("/part","")} par animal et par jour, soit ${kgTxt(brut*r.brebis)} kg par jour pour ${nf(r.brebis)} animaux` :
+    `Saisie en MS ${baseOf(cfg)===1?"100":"86"} % → ${partTxt(brut).replace("/part","")} à charger par part (aliment à ${nf(a.ms*100)} % de MS), soit ${kgTxt(brut*r.parts)} kg pour ${nf(r.parts,1)} parts` + (a.bassine>0 ? ` (${nf(brut*r.parts/a.bassine,1)} bassines)` : "");
+  liveBar($("bar-alim"), c);
+}
+$("alimForm").addEventListener("input",updateAlimCalc);
+$("alimForm").addEventListener("submit",e=>e.preventDefault());
+$("addAlim").addEventListener("click",()=>editAlim(null));
+function alimError(a){
+  if(!(a.ms>0 && a.ms<=1)) return "Le % de matière sèche doit être entre 1 et 100. Un taux vide ou à 0 fausserait tout le chargement de cet aliment.";
+  if(a.mat>60) return "Le taux de protéines (MAT) paraît trop élevé : vérifie la saisie.";
+  if(!a.condiment && a.sec>5) return "Plus de 5 kg sec par part : vérifie la virgule (par exemple 1,0 et non 10).";
+  if(a.condiment && a.sec>0.2) return "Plus de 200 g par animal pour un condiment : vérifie l'unité (grammes ou kg).";
+  if(a.bassine<0) return "Le poids de bassine ne peut pas être négatif.";
+  if(a.ufl>1.5) return "Plus de 1,5 UFL par kg de MS : vérifie la saisie (valeurs par kg de MS).";
+  if(a.pdin>400 || a.pdie>400) return "PDIN ou PDIE au-dessus de 400 g par kg de MS : vérifie la saisie.";
+  if(a.type==="fourrage" && a.actif && a.sec>0 && !(a.uem>0)) return "Indique l'encombrement (UEM) du fourrage, par exemple 1,1.";
+  return "";
+}
+$("alimSave").addEventListener("click",()=>{
+  const a = readAlim(), err = alimError(a);
+  if(err){ $("a-err").textContent = err; $("a-err").hidden = false; return; }
+  $("a-err").hidden = true;
+  if(editIdx===null) cfg.aliments.push(a); else cfg.aliments[editIdx] = a;
+  commit(); back();
+});
+$("delAsk").addEventListener("click",()=>{ $("delAsk").hidden = true; $("delConfirm").hidden = false; });
+$("delNo").addEventListener("click",()=>{ $("delAsk").hidden = false; $("delConfirm").hidden = true; });
+$("delYes").addEventListener("click",()=>{
+  if(editIdx!==null){ cfg.aliments.splice(editIdx,1); done = {}; adj = {}; store("done-"+dayKey(),done); store("adj-"+dayKey(),adj); }
+  commit(); back();
+});
+
+/* ---------- Journal des chargements ---------- */
+const MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+let journal = load("journal") || clone(JOURNAL_DEPART);   // date -> [chargements]
+// Jack 23/12/2026 : un jour = un chargement (KEENAN n'en enregistre jamais qu'un par jour et par téléphone).
+// Si les 2 téléphones ont enregistré le même jour, la synchro les mettait bout à bout → chargement compté 2 fois.
+// On garde le premier enregistré (celui fait à la mélangeuse) ; l'autre est mis de côté dans « journalEcartes » (rien n'est perdu).
+function journalUnParJour(){ let ch=false; const E=load("journalEcartes")||{};
+  Object.keys(journal).forEach(d=>{ const L=journal[d]; if(!Array.isArray(L)||L.length<2) return;
+    const T=L.slice().sort((a,b)=>String(a.heure||"").localeCompare(String(b.heure||""))); journal[d]=[T[0]]; E[d]=(E[d]||[]).concat(T.slice(1)); ch=true });
+  if(ch){ store("journal",journal); store("journalEcartes",E) } return ch }
+journalUnParJour();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ try{ journal=load("journal")||journal; if(journalUnParJour()&&typeof render==="function"&&current==="main") render() }catch(e){} } });
+let chgCol = null, seasonOffset = 0;
+const r1 = n => Math.round(n*100)/100;
+function snapshotLoad(){
+  const r = compute(cfg), now = new Date();
+  return {heure: now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}),
+    pct: +cfg.pct, jours: r.jours, brebis: r.brebis, parts: r1(r.parts),
+    pature: r.pat.lots.map(x=>({nom:x.nom, n:x.n, h:x.h, msKg:r1(x.ms), parts:r1(x.parts)})),
+    eau: r1((loadItems(r).items.find(it=>it.water)||{act:0}).act),
+    aliments: loadItems(r).items.filter(it=>!it.water && !it.godet).map(it=>({nom:it.a.nom, kg:r1(it.act), prevu:r1(it.planned), ms:+it.a.ms||1, cond:!!it.a.condiment})),
+    // L'aliment traite est donné chaque jour : sur un mélange pour plusieurs jours, il compte pour chacun de ces jours
+    traite: r.tra.map(a=>({nom:a.nom, kg:r1(a.total*r.jours), ms:+a.ms||1}))};
+}
+function refreshSaveNote(started){
+  const l = journal[dayKey()], waiting = Object.keys(pending).length;
+  const el = $("saveNote");
+  el.classList.remove("todo");
+  if(l && l.length){
+    el.textContent = `Enregistré à ${l[l.length-1].heure}` + (l.length>1 ? ` (${l.length} chargements)` : "")
+      + ((waiting && chgCol) ? " · en attente d'envoi en ligne, gardé sur ce téléphone" : "");
+  } else {
+    el.textContent = started ? "Chargement commencé mais pas encore enregistré." : "Pas encore enregistré aujourd'hui.";
+    if(started) el.classList.add("todo");
+  }
+}
+/* Envois en attente : un jour enregistré sans réseau reste sur le téléphone
+   et repart tout seul dès que la connexion revient. Il n'est jamais écrasé par la liste en ligne. */
+let pending = load("journalPending") || {};   // date -> chargements, ou null pour une suppression
+async function flushPending(){
+  if(!chgCol || !canSave) return;
+  for(const key of Object.keys(pending)){
+    const loads = pending[key];
+    try{
+      if(loads && loads.length) await chgCol.doc(key).set({date:key, loads});
+      else await chgCol.doc(key).delete();
+      delete pending[key]; store("journalPending",pending);
+    }catch(e){
+      $("status").textContent = "Journal gardé sur ce téléphone ; il sera envoyé en ligne au retour du réseau.";
+      return;
+    }
+  }
+  $("status").textContent = "Journal enregistré";
+  refreshSaveNote();
+}
+async function writeDay(key, loads){
+  if(loads.length) journal[key] = loads; else delete journal[key];
+  pending[key] = loads.length ? loads : null;
+  store("journal",journal); store("journalPending",pending);
+  refreshSaveNote(); if(current==="main") render();
+  if(current==="bilan") renderBilan();
+  await flushPending();
+}
+window.addEventListener("online", flushPending);
+/* Un seul enregistrement par jour : on modifie celui du jour, ou on enregistre pour le lendemain (mélange préparé d'avance) */
+const lendemainKey = () => { const d = workDate(); d.setDate(d.getDate()+1); return d.toLocaleDateString("fr-CA"); };
+const jourTxt = k => new Date(k+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"});
+function saveDay(mode){
+  const key = mode==="demain" ? lendemainKey() : dayKey();
+  $("saveChoice").hidden = true; $("saveDay").hidden = false;
+  writeDay(key, [snapshotLoad()]);
+  if(cfg.ration && cfg.ration.on){ rationJour(key); commit(); }
+  if(mode==="demain") $("status").textContent = `Chargement enregistré pour ${jourTxt(key)}`;
+}
+$("saveDay").addEventListener("click",()=>{
+  if((journal[dayKey()]||[]).length){
+    const demainPris = (journal[lendemainKey()]||[]).length>0;
+    $("addDay").textContent = demainPris ? `Modifier celui de demain (${jourTxt(lendemainKey())})` : `Enregistrer pour demain (${jourTxt(lendemainKey())})`;
+    $("saveChoice").hidden = false; $("saveDay").hidden = true;
+  }
+  else saveDay("jour");
+});
+$("replaceDay").addEventListener("click",()=>saveDay("jour"));
+$("addDay").addEventListener("click",()=>saveDay("demain"));
+$("cancelDay").addEventListener("click",()=>{ $("saveChoice").hidden = true; $("saveDay").hidden = false; });
+
+/* ---------- Bilan de saison ---------- */
+$("moisSaison").innerHTML = MOIS.map((m,i)=>`<option value="${i+1}">${m[0].toUpperCase()+m.slice(1)}</option>`).join("");
+function seasonBounds(off){
+  const m = +cfg.moisSaison, now = new Date();
+  let y = now.getMonth()+1 >= m ? now.getFullYear() : now.getFullYear()-1;
+  y += off;
+  const pad = n => String(n).padStart(2,"0");
+  const start = `${y}-${pad(m)}-01`;
+  const end = m===1 ? `${y+1}-01-01` : `${y+1}-${pad(m)}-01`;
+  const label = m===1 ? `Saison ${y}` : `Saison ${y}-${y+1}`;
+  return {start, end, label};
+}
+/* Refus d'une saison : pesées dont la sortie tombe dans la saison ; % du mélange distribué sur les mêmes périodes */
+function refusSaison(off){
+  const {start, end, label} = seasonBounds(off);
+  const P = (cfg.refusPesees||[]).filter(r=>r.fin>=start && r.fin<end);
+  if(!P.length) return {label, n:0};
+  let kg = 0, jours = 0, distrib = 0;
+  P.forEach(r=>{
+    kg += +r.kg||0; jours += +r.jours||0;
+    Object.keys(journal).filter(d=>d>=r.debut && d<r.fin).forEach(d=>journal[d].forEach(l=>{
+      distrib += (l.aliments||[]).reduce((t,a)=>t+(+a.kg||0),0) + (+l.eau||0);
+    }));
+  });
+  const four = cfg.aliments.filter(a=>a.actif && a.type==="fourrage" && a.sec>0).sort((a,b)=>b.sec-a.sec)[0];
+  return {label, n:P.length, kg, jours, parJour: jours>0 ? kg/jours : 0, pct: distrib>0 ? kg/distrib*100 : null, ms: kg*msRefus()};
+}
+function refusSaisonHtml(off){
+  const R = refusSaison(off), Rp = refusSaison(off-1);
+  if(!R.n) return `<p class="note">Aucune pesée de refus sur cette saison. Pèse les refus quand tu les sors de la bergerie (bouton « Refus » en haut de l'écran de chargement).</p>`;
+  const kgT = kg => kg>=1000 ? nf(kg/1000,2)+" t" : nf(kg)+" kg";
+  let comp = "";
+  if(Rp.n){
+    const d = R.parJour - Rp.parJour;
+    comp = `<p class="note">${Rp.label} : ${nf(Rp.parJour,1)} kg par jour${Rp.pct!==null?` (${nf(Rp.pct,1)} % du distribué)`:""}. <b>${d<=0 ? `${nf(-d,1)} kg de refus en moins par jour` : `${nf(d,1)} kg de refus en plus par jour`}</b> cette saison.</p>`;
+  }
+  return `<div class="stat">
+      <div><b>${kgT(R.kg)}</b><span>refus pesés</span></div>
+      <div><b>${nf(R.parJour,1)}</b><span>kg par jour</span></div>
+      <div><b>${R.pct!==null ? nf(R.pct,1)+" %" : "–"}</b><span>du distribué</span></div></div>
+    <p class="note">${R.n} pesée${R.n>1?"s":""} sur ${R.jours} jours · environ ${kgT(R.ms)} de matière sèche non mangée.</p>${comp}`;
+}
+function renderBilan(){
+  $("moisSaison").value = cfg.moisSaison;
+  const {start,end,label} = seasonBounds(seasonOffset);
+  $("seasonLbl").textContent = label;
+  $("seasonNext").disabled = seasonOffset >= 0;
+  const days = Object.keys(journal).filter(d=>d>=start && d<end).sort().reverse();
+  // Quantités ramenées à la norme choisie (MS 100 % ou 86 %) ; le brut chargé reste affiché en petit
+  const B = baseOf(cfg);
+  const msDe = a => a.ms>0 ? a.ms : ((cfg.aliments.find(x=>x.nom===a.nom)||{}).ms || 1);
+  const condDe = a => a.cond!==undefined ? a.cond : !!(cfg.aliments.find(x=>x.nom===a.nom)||{}).condiment;
+  const tot = {}; let eau = 0, nLoads = 0, nJours = 0;
+  days.forEach(d=>journal[d].forEach(l=>{
+    nLoads++; eau += +l.eau||0; nJours += Math.max(1, +l.jours||1);
+    [...(l.aliments||[]), ...(l.traite||[]).map(t=>({...t, traite:true}))].forEach(a=>{
+      const k = a.nom + (a.traite?" (traite)":"");
+      const brut = +a.kg||0, norme = condDe(a) ? brut : brut*msDe(a)/B;
+      tot[k] = tot[k] || {brut:0, norme:0};
+      tot[k].brut += brut; tot[k].norme += norme;
+    });
+  }));
+  $("bilanSum").innerHTML = `<div class="stat">
+    <div><b>${nJours}</b><span>jours nourris</span></div>
+    <div><b>${nLoads}</b><span>chargements</span></div>
+    <div><b>${nf(eau/1000,1)}</b><span>m³ d'eau</span></div></div>`;
+  const rows = Object.entries(tot).sort((a,b)=>b[1].norme-a[1].norme);
+  const max = rows.length ? rows[0][1].norme : 1;
+  const kgT = kg => kg>=1000 ? nf(kg/1000,2)+" t" : kgTxt(kg)+" kg";
+  $("bilanNorme").textContent = `Quantités ramenées en ${B===1 ? "matière sèche (MS 100 %)" : "aliment sec type (MS 86 %)"}, la norme choisie dans Réglages › Aliments. Les condiments restent tels quels.`;
+  $("bilanAlims").innerHTML = rows.length ? rows.map(([nom,v])=>`<div class="brow">
+      <div class="row"><span>${esc(nom)}</span><b>${kgT(v.norme)}</b></div>
+      <div class="track"><span style="width:${(v.norme/max*100).toFixed(1)}%"></span></div>
+      <span class="note">moyenne ${kgTxt(v.norme/Math.max(1,nJours))} kg par jour · chargé brut ${kgT(v.brut)}</span></div>`).join("")
+    : `<p class="note">Aucun chargement enregistré sur cette saison. Le bouton « Enregistrer le chargement du jour » se trouve sous la liste de chargement.</p>`;
+  $("bilanRefus").innerHTML = refusSaisonHtml(seasonOffset);
+  $("bilanDays").innerHTML = days.length ? days.map(d=>{
+    const loads = journal[d];
+    const kg = loads.reduce((s,l)=>s+(l.aliments||[]).reduce((t,a)=>t+(+a.kg||0),0)+(+l.eau||0),0);
+    const dt = new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+    return `<div class="dayrow"><div class="row"><span>${dt}${loads.length>1?` · ${loads.length} chargements`:""}${(loads[0].jours||1)>1?` · pour ${loads[0].jours} jours`:""}${loads[0].pct!==100?` · ${loads[0].pct} %`:""}${(loads[0].pature||[]).length?` · pâture ${loads[0].pature.map(x=>nf(x.h,1)+" h").join("/")}`:""}</span><b>${nf(kg)} kg</b></div>
+      <button class="linkbtn" data-delask="${d}">Supprimer ce jour</button>
+      <div class="actions" data-delbox="${d}" hidden><button class="btn btn-rust" data-delno="${d}">Garder</button><button class="btn btn-red" data-delyes="${d}">Supprimer</button></div></div>`;
+  }).join("") : `<p class="note">Rien pour l'instant.</p>`;
+}
+$("bilanDays").addEventListener("click",e=>{
+  const t = e.target;
+  if(t.dataset.delask){ t.hidden = true; document.querySelector(`[data-delbox="${t.dataset.delask}"]`).hidden = false; }
+  if(t.dataset.delno){ renderBilan(); }
+  if(t.dataset.delyes){ writeDay(t.dataset.delyes, []); }
+});
+$("seasonPrev").addEventListener("click",()=>{ seasonOffset--; renderBilan(); });
+$("seasonNext").addEventListener("click",()=>{ if(seasonOffset<0){ seasonOffset++; renderBilan(); } });
+$("moisSaison").addEventListener("change",e=>{ cfg.moisSaison = +e.target.value; seasonOffset = 0; commit(); renderBilan(); });
+
+/* ---------- Enregistrement ---------- */
+function commit(){ store("cfg",cfg); saveRemote(); }
+async function saveRemote(){
+  clearTimeout(pendingTimer); pendingTimer = null;
+  if (dbRef && canSave){
+    $("status").textContent = "Enregistrement…";
+    try{ await dbRef.set(cfg); $("status").textContent = "Réglages enregistrés"; }
+    catch(err){
+      if(err && err.code==="invalid_argument"){ canSave = false; $("status").textContent = "Réglages gardés sur cet appareil seulement (lecture seule)."; }
+      else $("status").textContent = "Réglages gardés sur cet appareil ; l'enregistrement en ligne a échoué.";
+    }
+  } else $("status").textContent = "Réglages enregistrés sur cet appareil";
+}
+
+/* ---------- Lien avec OviLink (même site) ----------
+   OviLink écrit chaque jour les effectifs de la bergerie dans « cb_keenan » ; KEENAN les reprend tout seul.
+   Agnelées : chaque brebis passe de la part des pleines à la part des agnelées en 10 jours après la mise bas. */
+function KN_CAT(l){ const n = (l&&l.nom)||""; return /b[ée]lier/i.test(n)?"beliers":/antenai|1 an/i.test(n)?"antenaises":/agnel/i.test(n)?"agnelees":/traite/i.test(n)?"traite":/plein/i.test(n)?"pleines":""; }
+let oviT = 0;
+function oviSync(noStore){
+  let o = null; try{ o = JSON.parse(localStorage.getItem("cb_keenan")||"null"); }catch(e){}
+  if(!o) return false; oviT = +o.t||0; let ch = false;
+  if(!cfg.lots.some(l=>KN_CAT(l)==="antenaises")){
+    const p = cfg.lots.find(l=>KN_CAT(l)==="pleines"), i = p ? cfg.lots.indexOf(p) : cfg.lots.length-1;
+    cfg.lots.splice(i+1, 0, Object.assign(clone(p||{coef:0.75,traite:0,stade:"gestation",tb:70,tp:54,litres:0}), {nom:"Antenaises pleines", effectif:0, pv:65, coefAuto:null, auto:true}));
+    ch = true;
+  }
+  const cp = +((cfg.lots.find(l=>KN_CAT(l)==="pleines")||{}).coef ?? 0.75);
+  cfg.lots.forEach(l=>{
+    const k = KN_CAT(l); if(!k) return;
+    if(l.auto===false){ if(l.coefAuto!=null){ l.coefAuto = null; ch = true; } return; }
+    const n = Math.max(0, +o[k]||0); if(l.effectif!==n){ l.effectif = n; ch = true; }
+    const R = cfg.ration && cfg.ration.on;
+    if(k==="agnelees"){
+      const sf = (o.agnSalle!=null && n>0) ? Math.round(Math.min(n, +o.agnSalle||0)/n*1000)/1000 : null; if(l.salleF!==sf){ l.salleF = sf; ch = true; }
+      const ca = +l.coef||0; let v = null;
+      if(R && Array.isArray(o.agn)){ // mode Ration : montée de la pleine (1) à la traite en MONTEE_J jours (20 ; 14 du 27/11 au 13/12), brebis de 1 an à leur %
+        v = o.agn.length ? Math.round(o.agn.reduce((s,[d,f])=>s + (cp + (ca-cp)*Math.min(1, Math.max(0,+d||0)/MONTEE_J))*(+f||1), 0)/o.agn.length*1000)/1000 : null;
+      } else { const J = Array.isArray(o.jours) ? o.jours : [];
+        v = J.length ? Math.round(J.reduce((s,d)=>s + cp + (ca-cp)*Math.min(1, Math.max(0,+d||0)/10), 0)/J.length*1000)/1000 : null; }
+      if(l.coefAuto!==v){ l.coefAuto = v; ch = true; }
+    } else if(k==="traite" || k==="antenaises"){
+      let v = null;
+      if(R && k==="traite" && Array.isArray(o.trf) && o.trf.length) v = Math.round((+l.coef||0)*o.trf.reduce((s,f)=>s+(+f||1),0)/o.trf.length*1000)/1000;
+      if(R && k==="antenaises" && o.jeuneF) v = Math.round((+l.coef||0)*o.jeuneF*1000)/1000;
+      if(l.coefAuto!==v){ l.coefAuto = v; ch = true; }
+    }
+  });
+  if(ch && !noStore) store("cfg",cfg);
+  return ch;
+}
+function oviNote(){ if(!oviT) return; const d = new Date(oviT); $("status").textContent = "Effectifs repris d'OviLink (bergerie) le " + d.toLocaleDateString("fr-FR") + " à " + d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
+function oviRefresh(){ if(oviSync()){ if(current==="main") render(); else if(current==="menu") renderMenu(); else if(current==="reperes" && typeof renderReperes==="function") renderReperes(); } oviNote(); }
+oviSync(); 
+if(cfg.ration && cfg.ration.on){ rationSync(); oviSync(true); store("cfg",cfg); }
+window.addEventListener("storage", e=>{ if(e.key==="cb_keenan") oviRefresh(); });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) oviRefresh(); });
+
+render(); oviNote();
+
+(async()=>{
+  try{
+    const db = window.claude && await window.claude.use("db");
+    if(!db) return;
+    dbRef = db.doc("reglages/ration");
+    chgCol = db.collection("chargements");
+    chgCol.limit(1000).onSnapshot(s=>{
+      const j = {};
+      s.docs.forEach(d=>{ const x = d.data(); if(x && Array.isArray(x.loads) && x.loads.length) j[d.id] = x.loads; });
+      // Les jours en attente d'envoi gardent la version du téléphone
+      Object.keys(pending).forEach(key=>{ if(pending[key] && pending[key].length) j[key] = pending[key]; else delete j[key]; });
+      journal = j; store("journal",journal);
+      if(current==="main") render();
+      if(current==="bilan") renderBilan();
+      if(Object.keys(pending).length) flushPending();
+    },()=>{});
+    dbRef.onSnapshot(snap=>{
+      if(!snap.exists || pendingTimer) return;
+      const d = snap.data();
+      if(d && d.lots && d.aliments){
+        cfg = fill(clone(d)); store("cfg",cfg);
+        if(current==="main") render();
+        else if(current==="menu") renderMenu();
+        else if(current==="alims") renderAlims();
+      }
+    },()=>{});
+  }catch(e){}
+})();
+
+/* ---------- Stock d'aliments (Jack 10/12/2026) ----------
+   Indicatif : cellule 1 = aliment 26 (mélange + salle de traite), cellule 2 = aliment 17, 5 t chacune.
+   Stock = ce qu'il restait (à l'œil) + livraisons − ce que KEENAN a chargé depuis (journal).
+   Jack 10/12 : stock = départ + livraisons − RÉEL des chargements enregistrés (ce qui manque à la cellule) ; la suite (prévision, date de commande) = le PRÉVU de la ration du jour, avec la montée des agnelées.
+   Commande : 4 jours ouvrés avant que la cellule soit vide, sans week-ends, fériés français ni fériés de l'usine (Diva Pentsuak, Tolosa, Gipuzkoa). */
+const STK_DEF = {c:[{id:1,nom:"Aliment 26",re:"(^|\\D)26(\\D|$)",cap:5000},{id:2,nom:"Aliment 17",re:"(^|\\D)17(\\D|$)",cap:5000}],
+  // point de départ : facture Diva Pentsuak du 18/11/2026 (Jack 10/12 : ligne 1 = 17). 17 : 5 t = cellule vide avant. 26 : ce qui restait n'est pas connu → compté 0 (prudent), à recaler à la prochaine livraison.
+  mv:[{id:"L20261118a",c:2,d:"2026-11-18",h:"00:00",kg:5000,avant:0,prix:386,fact:"18/11/2026"},{id:"L20261118b",c:1,d:"2026-11-18",h:"00:00",kg:2980,avant:0,prix:398,fact:"18/11/2026",estime:1}]};
+let STK = load("stock") || clone(STK_DEF), STK_F = null, STK_DEL = null;
+const stkSave = () => store("stock", STK);
+// Jack 17/12 : les deux cellules contiennent 5,9 t pleines (la quantité commandée varie : c'est Jack qui décide)
+const STK_CAP = 5900, STK_LIVR = 3;   // place libre affichée aujourd'hui et dans 3 jours ouvrés (délai de livraison possible)
+STK.c.forEach(c=>{ c.cap = STK_CAP; });
+/* une cellule par aliment ajouté ; noms exacts (un « 17 bis » ne doit pas compter dans le 17). L'inventaire d'OviLink lit les mêmes cellules. */
+function stkCellules(){ const av = JSON.stringify(STK.c), q = n => n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  STK.c.forEach(c=>{ if(c.id===1&&!c.al){ c.al = "a26"; c.re = "^Aliment (traite )?26$"; } if(c.id===2&&!c.al){ c.al = "a17"; c.re = "^Aliment (traite )?17$"; } });
+  catPerso().filter(id=>!estF(id)).forEach(id=>{ let c = STK.c.find(x=>x.al===id); if(!c){ c = {id:Math.max(0,...STK.c.map(x=>x.id),...STK.mv.map(m=>m.c))+1, al:id, cap:STK_CAP}; STK.c.push(c); }
+    c.nom = CAT[id].nom; c.re = "^("+[CAT[id].nom,...(CAT[id].noms||[])].flatMap(n=>[n,nomTraiteN(n)]).map(q).join("|")+")$"; });
+  if(JSON.stringify(STK.c)!==av) stkSave(); }
+stkCellules();
+const stkRang = c => c.al==="a17" ? -2 : c.al==="a26" ? -1 : c.id;
+const stkOrdre = () => STK.c.filter(c=>!(CAT[c.al]&&CAT[c.al].off)).sort((x,y)=>stkRang(x)-stkRang(y));   // Jack 10/12 : le 17 en premier (on en passe le plus)
+// Jack 10/12 09 h 33-35 : pas de 26 dans la mélangeuse (seulement en salle de traite) ; la cellule 26 contenait les 2,98 t livrés le 18/11, « à peine commencée »
+// → niveau au 10/12 = 2 980 kg − l'aliment de salle (26) enregistré dans le journal depuis le 18/11 ; ajouté une seule fois (remplace l'estimation « 5 t » du premier essai)
+if(!STK.mv.some(m=>m.id==="N20261210b")){ STK.mv = STK.mv.filter(m=>m.id!=="N20261210");
+  let sal = 0; Object.keys(journal).filter(k=>k>="2026-11-18" && k<="2026-12-10").forEach(k=>(journal[k]||[]).forEach(e=>(e.traite||[]).forEach(a=>{ if(/(^|\D)26(\D|$)/.test(a.nom)) sal += +a.kg||0; })));
+  STK.mv.push({id:"N20261210b",c:1,d:"2026-12-10",h:"09:35",kg:0,avant:Math.max(0,Math.round(2980-sal)),estime:2}); stkSave(); }
+const STK_DELAI = 4;   // jours ouvrés (Jack : 3 minimum, 4 pour ne pas se louper)
+// Fériés de l'usine (Tolosa, Gipuzkoa) : Décret 90/2026 (BOPV 16/07/2026) + fêtes locales de Tolosa 2027 (BOG 01/10/2026). À compléter chaque année.
+const STK_FERIES_ES = ["2026-12-08","2026-12-25","2027-01-01","2027-01-06","2027-03-25","2027-03-26","2027-03-29","2027-05-01","2027-06-24","2027-07-31","2027-10-07","2027-10-12","2027-11-01","2027-12-06","2027-12-08","2027-12-25"];
+const STK_ES_FIN = "2027-12-31";
+const sIso = d => d.toLocaleDateString("fr-CA");
+const sDate = s => new Date(s+"T12:00:00");
+const sPlus = (s,n) => { const d = sDate(s); d.setDate(d.getDate()+n); return sIso(d); };
+function paques(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),j=((h+l-7*m+114)%31)+1; return `${y}-${String(mo).padStart(2,"0")}-${String(j).padStart(2,"0")}`; }
+function ferieFR(s){ const y=+s.slice(0,4), md=s.slice(5), P=paques(y);
+  return ["01-01","05-01","05-08","07-14","08-15","11-01","11-11","12-25"].includes(md) || [sPlus(P,1),sPlus(P,39),sPlus(P,50)].includes(s); }
+const ouvre = s => { const w = sDate(s).getDay(); return w!==0 && w!==6 && !ferieFR(s) && !STK_FERIES_ES.includes(s); };
+const stkRe = c => new RegExp(c.re);
+const stkT = kg => kg>=1000 ? nf(kg/1000,1)+" t" : nf(kg)+" kg";
+const stkJ = s => sDate(s).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"numeric"});
+// kg pris dans la cellule par un chargement du journal (mélange + salle de traite)
+function stkCharge(c, e){ const re = stkRe(c); let kg = 0;
+  (e.aliments||[]).forEach(a=>{ if(!a.cond && re.test(a.nom)) kg += +a.kg||0; });   // Jack 10/12 12 h 37 : ce qui est chargé = le réel (c'est ce qui manque à la cellule)
+  (e.traite||[]).forEach(a=>{ if(re.test(a.nom)) kg += +a.kg||0; });
+  return kg; }
+// Jack 10/12 12 h 31 : la date tient compte de la montée des brebis déjà agnelées vers la ration traite (pas des agnelages à venir : l'écho n'est pas assez juste)
+const stkKg = (r, re) => r.mix.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0)/Math.max(1,r.jours) + r.tra.filter(a=>re.test(a.nom)).reduce((s,a)=>s+a.total,0);
+function stkProj(re){ let o = null; try{ o = JSON.parse(localStorage.getItem("cb_keenan")||"null"); }catch(e){}
+  const l = cfg.lots.find(x=>KN_CAT(x)==="agnelees"); if(!o || !l || l.auto===false || !(+l.effectif>0)) return null;
+  const R = cfg.ration && cfg.ration.on, M = R ? MONTEE_J : 10, cp = +((cfg.lots.find(x=>KN_CAT(x)==="pleines")||{}).coef ?? 0.75), ca = +l.coef||0;
+  const L = R && Array.isArray(o.agn) ? o.agn : (Array.isArray(o.jours) ? o.jours.map(d=>[d,1]) : []); if(!L.length) return null;
+  const garde = l.coefAuto, out = [];
+  try{ for(let t=0; t<=M; t++){ l.coefAuto = Math.round(L.reduce((s,[d,f])=>s + (cp + (ca-cp)*Math.min(1, Math.max(0,(+d||0)+t)/M))*(R?(+f||1):1), 0)/L.length*1000)/1000; out.push(stkKg(compute(cfg), re)); } }
+  finally{ l.coefAuto = garde; }
+  return out; }
+function stkEtat(c){
+  const M = STK.mv.filter(m=>m.c===c.id).sort((a,b)=>(a.d+a.h).localeCompare(b.d+b.h));
+  const ai = M.map(m=>m.avant!=null).lastIndexOf(true);
+  // consommation par jour : ration du jour et moyenne des 7 derniers jours chargés
+  const r = compute(cfg), re = stkRe(c);
+  const prevu = stkKg(r, re);
+  const today = dayKey(); let kg7 = 0, j7 = 0;
+  Object.keys(journal).filter(k=>k<=today && k>sPlus(today,-8)).forEach(k=>{ const L = journal[k]||[]; if(!L.length) return; kg7 += L.reduce((s,e)=>s+stkCharge(c,e),0); j7 += Math.max(...L.map(e=>+e.jours||1)); });
+  const moy = j7>=3 ? kg7/j7 : 0, parJour = prevu;
+  if(ai<0) return {M, depart:false, prevu, moy, parJour};
+  const A = M[ai]; let stock = (+A.avant||0) + (+A.kg||0), conso = 0;
+  M.slice(ai+1).forEach(m=>{ stock += +m.kg||0; });
+  Object.keys(journal).filter(k=>k>=A.d).forEach(k=>(journal[k]||[]).forEach(e=>{ if(k===A.d && (e.heure||"")<=A.h) return; conso += stkCharge(c,e); }));
+  // jours sans chargement enregistré (entre le départ et hier) : comptés à la consommation moyenne, pour ne pas surestimer le stock
+  let trous = 0; for(let k = A.d; k < today; k = sPlus(k,1)){ if(!(journal[k]||[]).length && !(k===A.d)) trous++; }
+  conso += trous*prevu;
+  stock = Math.max(0, stock - conso);
+  // jour par jour : ration du jour qui monte avec les agnelées (14 jours), × l'écart réel des 7 derniers jours s'il charge plus que prévu
+  const P = stkProj(re) || [prevu], k = 1, parJ = t => P[Math.min(t,P.length-1)]*k;
+  let jours = Infinity; if(parJour>0){ let s = stock, t = 0; while(t<1000){ const q = parJ(t)||parJour; if(s<=q){ jours = t + s/q; break; } s -= q; t++; } }
+  const dans14 = parJ(P.length-1);
+  // place libre : aujourd'hui, et à la date de livraison possible (3 jours ouvrés après aujourd'hui)
+  let dl = today, nl = 0; while(nl<STK_LIVR){ dl = sPlus(dl,1); if(ouvre(dl)) nl++; }
+  const tl = Math.round((sDate(dl)-sDate(today))/86400000); let sl = stock; for(let t=0;t<tl;t++) sl -= (parJ(t)||parJour);
+  const libre = Math.max(0, (c.cap||STK_CAP) - stock), libreL = Math.max(0, (c.cap||STK_CAP) - Math.max(0,sl));
+  let vide = null, cmd = null, niv = "ok";
+  if(isFinite(jours)){ vide = sPlus(today, Math.floor(jours)); let d = vide, n = 0; while(n<STK_DELAI){ d = sPlus(d,-1); if(ouvre(d)) n++; } cmd = d;
+    if(cmd<=today) niv = "rouge"; else { let x = today, o = 0; while(x<cmd){ x = sPlus(x,1); if(ouvre(x)) o++; } if(o<=2) niv = "orange"; } }
+  return {M, depart:true, A, stock, conso, trous, dans14, libre, libreL, dl, prevu, moy, parJour, jours, vide, cmd, niv};
+}
+function stockResume(){ return stkOrdre().map(c=>{ const e = stkEtat(c); return c.nom.replace("Aliment ","")+" : "+(e.depart ? "≈ "+stkT(e.stock)+(e.cmd?" · commander le "+stkJ(e.cmd):"") : "pas de départ"); }).join(" · "); }
+function stockAlerte(){ const el = $("stockAlert"); if(!el) return;
+  // Jack 10/12 09 h 50 : une ligne permanente sur l'écran de chargement (stock et date de commande), en rouge/orange quand il faut commander
+  const L = stkOrdre().map(c=>[c,stkEtat(c)]).filter(([c,e])=>e.depart);
+  el.hidden = !L.length; if(!L.length) return;
+  const rouge = L.some(([c,e])=>e.niv==="rouge"), orange = L.some(([c,e])=>e.niv==="orange");
+  el.style.borderColor = rouge ? "var(--red)" : orange ? "var(--straw)" : "var(--line)"; el.style.background = rouge ? "var(--crit-bg)" : orange ? "var(--warn-bg)" : "var(--surface)";
+  const col = n => n==="rouge" ? "var(--red)" : n==="orange" ? "var(--warn)" : "var(--ink)";
+  $("stockAlertTxt").innerHTML = `<span class="eyebrow">Stock d’aliments</span>` + L.map(([c,e])=>`<br><span style="color:${col(e.niv)}"><b>${esc(c.nom.replace(/^Aliment\s*/,""))}</b> : ≈ ${stkT(e.stock)}${e.cmd?` · ${e.niv==="rouge"?"⚠ ":""}commander ${e.cmd<dayKey()?"(date dépassée) ":""}le ${stkJ(e.cmd)}`:""}</span>`).join("");
+}
+const valOnglet = id => { const o = AF&&AF.ctx==="stock"&&AF.id===id, m = (BT[id].manque||[]).length; return `<button type="button" class="lotline" data-vouvre="${id}" aria-expanded="${!!o}">${o?"▼":"▶"} Valeurs de l’aliment${m?` <span class="chip">à compléter</span>`:""}</button>`+(o?valHtml():""); };
+function renderStock(){
+  const today = dayKey(), RET = Object.keys(CAT).filter(id=>CAT[id].off);
+  $("stockBody").innerHTML = stkOrdre().map(c=>{ const e = stkEtat(c), F = STK_F===c.id, col = {rouge:"var(--red)",orange:"var(--warn)",ok:"var(--green)"}[e.niv||"ok"];
+    let h = `<section class="panel"><h2>${esc(c.nom)}</h2>`;
+    if(!e.depart) h += `<p class="note">Pas encore de point de départ. À la prochaine livraison : entre la quantité livrée et ce qu’il restait dans la cellule, à l’œil.</p>`;
+    else h += `<div class="total" style="font-size:2.4rem;color:${col}">≈ ${stkT(e.stock)}</div>
+      <p class="note">${isFinite(e.jours)?`Silo vide vers le <b>${stkJ(e.vide)}</b><br>Commander au plus tard le <b style="color:${col}">${stkJ(e.cmd)}</b>`:"Pas de consommation prévue."}</p>`;
+    if(F) h += `<div class="panel" style="border-color:var(--straw)"><label class="f">Date <input type="date" id="stkD" value="${today}" max="${today}"></label>
+      <label class="f">Livré (kg) <input id="stkKg" inputmode="decimal" placeholder="ex. 5000"></label>
+      <label class="f">Il restait avant la livraison (kg, à l’œil)${e.depart?" — facultatif : sert à recaler le stock":""} <input id="stkAv" inputmode="decimal" placeholder="${e.depart?"laisser vide si tu ne sais pas":"ex. 500"}"></label>
+      <div class="note" id="stkErr" style="color:var(--red)"></div>
+      <div class="actions"><button class="btn btn-rust" data-stkx>Annuler</button><button class="btn btn-red" data-stkok="${c.id}">Enregistrer</button></div></div>`;
+    else h += `<button class="btn btn-green" data-stkadd="${c.id}">＋ Livraison</button>`;
+    const der = e.M.length ? e.M[e.M.length-1].id : null, D = e.M.filter(m=>+m.kg>0).reverse();   // Jack 17/12 : seulement les vraies livraisons (le niveau de départ reste dans le calcul)
+    if(D.length) h += `<details><summary class="note">Livraisons (${D.length})</summary>${D.map(m=>`<div class="row note" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0"><span>${stkJ(m.d)} · ${stkT(+m.kg)} livrés${m.prix?" · "+nf(m.prix)+" €/t":""}</span>${m.id===der?`<button class="lotline" data-stkdel="${m.id}">${STK_DEL===m.id?"Confirmer : effacer":"Effacer (erreur)"}</button>`:""}</div>`).join("")}</details>`;
+    return h+valOnglet(c.al)+`</section>`; }).join("")
+    + (AF&&AF.ctx==="stock"&&!AF.id ? `<section class="panel"><h2>Nouvel aliment ou fourrage</h2>${valHtml()}</section>` : `<button class="btn btn-green" data-vnew="stock">＋ Ajouter un aliment ou un fourrage</button>`)
+    + `<section class="panel"><h2>Fourrages</h2>${["enrb","luz","reg",...catPerso().filter(id=>estF(id)&&!CAT[id].off)].map(id=>`<div class="card"><b>${esc(BT[id].nom)}</b>${valOnglet(id)}</div>`).join("")}</section>`
+    + (RET.length ? `<details><summary class="note">Aliments retirés (${RET.length})</summary>${RET.map(id=>`<div class="row note" style="padding:4px 0"><span>${esc(court(id))}</span><button class="lotline" data-vremet="${id}">Remettre</button></div>`).join("")}</details>` : "")
+    + `<p class="note">Indicatif.${dayKey()>sPlus(STK_ES_FIN,-60)?" <b>Demander à Claude les jours fériés de l’année suivante.</b>":""}</p>`;
+}
+$("stockBody").addEventListener("click",e=>{ const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.stkadd){ STK_F = +b.dataset.stkadd; renderStock(); return; }
+  if(b.hasAttribute("data-stkx")){ STK_F = null; renderStock(); return; }
+  if(b.dataset.stkdel){ const id = b.dataset.stkdel; if(STK_DEL!==id){ STK_DEL = id; setTimeout(()=>{ if(STK_DEL===id){ STK_DEL = null; renderStock(); } },5000); renderStock(); return; }
+    STK.mv = STK.mv.filter(m=>m.id!==id); STK_DEL = null; stkSave(); renderStock(); render(); return; }
+  if(b.dataset.stkok){ const c = STK.c.find(x=>x.id===+b.dataset.stkok), e0 = stkEtat(c), num = v => { const n = parseFloat(String(v||"").replace(/\s/g,"").replace(",",".")); return isNaN(n)?null:n; };
+    const d = $("stkD").value || dayKey(), kg = num($("stkKg").value), av = num($("stkAv").value);
+    if(!(kg>0)){ $("stkErr").textContent = "Indique la quantité livrée en kg."; return; }
+    if(av==null && !e0.depart){ $("stkErr").textContent = "Première livraison : indique ce qu’il restait, même à peu près (0 si vide)."; return; }
+    const now = new Date(), h = d===dayKey() ? now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}) : "00:00";
+    STK.mv.push({id:"L"+now.getTime(), c:c.id, d, h, kg, avant:av}); STK_F = null; stkSave(); renderStock(); render(); return; }
+});
+try{ stockAlerte(); }catch(e){}
+</script>
+
+
+</body></html>
