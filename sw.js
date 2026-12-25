@@ -1,10 +1,10 @@
 // OviLink – marche sans Internet.
 // La page est gardée dans le téléphone. Avec du réseau, on prend toujours la dernière version mise sur GitHub ;
 // sans réseau, on ouvre la copie gardée. Les données du troupeau ne passent jamais par ici (elles restent dans le téléphone).
-const CACHE='ovilink-v5';
+const CACHE='ovilink-v6';
 const BASE=['./','./index.html','./rationneur.html','./sync.js','./manifest.webmanifest','./icone-192.png','./icone-512.png','./icone-512-maskable.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()))});
-self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim()))});
+self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.indexOf('ovilink-')===0&&n!==CACHE).map(n=>caches.delete(n))))   // Jack 25/12 : ne jamais effacer la copie du carnet fromager (même site).then(()=>self.clients.claim()))});
 // Jack 13/12 : démarrage plus lent avec peu de réseau → on attend la nouvelle version au plus 2,5 s ; sinon on ouvre la copie gardée
 // (la nouvelle version finit de se télécharger en arrière-plan et sert à l'ouverture suivante)
 function reseauDabord(e,url,cle){ const net=fetch(url,{cache:'no-cache'}).then(rep=>{ if(rep&&rep.ok){const c=rep.clone(); caches.open(CACHE).then(k=>k.put(cle,c))} return rep});
