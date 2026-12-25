@@ -738,9 +738,9 @@ tr.sel td{background:var(--okbg)}
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const BK_IGN=/^cb_(where|bk|bkn|bkt|tab|tv|smode|liste|rech|rch|trbi|keenan|data|lreg|son|spar|ttp|tb|esess_vue|agsort|agstop|agscol)$/; let BK_PRET=false; setTimeout(()=>{BK_PRET=true},4000);
+const BK_IGN=/^cb_(where|bk|bkn|bkt|trnb|tab|tv|smode|liste|rech|rch|trbi|keenan|data|lreg|son|spar|ttp|tb|esess_vue|agsort|agstop|agscol)$/; let BK_PRET=false; setTimeout(()=>{BK_PRET=true},4000);
 // chaque enregistrement de données compte comme une modification à sauvegarder (pas pendant le démarrage)
-function bkInc(k){ if(!BK_PRET||!k.startsWith('cb_')||BK_IGN.test(k)) return; try{localStorage.setItem('cb_bkn',String(+(localStorage.getItem('cb_bkn')||0)+1)); if(typeof bkCheck==='function') clearTimeout(bkInc.t), bkInc.t=setTimeout(bkCheck,300)}catch(e){} }
+function bkInc(k){ if(!BK_PRET||!k.startsWith('cb_')||BK_IGN.test(k)) return; try{localStorage.setItem('cb_bkn',String(+(localStorage.getItem('cb_bkn')||0)+1)); if(typeof bkCheck==='function') clearTimeout(bkInc.t), bkInc.t=setTimeout(bkCheck,300); clearTimeout(bkInc.t2); bkInc.t2=setTimeout(trNbPub,500)}catch(e){} }
 /* Commentaires libres sur un animal (ex. « patte tordue ») : {plaque:[{d:'AAAA-MM-JJ',t:'texte'}]} */
 function comsOf(p){try{return (JSON.parse(localStorage.getItem('cb_com')||'{}')[p])||[]}catch(e){return []}}
 function comAdd(p,t,d){t=String(t||'').trim(); if(!p||!t) return; const C=LS.get('cb_com',{}); (C[p]=C[p]||[]).push({d:d||auj(),t}); LS.set('cb_com',C)}
@@ -2084,6 +2084,11 @@ function bkCheck(){const al=$('#bk-alert'); if(!al) return; const n=+(localStora
    <div class="row"><button type="button" class="btn" id="bk-go">💾 Sauvegarder</button><button type="button" class="btn2" id="bk-sh">📤 Envoyer à Claude</button></div>`;
   $('#bk-go').onclick=bkSauver; $('#bk-sh').onclick=bkEnvoyer}
 bkCheck();
+/* Jack 25/12/2026 (184e) : nombre de brebis présentes dans le lot de traite, publié pour le carnet fromager (même site, même compte en ligne).
+   Le carnet le lit seulement, pour préremplir « Brebis à la traite ». Écrit seulement quand le lot ou le nombre change. */
+function trNbPub(){ try{ if(typeof TR_LOT==='undefined'||!TR_LOT||!DB) return; let n=0; Object.entries(A()).forEach(([k,x])=>{ if(pres(x)&&lotOf(k)===TR_LOT) n++ });
+  const o=JSON.parse(localStorage.getItem('cb_trnb')||'null'); if(o&&o.lot===TR_LOT&&o.n===n) return; localStorage.setItem('cb_trnb',JSON.stringify({lot:TR_LOT,n:n,d:auj()})) }catch(e){} }
+setTimeout(trNbPub,2000);
 // ---- bouton Retour du téléphone : reste dans l'appli
 let QUIT=0;
 function toast(t){let d=$('#toast'); if(!d){d=document.createElement('div');d.id='toast';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;font-size:16px;max-width:90vw;text-align:center';document.body.appendChild(d)} d.textContent=t; d.hidden=false; clearTimeout(d._t); d._t=setTimeout(()=>d.hidden=true,2500)}
