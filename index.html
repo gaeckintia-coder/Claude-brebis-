@@ -100,7 +100,7 @@ body.sfull #sai-items{flex:0 0 auto!important;overflow:visible!important} body.s
 .home-only{} #pbar{display:none} #p-camp{display:none}
 .camp-l{font-size:15px;font-weight:700} .camp-l select{font:inherit;padding:4px 6px;margin-left:4px}
 body.page #p-camp{display:block;margin:-6px 0 8px} #camp-ban{margin:0 0 8px;padding:8px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-weight:700}
-body.page header, body.page #c-lect, body.page .tabs, body.page #v-donnees, body.page #bk-alert{display:none!important}
+body.page header, body.page #c-lect, body.page .tabs, body.page #v-donnees, body.page #bk-alert, body.page #appVer{display:none!important}
 /* Jack 16/12 : accueil resserré (logo + KEENAN, lecteur, sauvegarde) pour arriver plus vite aux onglets */
 header{align-items:center;gap:4px 10px} header::before{content:"";order:2;flex:0 0 100%;height:0} header h1.logo{margin:0;min-width:0;flex:1 1 0;order:1} #kn-go{order:1;flex:0 0 auto} header .base{order:3;flex:1 1 0;min-width:0} header .camp-l{order:3;flex:0 0 auto}
 #kn-go{padding:10px 12px;display:flex;flex-direction:column;align-items:center;line-height:1.15;white-space:nowrap} #kn-go small{font-size:12px;margin-top:2px;color:var(--fg)} #kn-go small[hidden]{display:none} #kn-go.fini{background:#c62828;border-color:#8e0000!important;color:#fff!important} #kn-go.fini small{color:#fff}
@@ -303,6 +303,8 @@ tr.sel td{background:var(--okbg)}
   </div>
   <!-- Jack 18/12 : bandeau sauvegarde / envoi à Claude sous les onglets (avant : au-dessus) -->
   <div id="bk-alert" class="bk-band" hidden></div>
+  <!-- Jack 26/12 : numéro de version en bas de l'accueil, pour voir si la nouvelle version est arrivée (à changer à chaque envoi) -->
+  <p id="appVer" class="hint" style="text-align:center;margin:12px 0">Version : 188e envoi · 26/12/2026</p>
 
   <!-- TROUPEAU -->
   <section id="v-troupeau" class="card" hidden>
