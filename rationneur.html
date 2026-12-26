@@ -1109,6 +1109,11 @@ function render(){
   { const ec = Math.round(L.totalAct)-Math.round(L.totalPlan), el = $("reelLine");   // écart entre les chiffres affichés, pour que l'addition tombe juste
     el.hidden = ec===0;
     el.textContent = `${allDone ? "Réellement chargé" : "Avec les pesées déjà saisies"} : ${nf(L.totalAct)} kg (${ec>0?"+":"−"}${nf(Math.abs(ec))})`; }
+  // 187e (Jack 26/12/2026 21 h 56) : le jour déjà enregistré, on montre ce qui a été ENREGISTRÉ (pesé). Les corrections de pesée sont gardées en écart
+  // par rapport au prévu : quand le prévu bouge ensuite (nouvel agnelage, synchro), « réellement chargé » changeait alors qu'on avait pesé 1 019 kg.
+  { const J = (journal[dayKey()]||[])[0];
+    if(allDone && J){ const kgE = (J.aliments||[]).reduce((t,a)=>t+(+a.kg||0),0)+(+J.eau||0), pvE = (J.aliments||[]).reduce((t,a)=>t+(+a.prevu||+a.kg||0),0)+(+J.eau||0), e2 = Math.round(kgE)-Math.round(pvE), el = $("reelLine");
+      el.hidden = false; el.textContent = `Chargé et enregistré${J.heure?" à "+J.heure:""} : ${nf(kgE)} kg${e2?` (${e2>0?"+":"−"}${nf(Math.abs(e2))} sur le prévu de ce moment-là)`:""}`; } }
   $("progressTxt").textContent = allDone ? "Mélangeuse chargée" : `${k} / ${n} chargés`;
   // Alerte capacité
   const cap = +cfg.capacite||0;
