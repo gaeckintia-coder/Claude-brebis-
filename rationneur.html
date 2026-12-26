@@ -605,7 +605,15 @@ function bassTxt(kg, b){
   const bs = `${n} bassine${n>1?"s":""}`;
   return rest>=0.1 ? `${bs} + ${nf(rest, Number.isInteger(rest)?0:1)} kg` : bs;
 }
-function store(k,v){try{localStorage.setItem("kn_"+k,JSON.stringify(v))}catch(e){}}
+// 186e (Jack 26/12/2026) : les effectifs et coefficients du jour repris d'OviLink (lots automatiques) restent sur CE téléphone (kn_cfgAuto, non synchronisé).
+// Avant, chaque téléphone les recalculait et les renvoyait : « Nouvelles saisies reçues » sans fin d'un téléphone à l'autre.
+const KN_AUTOF = ["effectif","coefAuto","salleF"];
+function knAuto(l){ return !!l && l.auto!==false && !!KN_CAT(l); }
+function store(k,v){try{
+  if(k==="cfg" && v && Array.isArray(v.lots)){ const w = JSON.parse(JSON.stringify(v)), loc = {};
+    w.lots.forEach(l=>{ if(!knAuto(l)) return; const o = {}; KN_AUTOF.forEach(f=>{ if(f in l){ o[f] = l[f]; delete l[f]; } }); loc[l.nom] = o; });
+    localStorage.setItem("kn_cfgAuto", JSON.stringify(loc)); v = w; }
+  localStorage.setItem("kn_"+k,JSON.stringify(v))}catch(e){}}
 function load(k){try{const v=localStorage.getItem("kn_"+k);return v?JSON.parse(v):null}catch(e){return null}}
 /* Estimations types par kg de MS (ordres de grandeur, pas des valeurs de table officielles) */
 function valeursTypes(a){
@@ -654,6 +662,8 @@ const CFG_DEPART = DEFAULTS;
 const JOURNAL_DEPART = {};
 let cfg = fill(clone(CFG_DEPART));
 const cached = load("cfg"); if (cached && cached.lots && cached.aliments) cfg = fill(cached);
+// 186e : on remet les effectifs du jour gardés sur ce téléphone (OviLink les recalcule ensuite)
+(()=>{ try{ const loc = JSON.parse(localStorage.getItem("kn_cfgAuto")||"{}"); cfg.lots.forEach(l=>{ const o = loc[l.nom]; if(!o || !knAuto(l)) return; KN_AUTOF.forEach(f=>{ if(!(f in l) && (f in o)) l[f] = o[f]; }); }); }catch(e){} })();
 // Jack 23/12/2026 : la synchro avait mis des lots en double (« Brebis agnelées » ×3, « Brebis pleines » ×2) → total de la mélangeuse faux.
 // On ne garde qu'un lot (et un aliment) par nom ; la synchro fusionne maintenant les lots par leur nom.
 (()=>{ const un=L=>{ const vu=new Set(); return L.filter(x=>{ const k=String(x&&x.nom||'').trim().toLowerCase(); if(!k) return true; if(vu.has(k)) return false; vu.add(k); return true }) };
