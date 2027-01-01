@@ -307,7 +307,7 @@ tr.sel td{background:var(--okbg)}
   <!-- Jack 18/12 : bandeau sauvegarde / envoi à Claude sous les onglets (avant : au-dessus) -->
   <div id="bk-alert" class="bk-band" hidden></div>
   <!-- Jack 26/12 : numéro de version en bas de l'accueil, pour voir si la nouvelle version est arrivée (à changer à chaque envoi) -->
-  <p id="appVer" class="hint" style="text-align:center;margin:12px 0">Version : 190e envoi · 01/01/2027</p>
+  <p id="appVer" class="hint" style="text-align:center;margin:12px 0">Version : 191e envoi · 01/01/2027</p>
 
   <!-- TROUPEAU -->
   <section id="v-troupeau" class="card" hidden>
@@ -322,7 +322,7 @@ tr.sel td{background:var(--okbg)}
     <details id="t-dgrp" class="tdrop"><summary>🏷 Groupe : <b id="t-sgrp">Tous</b></summary>
     <div id="t-grps" class="lots"></div>
     <details id="t-gman" hidden><summary class="hint">Gérer les groupes (vider, supprimer)</summary><div id="t-glist"></div>
-      <div class="hint">Vider : le groupe reste, sans brebis (pour le refaire). Supprimer : le groupe disparaît. Les lots ne bougent pas.</div></details></details>
+      <div class="hint">Vider : le groupe reste, sans animaux (pour le refaire). Supprimer : le groupe disparaît. Les lots ne bougent pas.</div></details></details>
     <details id="t-dcrit" class="tdrop"><summary>⚙️ Critères de tri : <b id="t-scrit">aucun</b></summary>
     <div class="filt">
       <select id="f-lot" aria-label="Lot" hidden><option value="">Tous les lots</option></select>
@@ -627,7 +627,7 @@ tr.sel td{background:var(--okbg)}
   <section id="v-tri" class="card" hidden>
     <div class="e-top"><button id="tri-x" class="btn2 b-retour" type="button">← Terminer</button><b style="flex:1;text-align:center">À quel lot ?</b><span class="hint" id="tri-n"></span></div>
     <form id="tri-f" class="row"><input id="tri-q" inputmode="numeric" autocomplete="off" placeholder="N° si pas de bipage" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
-    <div id="tri-card"><div class="hint" style="margin-top:12px">Bipez les brebis : leur lot s'affiche en grand.</div></div>
+    <div id="tri-card"><div class="hint" style="margin-top:12px">Bipez les animaux : leur lot s'affiche en grand.</div></div>
     <div id="tri-list" style="flex:1;overflow:auto"></div>
     <div class="row"><button id="tri-clr" class="btn2 b-retour" type="button">Effacer la liste</button></div>
   </section>
@@ -637,13 +637,13 @@ tr.sel td{background:var(--okbg)}
     <div id="sai-lieu"></div>
     <input id="sai-nom" type="text" placeholder="Nom" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%;box-sizing:border-box;margin-top:8px">
     <div id="sai-coulb"><div class="hint">Couleur (facultatif, ex. la couleur de la bombe) :</div><div id="sai-coul"></div></div>
-    <div class="hint" style="margin-top:8px">Bipez les brebis, ou tapez un numéro (on peut aussi créer le lot ou le groupe vide, pour plus tard) :</div>
+    <div class="hint" style="margin-top:8px">Bipez les animaux, ou tapez un numéro (on peut aussi créer le lot ou le groupe vide, pour plus tard) :</div>
     <form id="sai-f" class="row"><input id="sai-q" inputmode="numeric" autocomplete="off" placeholder="Numéro" aria-label="Numéro"><button class="btn" type="submit">OK</button></form>
     <div id="sai-last"></div>
     <div class="hint" style="margin-top:8px">ou les prendre dans un lot ou un groupe :</div>
     <select id="sai-src" aria-label="Prendre dans"></select>
     <div id="sai-srcl"></div>
-    <h3>Brebis choisies · <span id="sai-n">0</span></h3>
+    <h3>Animaux choisis · <span id="sai-n">0</span></h3>
     <div id="sai-items" class="nums" style="flex:1;overflow:auto;align-content:flex-start"></div>
     <button id="sai-ok" class="btn b-valid" type="button" style="width:100%;padding:14px;font-size:18px">Enregistrer</button>
     <span id="sai-st" class="state"></span>
@@ -664,7 +664,7 @@ tr.sel td{background:var(--okbg)}
       <button id="l-move" class="btn b-valid" type="button" style="width:100%;margin-top:8px;padding:12px">Enregistrer</button>
       <button id="l-annul" class="btn2 b-retour" type="button" style="width:100%;margin-top:6px;padding:10px">Annuler : effacer la liste sans rien enregistrer</button>
       <span id="l-mst" class="state"></span>
-      <div class="hint">Un lot = l'endroit (la brebis change de place). Un groupe = une étiquette (ex. À inséminer) : elle reste dans son lot.</div>
+      <div class="hint">Un lot = l'endroit (l’animal change de place). Un groupe = une étiquette (ex. À inséminer) : elle reste dans son lot.</div>
     </div>
     <div id="l-act"></div>
     <div class="row">
@@ -678,7 +678,7 @@ tr.sel td{background:var(--okbg)}
   <section id="v-recherche" class="card" hidden>
     <button id="r-back" class="btn2 b-retour" type="button">← Retour</button>
     <div id="r-setup">
-      <h2>Brebis à trouver</h2>
+      <h2>Animaux à trouver</h2>
       <p class="hint">Colle la liste envoyée par Claude, ou choisis un lot.</p>
       <select id="r-lot" aria-label="Choisir un lot"><option value="">— Choisir un lot —</option></select>
       <textarea id="r-txt" placeholder="Numéros à trouver (séparés par des espaces, virgules ou retours à la ligne)"></textarea>
@@ -709,7 +709,7 @@ tr.sel td{background:var(--okbg)}
         <button id="r-stop" class="btn2" type="button">Nouvelle recherche</button>
       </div>
       <div id="r-confirm" hidden style="border:2px solid var(--bad);border-radius:14px;padding:10px;margin-top:8px">
-        <b>Avant d'arrêter : voulez-vous enregistrer ces brebis dans un lot ?</b>
+        <b>Avant d'arrêter : voulez-vous enregistrer ces animaux dans un lot ?</b>
         <div class="hint">Trouvées, manquantes, en trop ou toutes les boucles lues.</div>
         <button id="r-oui" class="btn" type="button" style="width:100%;margin-top:8px">Oui, choisir quoi enregistrer</button>
         <button id="r-yes" class="btn b-valid" type="button" style="width:100%;margin-top:6px">Non, arrêter sans enregistrer</button>
@@ -1935,26 +1935,26 @@ function renderLots(){ if(MD.lots==='consult') return lgConsult('lots'); const e
     el.innerHTML=`<h2>Lots <span class="hint">· l'endroit où sont les bêtes</span></h2><div class="hint">Troupeau total (présents) : <b>${tot}</b>${lotsTot(L.map(x=>x[0]))}</div>`+
       lotsCadres(L)+
       `<button type="button" class="btn" data-sai="lot|" style="width:100%;margin-top:8px;padding:12px">＋ Nouveau lot</button>
-       <button type="button" class="btn" data-tri="1" style="width:100%;margin-top:6px;padding:12px">🔀 Brebis mélangées : à quel lot ?</button>
+       <button type="button" class="btn" data-tri="1" style="width:100%;margin-top:6px;padding:12px">🔀 Animaux mélangés : à quel lot ?</button>
        <button type="button" class="btn2" data-rcolle="lots" style="width:100%;margin-top:6px">🔍 Rechercher une liste reçue de Claude</button>`; return}
   const l=S.sel, M=membresLot(l);
   el.innerHTML=`<button type="button" class="btn2 b-retour" data-lgback="lots">← Tous les lots</button><h2 style="margin-top:8px">${coulLot(l)?`<span class="pt" style="background:${coulLot(l)}"></span>`:''}${esc(lotAff(l))} · ${M.length}</h2><div class="hint">${lotDet(l)}</div><details class="lg-act"><summary><b>🖍 Modifier le lot</b><span class="hint sum2">Nom, regrouper avec un autre lot</span></summary>
       <div class="hint" style="margin-top:8px">Nom du lot :</div><input id="lg-rn" type="text" value="${esc(l)}" placeholder="Nouveau nom" style="font:inherit;padding:8px;width:100%;box-sizing:border-box"><button type="button" class="btn b-valid" data-lgren="1" style="width:100%;margin-top:6px">Enregistrer le nom</button><div class="hint" style="margin-top:12px">Regrouper : toutes ses bêtes passent dans l'autre lot, ce lot disparaît.</div>${destSel('lg-lr','lots',l)}<button type="button" class="btn b-valid" data-lgreg="1" style="width:100%;margin-top:6px">${S.ask==='reg'?'Confirmer : regrouper':'Regrouper'}</button>
       </details><div class="row" style="margin:6px 0"><span class="hint">Bâtiment :</span>${BATS.map(bt=>`<button type="button" class="btn${batOf(l)===bt?'':'2'}" data-lgbat="${bt}" style="padding:8px 10px">${bt}</button>`).join('')}</div><details class="lg-act"${LG.lots.co?' open':''}><summary><b>🎨 Changer la couleur du lot</b></summary>${pastilles(coulLot(l),'data-lgcoul','l:'+l)}</details>
-    <div class="row"><button type="button" class="btn" data-lgrech="lots">🔍 Rechercher ce lot en bipant</button><button type="button" class="btn" data-sai="lot|${esc(l)}">＋ Ajouter des brebis</button></div>
+    <div class="row"><button type="button" class="btn" data-lgrech="lots">🔍 Rechercher ce lot en bipant</button><button type="button" class="btn" data-sai="lot|${esc(l)}">＋ Ajouter des animaux</button></div>
     ${M.length?lgListe('lots',M):`<div class="hint" style="margin:10px 0">Ce lot est vide pour l’instant.</div><button type="button" class="btn b-valid" data-lgdellot="1" style="width:100%">${S.ask==='dellot'?'Confirmer : supprimer le lot':'Supprimer ce lot vide'}</button>`}
     <div class="lg-act"${M.length?'':' hidden'}><b>Déplacer les ${S.ck.size} cochée(s) vers :</b>${destSel('lg-ld','lots',l)}<button type="button" class="btn b-valid" data-lgmove="1" style="width:100%;margin-top:6px">Déplacer</button></div>
 
     <span id="lg-st-lots" class="state"></span>`}
 function renderGroupes(){ if(MD.groupes==='consult') return lgConsult('groupes'); const el=$('#lg-groupes'), S=LG.groupes, GU=grpsUser(), GA=grpsAuto();
   if(!S.sel||![...GU,...GA].includes(S.sel)){S.sel=null;
-    el.innerHTML=`<h2>Groupes <span class="hint">· étiquettes, la brebis reste dans son lot</span></h2>`+
+    el.innerHTML=`<h2>Groupes <span class="hint">· étiquettes, l’animal reste dans son lot</span></h2>`+
       (GU.length?GU.map(g=>`<button type="button" class="lg-card" data-lgo="groupes|${esc(g)}" style="${coulGrp(g)?'border-left:10px solid '+coulGrp(g):''}"><span>${esc(g)}</span><b>${membresGrp(g).length}</b></button>`).join(''):'<div class="hint">Aucun groupe créé pour l’instant.</div>')+
       `<button type="button" class="btn" data-sai="groupe|" style="width:100%;margin-top:8px;padding:12px">＋ Nouveau groupe</button>
        <h3>Groupes automatiques</h3>`+GA.map(g=>`<button type="button" class="lg-card auto" data-lgo="groupes|${esc(g)}" style="${coulGrp(g)?'border-left:10px solid '+coulGrp(g):''}"><span>${esc(g)}</span><b>${membresGrp(g).length}</b></button>`).join(''); return}
   const g=S.sel, M=membresGrp(g), auto=!GRP[g];
-  el.innerHTML=`<button type="button" class="btn2 b-retour" data-lgback="groupes">← Tous les groupes</button><h2 style="margin-top:8px">${coulGrp(g)?`<span class="pt" style="background:${coulGrp(g)}"></span>`:''}${esc(g)} · ${M.length}</h2><details class="lg-act"${LG.groupes.co?' open':''}><summary><b>✎ ${auto?'Changer la couleur':'Changer le nom ou la couleur'}</b></summary><div class="hint">Couleur :</div>${pastilles(coulGrp(g),'data-lgcoul','g:'+g)}${auto?'':`<div class="hint" style="margin-top:8px">Nouveau nom (les brebis restent dans le groupe) :</div><input id="lg-grn" type="text" value="${esc(g)}" style="font:inherit;padding:8px;width:100%;box-sizing:border-box"><button type="button" class="btn2 b-retour" data-lggren="1" style="width:100%;margin-top:6px">Renommer le groupe</button>`}</details>${auto?'<div class="hint">Groupe automatique : il se remplit tout seul.</div>':''}
-    <div class="row"><button type="button" class="btn" data-lgrech="groupes">🔍 Rechercher ce groupe en bipant</button>${auto?'':`<button type="button" class="btn" data-sai="groupe|${esc(g)}">＋ Ajouter des brebis</button>`}</div>
+  el.innerHTML=`<button type="button" class="btn2 b-retour" data-lgback="groupes">← Tous les groupes</button><h2 style="margin-top:8px">${coulGrp(g)?`<span class="pt" style="background:${coulGrp(g)}"></span>`:''}${esc(g)} · ${M.length}</h2><details class="lg-act"${LG.groupes.co?' open':''}><summary><b>✎ ${auto?'Changer la couleur':'Changer le nom ou la couleur'}</b></summary><div class="hint">Couleur :</div>${pastilles(coulGrp(g),'data-lgcoul','g:'+g)}${auto?'':`<div class="hint" style="margin-top:8px">Nouveau nom (les animaux restent dans le groupe) :</div><input id="lg-grn" type="text" value="${esc(g)}" style="font:inherit;padding:8px;width:100%;box-sizing:border-box"><button type="button" class="btn2 b-retour" data-lggren="1" style="width:100%;margin-top:6px">Renommer le groupe</button>`}</details>${auto?'<div class="hint">Groupe automatique : il se remplit tout seul.</div>':''}
+    <div class="row"><button type="button" class="btn" data-lgrech="groupes">🔍 Rechercher ce groupe en bipant</button>${auto?'':`<button type="button" class="btn" data-sai="groupe|${esc(g)}">＋ Ajouter des animaux</button>`}</div>
     ${lgListe('groupes',M)}
     ${(()=>{const X=auto?[]:tri(Object.keys(GRP[g]).filter(p=>!A()[p]||!pres(A()[p]))); return X.length?`<div style="margin-top:8px;opacity:.55">${X.map(p=>`<div class="lg-row"><span style="flex:1"><s>${p}</s> <span class="hint">${esc(A()[p]?A()[p].statut:'inconnue')} · plus comptée</span></span><button type="button" class="btn2" data-lgsort="${p}" aria-label="Sortir ${p} du groupe" style="padding:2px 10px">✕</button></div>`).join('')}</div>`:''})()}
     <div class="lg-act"><b>Les ${S.ck.size} cochée(s) :</b>${auto?'':`<button type="button" class="btn2 b-retour" data-lgret="1" style="width:100%;margin-top:6px">Retirer de ce groupe</button>`}
@@ -1985,7 +1985,7 @@ function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} 
   if(b.dataset.rcolle){R_ORIG=kind; rech=null; LS.set('cb_rech',null); setTab('recherche'); return}
   if(b.dataset.lgrech){const M=kind==='lots'?membresLot(S.sel):membresGrp(S.sel); if(!M.length) return;
     rech={titre:(kind==='lots'?'':'Groupe ')+S.sel,debut:new Date().toISOString(),cible:M,trouvees:[],trop:[]}; LS.set('cb_rech',rech); R_ORIG=kind; setTab('recherche'); return}
-  if(b.dataset.lgmove){const dest=lgDest('lg-ld'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); if(!dest) return lgMsg(kind,LGERR||'Choisis le lot de destination.');
+  if(b.dataset.lgmove){const dest=lgDest('lg-ld'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des animaux.'); if(!dest) return lgMsg(kind,LGERR||'Choisis le lot de destination.');
     let n=0; S.ck.forEach(p=>{const de=lotOf(p); if(de!==dest){LOTS[p]=dest; mvPush({d,p,de,vers:dest}); n++}}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); S.ck.clear(); render(); lgMsg(kind,n+' bête(s) déplacée(s) vers « '+dest+' ».',1); showBase(); return}
   if(b.dataset.lgreg){const dest=lgDest('lg-lr'); if(!dest) return lgMsg(kind,LGERR||'Choisis le lot dans lequel regrouper.'); if(!lgAsk(kind,'reg')){$('#lg-lr').value=dest; return}
     const l=S.sel, M=membresLot(l); M.forEach(p=>{LOTS[p]=dest; mvPush({d,p,de:l,vers:dest})}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); delete LREG[l]; delete COUL['l:'+l]; delete LBAT[l]; LS.set('cb_lbat',LBAT); LS.set('cb_lreg',LREG); LS.set('cb_coul',COUL); S.sel=dest; S.ck.clear(); render(); lgMsg(kind,'« '+l+' » regroupé dans « '+dest+' » ('+M.length+' bêtes).',1); showBase(); return}
@@ -1993,8 +1993,8 @@ function lgAsk(kind,a){const S=LG[kind]; if(S.ask===a){S.ask=null; return true} 
     const M=membresLot(l); M.forEach(p=>{LOTS[p]=nv; mvPush({d,p,de:l,vers:nv,ren:1})}); LS.set('cb_lots',LOTS); LS.set('cb_moves',MV); if(LBAT[l]){LBAT[nv]=LBAT[l]; delete LBAT[l]; LS.set('cb_lbat',LBAT)} if(COUL['l:'+l]){COUL['l:'+nv]=COUL['l:'+l]; delete COUL['l:'+l]; LS.set('cb_coul',COUL)} LREG[nv]=LREG[l]||{}; delete LREG[l]; LS.set('cb_lreg',LREG); S.sel=nv; render(); lgMsg(kind,'« '+l+' » renommé « '+nv+' ».',1); showBase(); return}
   if(b.dataset.lgdellot){if(membresLot(S.sel).length) return; if(!lgAsk(kind,'dellot')) return; delete LREG[S.sel]; delete COUL['l:'+S.sel]; delete LBAT[S.sel]; LS.set('cb_lbat',LBAT); LS.set('cb_lreg',LREG); LS.set('cb_coul',COUL); S.sel=null; render(); return}
   if(b.dataset.lgsort){grpDel(b.dataset.lgsort,S.sel); saveG(); render(); lgMsg(kind,b.dataset.lgsort+' sortie du groupe.',1); return}
-  if(b.dataset.lgret){if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); let n=0; S.ck.forEach(p=>n+=grpDel(p,S.sel)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' brebis retirée(s) du groupe.',1); return}
-  if(b.dataset.lgadd){const g=lgDest('lg-gd'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des brebis.'); if(!g) return lgMsg(kind,'Choisis le groupe.'); let n=0; S.ck.forEach(p=>n+=grpAdd(p,g)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' brebis ajoutée(s) au groupe « '+g+' ».',1); return}
+  if(b.dataset.lgret){if(!S.ck.size) return lgMsg(kind,'Coche d’abord des animaux.'); let n=0; S.ck.forEach(p=>n+=grpDel(p,S.sel)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' animal(aux) retiré(s) du groupe.',1); return}
+  if(b.dataset.lgadd){const g=lgDest('lg-gd'); if(!S.ck.size) return lgMsg(kind,'Coche d’abord des animaux.'); if(!g) return lgMsg(kind,'Choisis le groupe.'); let n=0; S.ck.forEach(p=>n+=grpAdd(p,g)); saveG(); S.ck.clear(); render(); lgMsg(kind,n+' animal(aux) ajouté(s) au groupe « '+g+' ».',1); return}
   if(b.dataset.lgnv){const g=S.sel; GMETA[g]=GMETA[g]||{camp:grpCamp(g)}; GMETA[g].nv=!grpNV(g); LS.set('cb_gmeta',GMETA); render(); return}
   if(b.dataset.lgvid){if(!lgAsk(kind,'vid')) return; const g=S.sel; Object.keys(GRP[g]).forEach(p=>grpDel(p,g)); saveG(); S.ck.clear(); render(); lgMsg(kind,'Groupe « '+g+' » vidé.',1); return}
   if(b.dataset.lggren){const g=S.sel, nv=$('#lg-grn').value.trim(); if(!nv||nv===g) return lgMsg(kind,'Tape le nouveau nom.'); if(GRP[nv]||GDER[nv]) return lgMsg(kind,'« '+nv+' » existe déjà.');
@@ -2048,7 +2048,7 @@ $('#v-sai').addEventListener('click',e=>{const b=e.target.closest('button'); if(
   if(b.id==='sai-ok'){let nom=SAI.neuf?$('#sai-nom').value.trim():SAI.nom, LR=null; const st=$('#sai-st');
     if(SAI.neuf&&SAI.kind==='lot'){LR=lotNomLieu('sai-nom'); if(LR.err){st.textContent=LR.err;st.className='state err';return} nom=LR.nom}
     if(!nom){st.textContent='Tape le nom.';st.className='state err';return}
-    if(!SAI.items.length&&!SAI.neuf){st.textContent='Choisis au moins une brebis.';st.className='state err';return}
+    if(!SAI.items.length&&!SAI.neuf){st.textContent='Choisis au moins un animal.';st.className='state err';return}
     if(SAI.neuf&&SAI.kind==='lot'&&lotsNoms().includes(nom)){st.textContent='Le lot « '+nom+' » existe déjà.';st.className='state err';return}
     const d=fdate(); let n=0;
     if(SAI.neuf&&SAI.coul){COUL[(SAI.kind==='lot'?'l:':'g:')+nom]=SAI.coul; LS.set('cb_coul',COUL)} else if(SAI.neuf&&SAI.kind==='lot'&&/traite/i.test(nom)) trCoulDef(nom);
