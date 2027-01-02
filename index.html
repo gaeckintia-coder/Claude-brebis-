@@ -307,7 +307,7 @@ tr.sel td{background:var(--okbg)}
   <!-- Jack 18/12 : bandeau sauvegarde / envoi à Claude sous les onglets (avant : au-dessus) -->
   <div id="bk-alert" class="bk-band" hidden></div>
   <!-- Jack 26/12 : numéro de version en bas de l'accueil, pour voir si la nouvelle version est arrivée (à changer à chaque envoi) -->
-  <p id="appVer" class="hint" style="text-align:center;margin:12px 0">Version : 191e envoi · 01/01/2027</p>
+  <p id="appVer" class="hint" style="text-align:center;margin:12px 0">Version : 192e envoi · 02/01/2027</p>
 
   <!-- TROUPEAU -->
   <section id="v-troupeau" class="card" hidden>
@@ -3634,13 +3634,15 @@ function agsImprimer(){ const L=agsListe(); L.forEach(o=>o.C=DB.ipereCdeo&&DB.ip
 function whereSave(){ try{ const sh=$('#v-edit'), W={t:Date.now(), tab, md:MD[tab]||null,
   cl:{st:CLV.st,i:CLV.i,open:CLV.open,camp:CLV.camp, ml:($('#cl-ml')||{}).value||'', fl:($('#cl-fl')||{}).value||''},
   ed:(sh&&!sh.hidden&&ED.p)?{p:ED.p,page:ED.page,mb:ED.mb||null}:null,
-  trb:document.body.classList.contains('qfull')}; LS.set('cb_where',W)}catch(e){} }
+  trb:document.body.classList.contains('qfull'), kn:!!($('#kn-wrap')&&!$('#kn-wrap').hidden)}; LS.set('cb_where',W)}catch(e){} }
 function whereRestore(){ const W=LS.get('cb_where',null); if(!W||!DB||Date.now()-W.t>24*3600e3) return; let ok=0;
   try{ if(W.tab&&W.tab!=='accueil'&&W.tab!=='keenan'){ setTab(W.tab); if(W.md) setMode(W.tab,W.md); ok=1 }
    if(W.tab==='cl'&&W.cl&&clCur&&(W.cl.open||clCur())){ Object.assign(CLV,{st:W.cl.st,i:W.cl.i,open:W.cl.open,camp:W.cl.camp}); renderCL();
      const m=$('#cl-ml'),f=$('#cl-fl'); if(m&&W.cl.ml&&!m.value) m.value=W.cl.ml; if(f&&W.cl.fl&&!f.value) f.value=W.cl.fl }
    if(W.ed&&A()[W.ed.p]){ edOuvrir(W.ed.p); ED.page=W.ed.page; if(W.ed.mb) ED.mb=W.ed.mb; renderEdit(); ok=1 }
    if(W.trb){ document.body.classList.add('qfull'); $('#v-trb').hidden=false; trbMaj(); ok=1 }
+   // Jack 02/01/2027 : parti de KEENAN (appel, autre appli) et l'appli relancée → on revient dans KEENAN
+   if(W.kn&&typeof knOpen==='function'){ knOpen(); ok=1 }
    if(ok) toast('Reprise là où vous étiez')}catch(e){} }
 whereRestore();
 setInterval(whereSave,2000); document.addEventListener('visibilitychange',()=>{if(document.hidden) whereSave()}); window.addEventListener('pagehide',whereSave);
